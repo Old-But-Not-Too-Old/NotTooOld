@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Génère le panel MixMatrix8x4 (SVG, texte converti en chemins) + les SVG de knobs/sliders."""
+import sys, os
+from matplotlib.textpath import TextPath
+from matplotlib.font_manager import FontProperties
+
+HP = 5.08
+PANEL_H = 128.5
+CH = 8
+PITCH = 12.7
+MASTER_X0 = CH * PITCH               # 101.6
+PANEL_W = MASTER_X0 + 30.48          # 132.08 mm = 26 HP
+
+# ---- LAYOUT (mm) : miroir du C++ ----
+Y_JACK1, Y_JACK2, Y_JACK_MONO = 15.0, 24.0, 19.5
+Y_GAIN = 35.0
+Y_SEND = [46.0, 55.0, 64.0]
+Y_PAN = 76.0
+Y_BTN = 86.0
+Y_FADER = 107.0
+Y_VU0 = 97.5
+Y_SEND_VU0 = 44.5
+SEND_VU_STEP = 2.6
+VU_STEP, VU_N = 3.0, 8
+SL_W, SL_H = 6.3, 26.0
+SH_W, SH_H = 5.0, 3.6
+KNOB_D, TRIM_D = 7.0, 6.0
+FADER_DX, VU_DX, BTN_DX = -1.6, 3.9, 3.2
+def cx(i): return PITCH / 2 + PITCH * i
+
+SEND_X0, SEND_PITCH = MASTER_X0 + 5.08, 10.16
+def send_cx(k): return SEND_X0 + SEND_PITCH * k
+
+# Master section (en dessous des VU-mètres des Sends qui finissent à 62.7 mm)
+X_MASTER = MASTER_X0 + 9.5           # 111.1 mm (décalé à gauche)
+Y_MGAIN = 73.0
+Y_MLABEL = 83.5
+X_MVU_L, X_MVU_R = X_MASTER - 2.4, X_MASTER + 2.4
+MVU_Y0 = 89.5
+
+X_MOUT = MASTER_X0 + 23.0            # 124.6 mm (à droite du gain et des VU Master)
+MY_OUT1, MY_OUT2 = 92.0, 102.0       # Alignés à hauteur des VU-mètres Master
+
+SEND_COL = ["#ff9f1c", "#35c6f4", "#e65fd1"]
+font = FontProperties(family="DejaVu Sans", weight="bold")
+
+def text_path(x, y, s, size=2.4, anchor="middle", fill="#e8e8e8"):
+    tp = TextPath((0, 0), s, size=size, prop=font)
+    ext = tp.get_extents()
+    w = ext.x1 - ext.x0
+    if anchor == "middle": dx = x - (ext.x0 + w / 2)
+    elif anchor == "end": dx = x - ext.x1
+    else: dx = x - ext.x0
+    d = []
+    def P(px, py): return f"{px + dx:.3f},{y - py:.3f}"
+    for verts, code in tp.iter_segments():
+        if code == 1: d.append("M" + P(*verts[0:2]))
+        elif code == 2: d.append("L" + P(*verts[0:2]))
+        elif code == 3: d.append("Q" + P(*verts[0:2]) + " " + P(*verts[2:4]))
+        elif code == 4: d.append("C" + P(*verts[0:2]) + " " + P(*verts[2:4]) + " " + P(*verts[4:6]))
+        elif code == 79: d.append("Z")
+    return f'<path d="{" ".join(d)}" fill="{fill}"/>'
+
+def knob_svg(d, body, edge):
+    r = d / 2
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{d}mm" height="{d}mm" viewBox="0 0 {d} {d}">'
+            f'<circle cx="{r}" cy="{r}" r="{r-0.15:.2f}" fill="{body}" stroke="{edge}" stroke-width="0.3"/>'
+            f'<rect x="{r-0.3:.2f}" y="0.5" width="0.6" height="{r*0.8:.2f}" rx="0.3" fill="#ffffff"/></svg>')
+
+def build(preview):
+    o = []
+    A = o.append
+    A(f'<svg xmlns="http://www.w3.org/2000/svg" width="{PANEL_W:.2f}mm" height="{PANEL_H}mm" viewBox="0 0 {PANEL_W:.2f} {PANEL_H}">')
+    A('<g id="background">')
+    A(f'<rect width="{PANEL_W:.2f}" height="{PANEL_H}" fill="#1e2126"/>')
+    for i in range(CH):
+        col = "#26303d" if i < 4 else "#2f2a3d"
+        A(f'<rect x="{PITCH*i+0.5:.2f}" y="9.6" width="{PITCH-1.0:.2f}" height="20.2" rx="1.2" fill="{col}"/>')
+    for i in range(1, CH):
+        A(f'<rect x="{PITCH*i-0.12:.2f}" y="9.6" width="0.24" height="112" fill="#2b3037"/>')
+    A(f'<rect x="{MASTER_X0:.2f}" y="0" width="{PANEL_W-MASTER_X0:.2f}" height="{PANEL_H}" fill="#16181c"/>')
+    A(f'<rect x="{MASTER_X0:.2f}" y="0" width="0.5" height="{PANEL_H}" fill="#e0a030"/>')
+    for k in range(3):
+        A(f'<rect x="{send_cx(k)-SEND_PITCH/2+0.5:.2f}" y="9.6" width="{SEND_PITCH-1.0:.2f}" height="55.5" rx="1.2" fill="{SEND_COL[k]}" opacity="0.14"/>')
+    A('</g>')
+
+    A('<g id="labels">')
+    A(text_path(PITCH*2, 3.4, "STEREO", 2.2, fill="#7fa6d6"))
+    A(text_path(PITCH*6, 3.4, "MONO", 2.2, fill="#a98fd6"))
+    for i in range(CH):
+        A(text_path(cx(i), 8.4, str(i+1), 3.2))
+        if i < 4:
+            A(text_path(cx(i)+5.3, Y_JACK1+0.8, "L", 1.8, fill="#9aa0a8"))
+            A(text_path(cx(i)+5.3, Y_JACK2+0.8, "R", 1.8, fill="#9aa0a8"))
+        else:
+            A(text_path(cx(i), 27.8, "IN", 2.0, fill="#9aa0a8"))
+        A(text_path(cx(i), Y_GAIN+6.4, "GAIN", 2.0, fill="#9aa0a8"))
+        A(text_path(cx(i), Y_PAN+6.4, "PAN", 2.0, fill="#9aa0a8"))
+        A(text_path(cx(i)-BTN_DX, Y_BTN+5.6, "M", 2.0, fill="#e06060"))
+        A(text_path(cx(i)+BTN_DX, Y_BTN+5.6, "S", 2.0, fill="#e0d060"))
+
+    mid = send_cx(1)
+    A(text_path(mid, 3.4, "SENDS", 2.2, fill="#e0a030"))
+    for k in range(3):
+        A(text_path(send_cx(k), 8.4, str(k+1), 3.2, fill=SEND_COL[k]))
+
+    A(text_path(X_MASTER, Y_MLABEL, "MASTER OUT", 1.9, fill="#e0a030"))
+    A(text_path(X_MVU_L, MVU_Y0 - 2.0, "L", 1.7, fill="#9aa0a8"))
+    A(text_path(X_MVU_R, MVU_Y0 - 2.0, "R", 1.7, fill="#9aa0a8"))
+    A(text_path(X_MOUT, MY_OUT1 - 4.8, "L", 1.7, fill="#9aa0a8"))
+    A(text_path(X_MOUT, MY_OUT2 + 6.2, "R", 1.7, fill="#9aa0a8"))
+
+    A(text_path(mid, 123.4, "MIX 8x4", 3.4, fill="#e0a030"))
+    A(text_path(mid, 126.9, "MATRIX MIXER", 1.7, fill="#9aa0a8"))
+
+    def pm(x, y, r):
+        A(text_path(x - r*0.95, y + r + 1.5, "\u2212", 2.6, fill="#c8ccd2"))
+        A(text_path(x + r*0.95, y + r + 1.5, "+", 2.6, fill="#c8ccd2"))
+        A(f'<line x1="{x+r*0.92:.2f}" y1="{y-r*0.22:.2f}" x2="{x+r*1.45:.2f}" y2="{y-r*0.35:.2f}" stroke="#e0a030" stroke-width="0.6"/>')
+
+    for k in range(3): pm(send_cx(k), Y_GAIN, TRIM_D/2)
+    pm(X_MASTER, Y_MGAIN, KNOB_D/2)
+    A('</g>')
+
+    if preview:
+        A('<g id="apercu-composants">')
+        def jack(x, y): A(f'<circle cx="{x}" cy="{y}" r="4.2" fill="#0d0d0d" stroke="#888" stroke-width="0.3"/><circle cx="{x}" cy="{y}" r="1.7" fill="#444"/>')
+        def knob(x, y, d, body="#3a3d44", edge="#bbb"):
+            r = d/2; A(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{body}" stroke="{edge}" stroke-width="0.3"/><rect x="{x-0.3}" y="{y-r+0.5}" width="0.6" height="{r*0.8:.2f}" fill="#fff"/>')
+        def btn(x, y, col): A(f'<circle cx="{x}" cy="{y}" r="2.7" fill="#101010" stroke="#999" stroke-width="0.3"/><circle cx="{x}" cy="{y}" r="1.4" fill="{col}" opacity="0.6"/>')
+        def fader(x, y): A(f'<rect x="{x-SL_W/2}" y="{y-SL_H/2}" width="{SL_W}" height="{SL_H}" rx="1" fill="#0d0d0d" stroke="#666" stroke-width="0.3"/><rect x="{x-0.4}" y="{y-SL_H/2+2.2}" width="0.8" height="{SL_H-4.4}" fill="#555"/><rect x="{x-SH_W/2}" y="{y-1.8}" width="{SH_W}" height="{SH_H}" rx="0.6" fill="#ccc"/>')
+        def vu(x, y0, step=VU_STEP, r=1.0):
+            for k in range(VU_N):
+                col = "#e03030" if k == 0 else ("#e0c030" if k < 3 else "#30c050")
+                A(f'<circle cx="{x:.2f}" cy="{y0+step*k:.2f}" r="{r}" fill="{col}" opacity="0.85"/>')
+        for i in range(CH):
+            c = cx(i)
+            if i < 4: jack(c, Y_JACK1); jack(c, Y_JACK2)
+            else: jack(c, Y_JACK_MONO)
+            knob(c, Y_GAIN, KNOB_D)
+            for s, y in enumerate(Y_SEND): knob(c, y, TRIM_D, SEND_COL[s], "none")
+            knob(c, Y_PAN, KNOB_D)
+            btn(c-BTN_DX, Y_BTN, "#ff4040"); btn(c+BTN_DX, Y_BTN, "#ffe040")
+            fader(c+FADER_DX, Y_FADER); vu(c+VU_DX, Y_VU0)
+        for k in range(3):
+            x = send_cx(k)
+            jack(x, Y_JACK1); jack(x, Y_JACK2)
+            knob(x, Y_GAIN, TRIM_D, SEND_COL[k], "none")
+            vu(x, Y_SEND_VU0, SEND_VU_STEP, 0.85)
+
+        knob(X_MASTER, Y_MGAIN, KNOB_D)
+        vu(X_MVU_L, MVU_Y0, VU_STEP, 1.0); vu(X_MVU_R, MVU_Y0, VU_STEP, 1.0)
+        jack(X_MOUT, MY_OUT1); jack(X_MOUT, MY_OUT2)
+        A('</g>')
+    A('</svg>')
+    return "\n".join(o)
+
+if __name__ == "__main__":
+    out = sys.argv[1] if len(sys.argv) > 1 else "res"
+    os.makedirs(out, exist_ok=True)
+    w = lambda n, s: open(os.path.join(out, n), "w").write(s)
+    w("MixMatrix8x4.svg", build(False))
+    w("MixMatrix8x4_preview.svg", build(True))
+    w("MixKnob.svg", knob_svg(KNOB_D, "#3a3d44", "#8a8f98"))
+    for k in range(3):
+        w(f"MixTrim{k+1}.svg", knob_svg(TRIM_D, SEND_COL[k], SEND_COL[k]))
+    w("MixSliderBg.svg",
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{SL_W}mm" height="{SL_H}mm" viewBox="0 0 {SL_W} {SL_H}">'
+        f'<rect x="0.15" y="0.15" width="{SL_W-0.3:.2f}" height="{SL_H-0.3:.2f}" rx="1" fill="#0d0d0d" stroke="#555" stroke-width="0.3"/>'
+        f'<rect x="{SL_W/2-0.4:.2f}" y="2.2" width="0.8" height="{SL_H-4.4:.2f}" rx="0.4" fill="#4a4d55"/></svg>')
+    w("MixSliderHandle.svg",
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{SH_W}mm" height="{SH_H}mm" viewBox="0 0 {SH_W} {SH_H}">'
+        f'<rect width="{SH_W}" height="{SH_H}" rx="0.7" fill="#d0d3d8"/>'
+        f'<rect x="0.5" y="{SH_H/2-0.2:.2f}" width="{SH_W-1:.2f}" height="0.4" fill="#222"/></svg>')
