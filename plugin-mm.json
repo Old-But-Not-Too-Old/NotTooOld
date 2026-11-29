@@ -24,6 +24,12 @@
       "name": "8 LFO Friends",
       "description": "8 LFO with morphing waveforms, clock sync, global curve and phase spread",
       "tags": ["LFO"]
+    },
+    {
+      "slug": "TEST MODIF",
+      "name": "8 LFO Friends",
+      "description": "8 LFO with morphing waveforms, clock sync, global curve and phase spread",
+      "tags": ["LFO"]
     }
   ]
 }
