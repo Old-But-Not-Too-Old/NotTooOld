@@ -1,0 +1,505 @@
+#include "plugin.hpp"
+#include <vector>
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdint>
+
+// ============================================================================
+// Constantes globales du module (dimensionnées pour le 4ms MetaModule)
+// ============================================================================
+static constexpr int   NUM_TRACKS          = 8;       // Nombre de canaux indépendants (CV ou Audio)
+static constexpr float MAX_LOOP_SECONDS    = 30.0f;   // Durée maximale d'enregistrement par piste (s)
+static constexpr int   CROSSFADE_SAMPLES   = 128;     // Fondu anti-clic de bouclage / punch (~2.67 ms à 48 kHz)
+static constexpr float CLEAR_FADE_SECONDS  = 0.020f;  // Fade-out du CLEAR (20 ms) -> mettre 0.0f pour le désactiver
+static constexpr float EOC_PULSE_SECONDS   = 0.001f;  // Durée de l'impulsion EOC (1 ms)
+
+// Stockage des boucles en int16 (±10 V -> ±32767) : 2x moins de RAM qu'en float.
+// 8 pistes x 30 s x 48 kHz = ~23 Mo (contre ~46 Mo en float). Résolution ~0.3 mV : sans effet audible,
+// et largement suffisant pour du CV 1V/oct (~0.4 cent).
+static constexpr float STORE_SCALE     = 32767.0f / 10.0f;
+static constexpr float STORE_SCALE_INV = 10.0f / 32767.0f;
+
+static inline int16_t toStore(float v) {
+    v = rack::clamp(v, -10.0f, 10.0f);
+    return static_cast<int16_t>(std::lrintf(v * STORE_SCALE));
+}
+static inline float fromStore(int16_t s) {
+    return static_cast<float>(s) * STORE_SCALE_INV;
+}
+
+// ============================================================================
+// ParamQuantity personnalisé pour afficher/saisir la vitesse exacte (-2.00x à +2.00x)
+// ============================================================================
+struct SpeedParamQuantity : rack::ParamQuantity {
+    std::string getDisplayValueString() override {
+        float v = getValue();
+        if (std::fabs(v) < 0.005f) {
+            v = 0.0f; // Évite l'affichage "-0.00"
+        }
+        return rack::string::f("%.2f", v);
+    }
+
+    void setDisplayValueString(std::string s) override {
+        float v = 0.0f;
+        if (std::sscanf(s.c_str(), "%f", &v) == 1) {
+            setValue(rack::clamp(v, minValue, maxValue));
+        }
+    }
+};
+
+// ============================================================================
+// Moteur DSP d'une piste de boucle (LooperChannel)
+//
+// Optimisations par rapport à la version précédente (voir aussi le compte rendu) :
+//  - Tête de lecture en virgule fixe Q32.32 (int64) : plus de double, de floor(), de modulo
+//    entier ni de fmod() par échantillon ; le bouclage est un simple test + soustraction.
+//  - Buffers en int16 (RAM / 2).
+//  - CLEAR ne remet plus le buffer à zéro (std::fill de ~6 Mo dans le thread audio = pic CPU
+//    à chaque appui) : loopLength = 0 suffit, le 1er enregistrement suivant écrase l'ancien contenu.
+//  - Vitesse recalculée uniquement quand le knob bouge.
+//  - Impulsion EOC par simple compteur d'échantillons.
+//  - Tests anti-dénormaux supprimés (inutiles : stockage int16 + flush-to-zero du CPU).
+// ============================================================================
+struct LooperChannel {
+    enum State {
+        STATE_EMPTY,        // Buffer vide -> LED grise
+        STATE_FIRST_RECORD, // Premier enregistrement en cours (définit la longueur) -> LED rouge
+        STATE_PLAYING,      // Lecture normale de la boucle -> LED verte
+        STATE_PUNCH_IN,     // Écrasement partiel à la position de lecture -> LED rouge
+        STATE_CLEARING      // Fade-out du CLEAR en cours (lecture sans écriture) -> LED grise
+    };
+
+    State state = STATE_EMPTY;
+    std::vector<int16_t> buffer; // Alloué dans init() uniquement (jamais dans process())
+    int maxSamples = 0;          // Capacité maximale (MAX_LOOP_SECONDS * sampleRate)
+    int loopLength = 0;          // Longueur active de la boucle en samples (0 si vide)
+    int writeIndex = 0;          // Curseur d'écriture pendant STATE_FIRST_RECORD
+
+    // Tête de lecture en virgule fixe Q32.32 : partie entière = index, partie basse = fraction
+    int64_t playPos = 0;
+    int64_t playInc = 0x100000000LL; // Incrément par sample (1.0x par défaut)
+    float lastRawSpeed = 1000.0f;    // Valeur brute précédente du knob (sentinelle => recalcul au 1er appel)
+
+    int punchFadeCounter = 0;
+    int clearFadeCounter = 0;
+    int clearFadeLength = 1;
+    int eocCounter = 0;
+    int eocLength = 1;
+    int lastLedState = -1;           // Dernier état affiché sur la LED (-1 = à (re)dessiner)
+
+    bool prevRecordPressed = false;
+    bool prevClearPressed = false;
+
+    rack::dsp::SchmittTrigger trigRec;
+
+    // Alloue la mémoire selon le sample rate (hors temps réel)
+    void init(float sampleRate) {
+        maxSamples = static_cast<int>(std::ceil(MAX_LOOP_SECONDS * sampleRate));
+        if (maxSamples < CROSSFADE_SAMPLES * 4) {
+            maxSamples = CROSSFADE_SAMPLES * 4;
+        }
+        buffer.assign(maxSamples, 0);
+        clearFadeLength = std::max(1, static_cast<int>(std::lround(CLEAR_FADE_SECONDS * sampleRate)));
+        eocLength = std::max(1, static_cast<int>(std::lround(EOC_PULSE_SECONDS * sampleRate)));
+        eocCounter = 0;
+        lastRawSpeed = 1000.0f;
+        lastLedState = -1;
+        reset();
+    }
+
+    // Remet la piste à l'état vide. Pas de remise à zéro du buffer (inutile, cf. en-tête).
+    void reset() {
+        state = STATE_EMPTY;
+        loopLength = 0;
+        writeIndex = 0;
+        playPos = 0;
+        punchFadeCounter = 0;
+        clearFadeCounter = 0;
+        trigRec.reset();
+    }
+
+    // Zone d'accrochage autour de 0.0x (arrêt) et 1.0x (vitesse neutre), plage [-2.0x, +2.0x]
+    static float applySpeedDetents(float rawSpeed, float deadzone = 0.04f) {
+        float v = rack::clamp(rawSpeed, -2.0f, 2.0f);
+        if (std::fabs(v) <= deadzone) {
+            return 0.0f;
+        }
+        if (std::fabs(v - 1.0f) <= deadzone) {
+            return 1.0f;
+        }
+        return v;
+    }
+
+    // Met à jour l'incrément de lecture uniquement si le knob a changé
+    inline void updateSpeed(float rawSpeed) {
+        if (rawSpeed != lastRawSpeed) {
+            lastRawSpeed = rawSpeed;
+            double speed = static_cast<double>(applySpeedDetents(rawSpeed));
+            playInc = static_cast<int64_t>(std::llround(speed * 4294967296.0));
+        }
+    }
+
+    // Lecture interpolée linéairement à la position Q32.32 'pos' (0 <= pos < loopLength << 32)
+    inline float readInterpolated(int64_t pos) const {
+        int idx0 = static_cast<int>(pos >> 32);
+        int idx1 = idx0 + 1;
+        if (idx1 >= loopLength) {
+            idx1 = 0;
+        }
+        float frac = static_cast<float>(static_cast<uint32_t>(pos & 0xFFFFFFFFLL)) * (1.0f / 4294967296.0f);
+        float s0 = static_cast<float>(buffer[idx0]);
+        float s1 = static_cast<float>(buffer[idx1]);
+        return (s0 + frac * (s1 - s0)) * STORE_SCALE_INV;
+    }
+
+    // Fondu d'entrée au début de la boucle et de sortie à la fin (anti-clic au bouclage)
+    void applyLoopBoundaryCrossfade() {
+        if (loopLength <= 0 || buffer.empty()) {
+            return;
+        }
+        int fadeLen = std::min(CROSSFADE_SAMPLES, loopLength / 4);
+        if (fadeLen <= 1 || loopLength <= fadeLen * 2) {
+            return;
+        }
+        for (int i = 0; i < fadeLen; ++i) {
+            float t = static_cast<float>(i) / static_cast<float>(fadeLen);
+            buffer[i] = toStore(fromStore(buffer[i]) * t);
+            int endIdx = loopLength - fadeLen + i;
+            buffer[endIdx] = toStore(fromStore(buffer[endIdx]) * (1.0f - t));
+        }
+    }
+
+    // STATE_EMPTY -> STATE_FIRST_RECORD, ou STATE_FIRST_RECORD -> STATE_PLAYING
+    void toggleInitialRecord() {
+        if (state == STATE_EMPTY) {
+            writeIndex = 0;
+            loopLength = 0;
+            playPos = 0;
+            state = STATE_FIRST_RECORD;
+        }
+        else if (state == STATE_FIRST_RECORD) {
+            loopLength = std::max(writeIndex, 1);
+            applyLoopBoundaryCrossfade();
+            playPos = 0;
+            state = STATE_PLAYING;
+        }
+    }
+
+    // Gère les boutons RECORD / CLEAR et l'entrée RECORD (trig).
+    // Retourne true si CLEAR vient d'être déclenché (pour réinitialiser SPEED à 1.0f).
+    bool handleControls(bool recPressed, bool clearPressed, bool hasTrigInput, float trigVoltage) {
+        bool recEdge = recPressed && !prevRecordPressed;
+        bool clearEdge = clearPressed && !prevClearPressed;
+        prevRecordPressed = recPressed;
+        prevClearPressed = clearPressed;
+
+        // CLEAR : prioritaire.
+        //  - boucle en lecture / punch : fade-out (CLEAR_FADE_SECONDS) puis retour à l'état vide
+        //  - vide / 1er enregistrement : remise à zéro immédiate (rien d'audible à fader)
+        if (clearEdge) {
+            if ((state == STATE_PLAYING || state == STATE_PUNCH_IN) && loopLength > 0 && CLEAR_FADE_SECONDS > 0.0f) {
+                state = STATE_CLEARING;
+                clearFadeCounter = clearFadeLength;
+                punchFadeCounter = 0;
+            }
+            else if (state != STATE_CLEARING) {
+                reset();
+            }
+            return true;
+        }
+
+        // Entrée RECORD : ne fait effet que si la boucle est vide ou en 1er enregistrement
+        if (hasTrigInput) {
+            bool trigFired = trigRec.process(trigVoltage);
+            if (trigFired && (state == STATE_EMPTY || state == STATE_FIRST_RECORD)) {
+                toggleInitialRecord();
+            }
+        }
+
+        if (!recEdge) {
+            return false;
+        }
+
+        switch (state) {
+            case STATE_EMPTY:
+            case STATE_FIRST_RECORD:
+                toggleInitialRecord();
+                break;
+            case STATE_PLAYING:
+                state = STATE_PUNCH_IN;
+                punchFadeCounter = CROSSFADE_SAMPLES;
+                break;
+            case STATE_PUNCH_IN:
+                state = STATE_PLAYING;
+                punchFadeCounter = CROSSFADE_SAMPLES;
+                break;
+            case STATE_CLEARING:
+            default:
+                break; // Ignoré pendant le fade-out
+        }
+        return false;
+    }
+
+    // Traite un échantillon (Audio ou CV). Retourne le signal de sortie ; la tension EOC est écrite dans eocOut.
+    inline float processSample(float inSig, float dryWet, float& eocOut) {
+        float wetSig = 0.0f;
+        bool wrapped = false;
+
+        if (state == STATE_FIRST_RECORD) {
+            if (writeIndex < maxSamples) {
+                float v = inSig;
+                // Léger fondu d'entrée sur les premiers samples du 1er enregistrement
+                if (writeIndex < CROSSFADE_SAMPLES) {
+                    v *= static_cast<float>(writeIndex + 1) / static_cast<float>(CROSSFADE_SAMPLES);
+                }
+                buffer[writeIndex++] = toStore(v);
+            }
+            // Arrêt automatique à la durée max : passage immédiat en lecture
+            if (writeIndex >= maxSamples) {
+                loopLength = maxSamples;
+                applyLoopBoundaryCrossfade();
+                playPos = 0;
+                state = STATE_PLAYING;
+            }
+        }
+        else if (state != STATE_EMPTY && loopLength > 0) {
+            const int idx = static_cast<int>(playPos >> 32); // toujours dans [0, loopLength)
+            wetSig = readInterpolated(playPos);
+
+            if (state == STATE_PUNCH_IN) {
+                // Écrase la boucle à la position de la tête de lecture, avec fondu d'entrée
+                float mixIn = 1.0f;
+                if (punchFadeCounter > 0) {
+                    mixIn = 1.0f - static_cast<float>(punchFadeCounter) / static_cast<float>(CROSSFADE_SAMPLES);
+                    --punchFadeCounter;
+                }
+                float v = fromStore(buffer[idx]) * (1.0f - mixIn) + inSig * mixIn;
+                buffer[idx] = toStore(v);
+                wetSig = v;
+            }
+            else if (state == STATE_PLAYING && punchFadeCounter > 0) {
+                // Sortie récente de Punch-In : fondu de raccord
+                float fadeOut = static_cast<float>(punchFadeCounter) / static_cast<float>(CROSSFADE_SAMPLES);
+                buffer[idx] = toStore(inSig * fadeOut + fromStore(buffer[idx]) * (1.0f - fadeOut));
+                --punchFadeCounter;
+            }
+            else if (state == STATE_CLEARING) {
+                // Fade-out linéaire du signal wet (le dry continue normalement)
+                wetSig *= static_cast<float>(clearFadeCounter) / static_cast<float>(clearFadeLength);
+            }
+
+            // Avancement de la tête de lecture (0.0x = arrêt)
+            const int64_t len = static_cast<int64_t>(loopLength) << 32;
+            int64_t next = playPos + playInc;
+            if (playInc > 0) {
+                if (next >= len) {
+                    next -= len;
+                    if (next >= len) {
+                        next %= len; // boucles très courtes uniquement
+                    }
+                    wrapped = true;
+                }
+            }
+            else if (playInc < 0) {
+                if (next < 0) {
+                    next += len;
+                    if (next < 0) {
+                        next = ((next % len) + len) % len; // boucles très courtes uniquement
+                    }
+                    wrapped = true;
+                }
+            }
+            playPos = next;
+
+            // Fin du fade-out : la piste redevient vide
+            if (state == STATE_CLEARING && --clearFadeCounter <= 0) {
+                reset();
+            }
+        }
+
+        // Impulsion EOC (10 V) à chaque fin de boucle
+        if (wrapped) {
+            eocCounter = eocLength;
+        }
+        if (eocCounter > 0) {
+            eocOut = 10.0f;
+            --eocCounter;
+        } else {
+            eocOut = 0.0f;
+        }
+
+        // Mixage linéaire Dry / Wet (0.0 = 100% Dry, 1.0 = 100% Wet) et clamp de sécurité ±10 V
+        float mix = rack::clamp(dryWet, 0.0f, 1.0f);
+        return rack::clamp(inSig * (1.0f - mix) + wetSig * mix, -10.0f, 10.0f);
+    }
+
+    // Couleur RGB de la LED du bouton RECORD selon l'état courant
+    void getLedRGB(float& r, float& g, float& b) const {
+        switch (state) {
+            case STATE_FIRST_RECORD:
+            case STATE_PUNCH_IN:
+                r = 1.0f; g = 0.0f; b = 0.0f;       // Rouge : enregistrement / punch-in
+                break;
+            case STATE_PLAYING:
+                r = 0.0f; g = 1.0f; b = 0.0f;       // Vert : lecture
+                break;
+            case STATE_EMPTY:
+            case STATE_CLEARING:
+            default:
+                r = 0.14f; g = 0.14f; b = 0.16f;    // Gris sombre : vide / effacement
+                break;
+        }
+    }
+};
+
+// ============================================================================
+// Module principal OctoLooper (8 canaux)
+// ============================================================================
+struct OctoLooper : Module {
+    enum ParamId {
+        ENUMS(REC_PARAM, NUM_TRACKS),
+        ENUMS(CLEAR_PARAM, NUM_TRACKS),
+        ENUMS(SPEED_PARAM, NUM_TRACKS),
+        ENUMS(DRYWET_PARAM, NUM_TRACKS),
+        PARAMS_LEN
+    };
+    enum InputId {
+        ENUMS(IN_INPUT, NUM_TRACKS),
+        ENUMS(TRIG_REC_INPUT, NUM_TRACKS),
+        INPUTS_LEN
+    };
+    enum OutputId {
+        ENUMS(OUT_OUTPUT, NUM_TRACKS),
+        ENUMS(EOC_OUTPUT, NUM_TRACKS),
+        OUTPUTS_LEN
+    };
+    enum LightId {
+        ENUMS(REC_LIGHT, NUM_TRACKS * 3), // 3 composantes (R, G, B) par piste
+        LIGHTS_LEN
+    };
+
+    LooperChannel tracks[NUM_TRACKS];
+    float lastSampleRate = 0.0f;
+
+    OctoLooper() {
+        config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+
+        for (int i = 0; i < NUM_TRACKS; ++i) {
+            std::string idxStr = std::to_string(i + 1);
+
+            configButton(REC_PARAM + i, "Track " + idxStr + " Record / Punch");
+            configButton(CLEAR_PARAM + i, "Track " + idxStr + " Clear");
+            configParam<SpeedParamQuantity>(SPEED_PARAM + i, -2.0f, 2.0f, 1.0f, "Track " + idxStr + " Speed", "x");
+            configParam(DRYWET_PARAM + i, 0.0f, 1.0f, 0.0f, "Track " + idxStr + " Dry/Wet", "%", 0.f, 100.f);
+
+            configInput(IN_INPUT + i, "Track " + idxStr + " In (Audio/CV)");
+            configInput(TRIG_REC_INPUT + i, "Track " + idxStr + " Record Trig");
+            configOutput(OUT_OUTPUT + i, "Track " + idxStr + " Out");
+            configOutput(EOC_OUTPUT + i, "Track " + idxStr + " End-Of-Cycle Trig");
+        }
+        // Les buffers sont alloués dans onSampleRateChange() (appelé au chargement / changement de sample rate)
+    }
+
+    void allocateBuffers(float sampleRate) {
+        lastSampleRate = sampleRate;
+        for (int i = 0; i < NUM_TRACKS; ++i) {
+            tracks[i].init(sampleRate);
+        }
+    }
+
+    void onSampleRateChange(const SampleRateChangeEvent& e) override {
+        float sr = e.sampleRate > 0.0f ? e.sampleRate : 48000.0f;
+        if (sr != lastSampleRate) {
+            allocateBuffers(sr);
+        }
+    }
+
+    void process(const ProcessArgs& args) override {
+        // Filet de sécurité : si onSampleRateChange n'a pas (encore) été appelé
+        if (args.sampleRate != lastSampleRate && args.sampleRate > 0.0f) {
+            allocateBuffers(args.sampleRate);
+        }
+
+        for (int i = 0; i < NUM_TRACKS; ++i) {
+            LooperChannel& ch = tracks[i];
+
+            bool recPressed = params[REC_PARAM + i].getValue() > 0.5f;
+            bool clearPressed = params[CLEAR_PARAM + i].getValue() > 0.5f;
+
+            bool hasTrigInput = inputs[TRIG_REC_INPUT + i].isConnected();
+            float trigVoltage = hasTrigInput ? inputs[TRIG_REC_INPUT + i].getVoltage() : 0.0f;
+
+            if (ch.handleControls(recPressed, clearPressed, hasTrigInput, trigVoltage)) {
+                // CLEAR : remet SPEED à 1.0x
+                params[SPEED_PARAM + i].setValue(1.0f);
+            }
+
+            float inSig = inputs[IN_INPUT + i].isConnected() ? inputs[IN_INPUT + i].getVoltage() : 0.0f;
+            ch.updateSpeed(params[SPEED_PARAM + i].getValue());
+
+            float eocOut;
+            float outSig = ch.processSample(inSig, params[DRYWET_PARAM + i].getValue(), eocOut);
+
+            if (outputs[OUT_OUTPUT + i].isConnected()) {
+                outputs[OUT_OUTPUT + i].setVoltage(outSig);
+            }
+            if (outputs[EOC_OUTPUT + i].isConnected()) {
+                outputs[EOC_OUTPUT + i].setVoltage(eocOut);
+            }
+
+            // LED RGB : mise à jour uniquement quand l'état change
+            if (static_cast<int>(ch.state) != ch.lastLedState) {
+                ch.lastLedState = static_cast<int>(ch.state);
+                float r, g, b;
+                ch.getLedRGB(r, g, b);
+                lights[REC_LIGHT + i * 3 + 0].setBrightness(r);
+                lights[REC_LIGHT + i * 3 + 1].setBrightness(g);
+                lights[REC_LIGHT + i * 3 + 2].setBrightness(b);
+            }
+        }
+    }
+};
+
+// ============================================================================
+// Interface graphique alignée sur OctoLooper.svg (162.56 mm x 128.5 mm, 32 HP)
+// Composants standard compatibles MetaModule SDK ; pas de vis.
+// ============================================================================
+struct OctoLooperWidget : ModuleWidget {
+    OctoLooperWidget(OctoLooper* module) {
+        setModule(module);
+        setPanel(createPanel(asset::plugin(pluginInstance, "res/OctoLooper.svg")));
+
+        // Colonne des titres : 0..18.56 mm | 8 pistes de 18.0 mm, la 1re centrée à 27.56 mm
+        static constexpr float COL_START_MM   = 27.56f;
+        static constexpr float COL_STEP_MM    = 18.00f;
+
+        static constexpr float Y_REC_MM       = 19.0f;
+        static constexpr float Y_CLEAR_MM     = 32.0f;
+        static constexpr float Y_SPEED_MM     = 46.5f;
+        static constexpr float Y_DRYWET_MM    = 62.5f;
+        static constexpr float Y_IN_MM        = 78.5f;
+        static constexpr float Y_TRIG_REC_MM  = 91.5f;
+        static constexpr float Y_OUT_MM       = 104.5f;
+        static constexpr float Y_EOC_MM       = 117.5f;
+
+        for (int i = 0; i < NUM_TRACKS; ++i) {
+            float xMm = COL_START_MM + i * COL_STEP_MM;
+
+            // Bouton lumineux RECORD (Gris = vide, Vert = lecture, Rouge = record/punch)
+            addParam(createLightParamCentered<VCVLightBezel<RedGreenBlueLight>>(
+                mm2px(Vec(xMm, Y_REC_MM)), module, OctoLooper::REC_PARAM + i, OctoLooper::REC_LIGHT + i * 3));
+
+            addParam(createParamCentered<TL1105>(mm2px(Vec(xMm, Y_CLEAR_MM)), module, OctoLooper::CLEAR_PARAM + i));
+            addParam(createParamCentered<RoundBlackKnob>(mm2px(Vec(xMm, Y_SPEED_MM)), module, OctoLooper::SPEED_PARAM + i));
+            addParam(createParamCentered<RoundBlackKnob>(mm2px(Vec(xMm, Y_DRYWET_MM)), module, OctoLooper::DRYWET_PARAM + i));
+
+            addInput(createInputCentered<PJ301MPort>(mm2px(Vec(xMm, Y_IN_MM)), module, OctoLooper::IN_INPUT + i));
+            addInput(createInputCentered<PJ301MPort>(mm2px(Vec(xMm, Y_TRIG_REC_MM)), module, OctoLooper::TRIG_REC_INPUT + i));
+            addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(xMm, Y_OUT_MM)), module, OctoLooper::OUT_OUTPUT + i));
+            addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(xMm, Y_EOC_MM)), module, OctoLooper::EOC_OUTPUT + i));
+        }
+    }
+};
+
+Model* modelOctoLooper = createModel<OctoLooper, OctoLooperWidget>("OctoLooper");
