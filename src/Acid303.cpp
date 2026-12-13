@@ -6,6 +6,7 @@
 //  - DSP en float, monophonique, mises à jour des coefficients à cadence réduite (1 échantillon sur 8)
 
 #include "plugin.hpp"
+#include "Acid303Layout.hpp"
 #include <cmath>
 
 namespace {
@@ -284,40 +285,42 @@ struct Acid303 : Module {
 
 struct Acid303Widget : ModuleWidget {
     Acid303Widget(Acid303* module) {
+        namespace L = acid303_layout;
+        auto mm = [](L::Pos p) { return mm2px(Vec(p.x, p.y)); };
         setModule(module);
         setPanel(createPanel(asset::plugin(pluginInstance, "res/Acid303.svg")));
 
-        // Coordonnées en mm, identiques à celles du calque "components" du SVG
-        // Sorties
-        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(11.99f, 21.1f)), module, Acid303::OUT_OUTPUT));
-        addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(48.97f, 21.1f)), module, Acid303::ENV_OUTPUT));
-
+        // Positions générées avec la façade par tools/Acid303/make_panel.py (src/Acid303Layout.hpp)
         // Entrées note / gate
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(10.08f, 35.5f)), module, Acid303::VOCT_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(23.68f, 35.5f)), module, Acid303::GATE_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(37.28f, 35.5f)), module, Acid303::ACCENT_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(50.88f, 35.5f)), module, Acid303::SLIDE_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm(L::VOCT), module, Acid303::VOCT_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm(L::GATE), module, Acid303::GATE_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm(L::ACCENT_IN), module, Acid303::ACCENT_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm(L::SLIDE_IN), module, Acid303::SLIDE_INPUT));
 
-        // Atténuateurs + entrées CV
-        addParam(createParamCentered<Trimpot>(mm2px(Vec(10.08f, 50.0f)), module, Acid303::CUTOFF_CV_PARAM));
-        addParam(createParamCentered<Trimpot>(mm2px(Vec(23.68f, 50.0f)), module, Acid303::RES_CV_PARAM));
-        addParam(createParamCentered<Trimpot>(mm2px(Vec(37.28f, 50.0f)), module, Acid303::ENVMOD_CV_PARAM));
-        addParam(createParamCentered<Trimpot>(mm2px(Vec(50.88f, 50.0f)), module, Acid303::SLIDETIME_CV_PARAM));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(10.08f, 61.8f)), module, Acid303::CUTOFF_CV_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(23.68f, 61.8f)), module, Acid303::RES_CV_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(37.28f, 61.8f)), module, Acid303::ENVMOD_CV_INPUT));
-        addInput(createInputCentered<PJ301MPort>(mm2px(Vec(50.88f, 61.8f)), module, Acid303::SLIDETIME_CV_INPUT));
+        // Atténuverteurs + entrées CV
+        addParam(createParamCentered<Trimpot>(mm(L::CUTOFF_ATT), module, Acid303::CUTOFF_CV_PARAM));
+        addParam(createParamCentered<Trimpot>(mm(L::RES_ATT), module, Acid303::RES_CV_PARAM));
+        addParam(createParamCentered<Trimpot>(mm(L::ENVMOD_ATT), module, Acid303::ENVMOD_CV_PARAM));
+        addParam(createParamCentered<Trimpot>(mm(L::SLIDETIME_ATT), module, Acid303::SLIDETIME_CV_PARAM));
+        addInput(createInputCentered<PJ301MPort>(mm(L::CUTOFF_CV), module, Acid303::CUTOFF_CV_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm(L::RES_CV), module, Acid303::RES_CV_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm(L::ENVMOD_CV), module, Acid303::ENVMOD_CV_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm(L::SLIDETIME_CV), module, Acid303::SLIDETIME_CV_INPUT));
 
         // Potentiomètres principaux
-        addParam(createParamCentered<RoundBlackKnob>(mm2px(Vec(11.99f, 80.3f)), module, Acid303::TUNING_PARAM));
-        addParam(createParamCentered<RoundLargeBlackKnob>(mm2px(Vec(30.48f, 80.3f)), module, Acid303::CUTOFF_PARAM));
-        addParam(createParamCentered<RoundBlackKnob>(mm2px(Vec(48.97f, 80.3f)), module, Acid303::RESONANCE_PARAM));
-        addParam(createParamCentered<RoundBlackKnob>(mm2px(Vec(11.99f, 97.3f)), module, Acid303::ENVMOD_PARAM));
-        addParam(createParamCentered<RoundBlackKnob>(mm2px(Vec(30.48f, 97.3f)), module, Acid303::DECAY_PARAM));
-        addParam(createParamCentered<RoundBlackKnob>(mm2px(Vec(48.97f, 97.3f)), module, Acid303::ACCENT_PARAM));
-        addParam(createParamCentered<RoundBlackKnob>(mm2px(Vec(11.99f, 114.3f)), module, Acid303::SLIDETIME_PARAM));
-        addParam(createParamCentered<CKSS>(mm2px(Vec(27.48f, 114.3f)), module, Acid303::WAVEFORM_PARAM));
-        addParam(createParamCentered<RoundBlackKnob>(mm2px(Vec(48.97f, 114.3f)), module, Acid303::VOLUME_PARAM));
+        addParam(createParamCentered<RoundBlackKnob>(mm(L::TUNING), module, Acid303::TUNING_PARAM));
+        addParam(createParamCentered<RoundLargeBlackKnob>(mm(L::CUTOFF), module, Acid303::CUTOFF_PARAM));
+        addParam(createParamCentered<RoundBlackKnob>(mm(L::RESONANCE), module, Acid303::RESONANCE_PARAM));
+        addParam(createParamCentered<RoundBlackKnob>(mm(L::ENVMOD), module, Acid303::ENVMOD_PARAM));
+        addParam(createParamCentered<RoundBlackKnob>(mm(L::DECAY), module, Acid303::DECAY_PARAM));
+        addParam(createParamCentered<RoundBlackKnob>(mm(L::ACCENT), module, Acid303::ACCENT_PARAM));
+        addParam(createParamCentered<RoundBlackKnob>(mm(L::SLIDETIME), module, Acid303::SLIDETIME_PARAM));
+        addParam(createParamCentered<CKSS>(mm(L::WAVEFORM), module, Acid303::WAVEFORM_PARAM));
+        addParam(createParamCentered<RoundBlackKnob>(mm(L::VOLUME), module, Acid303::VOLUME_PARAM));
+
+        // Sorties
+        addOutput(createOutputCentered<PJ301MPort>(mm(L::OUT), module, Acid303::OUT_OUTPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm(L::ENV_OUT), module, Acid303::ENV_OUTPUT));
     }
 };
 
