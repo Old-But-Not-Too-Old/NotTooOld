@@ -1,6 +1,6 @@
 # DYAD — Guide utilisateur
 
-**Module : Dyad** · 18 HP · VCV Rack 2 et 4ms MetaModule · mono
+**Module : Dyad** · 18 HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · mono
 
 <p align="center"><img src="img/Dyad_panel.png" alt="Façade de Dyad dans VCV Rack" width="324"></p>
 
@@ -13,6 +13,8 @@ Au repos, les deux oscillateurs produisent un sinus très pur. Chaque section a 
 - une FM réglable, exponentielle ou linéaire ;
 - une entrée de hauteur atténuable et inversable, PROC ;
 - deux sorties identiques : l'une va au mixeur, l'autre peut moduler l'autre oscillateur.
+
+Dyad s'inspire de l'oscillateur double **Buchla 258t** : deux sections indépendantes, l'une qui va du sinus à la dent de scie, l'autre du sinus au carré. C'est une réalisation indépendante, ni affiliée à Buchla ni approuvée par Buchla ; le nom n'est cité que pour indiquer l'inspiration.
 
 ---
 
@@ -172,18 +174,11 @@ Ces deux réglages concernent les deux oscillateurs à la fois et sont enregistr
 
 - Les sorties délivrent **±5 V crête** (10 V crête à crête), quelle que soit la forme d'onde.
 - Les entrées sont mono : sur un câble polyphonique, seul le canal 1 est utilisé.
-- Un oscillateur dont **aucune sortie n'est branchée ne calcule rien**. Sur le MetaModule, n'utiliser qu'une section divise le coût CPU par deux environ.
+- Un oscillateur dont **aucune sortie n'est branchée ne calcule rien**.
 
 ---
 
-## 9. MetaModule
-
-- Le panneau et toutes les commandes sont identiques sous Rack et sur le MetaModule, y compris l'interrupteur LIN / EXP.
-- Le menu contextuel n'existe pas sur le MetaModule. Les deux options du §7 y restent sur leur valeur par défaut : **couplage AC actif**, **caractère analogique désactivé**. Pour moduler la hauteur avec un LFO lent, utilisez donc l'entrée PROC.
-
----
-
-## 10. Dépannage
+## 9. Dépannage
 
 | Symptôme | Cause probable |
 |---|---|
@@ -197,3 +192,11 @@ Ces deux réglages concernent les deux oscillateurs à la fois et sont enregistr
 | La fréquence ne correspond pas aux graduations | FINE n'est pas au centre, ou une tension est présente sur V/OCT, PROC (avec le bouton PROC ouvert) ou FM. |
 | Une CV sur OSC 1 n'agit pas sur OSC 2 | Les deux oscillateurs sont indépendants, sans normalisation : câblez chaque section. |
 | Légère instabilité de la hauteur | « Analog character » est coché dans le menu. |
+
+---
+
+## Annexe : 4ms MetaModule
+
+- Le panneau et toutes les commandes sont identiques sous Rack et sur le MetaModule, y compris l'interrupteur LIN / EXP.
+- Le menu contextuel n'existe pas sur le MetaModule. Les deux options du §7 y restent sur leur valeur par défaut : **couplage AC actif**, **caractère analogique désactivé**. Pour moduler la hauteur avec un LFO lent, utilisez donc l'entrée PROC.
+- Un oscillateur dont aucune sortie n'est branchée ne calcule rien : n'utiliser qu'une section divise le coût CPU par deux environ.

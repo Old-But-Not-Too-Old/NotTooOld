@@ -1,10 +1,15 @@
 # AULA LIVE — User Guide
 
-**Module: AULA Live** · 10 HP · VCV Rack 2 and 4ms MetaModule · stereo · version 0.1
+**Module: AULA Live** · 10 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · stereo · version 0.1
 
 <p align="center"><img src="img/AulaLive_panel.png" alt="AULA Live panel in VCV Rack" width="180"></p>
 
-AULA Live is the compact version of AULA, designed for live playing. It fits in 10 HP, with six knobs and ten jacks. The engine is AULA's: same sound, same CPU cost at equal quality. The eleven colour controls of the full version are replaced by a single knob, **Color**, and by values set for each mode.
+AULA Live is an **algorithmic stereo reverb** designed for live playing. It fits in 10 HP, with six knobs and ten jacks:
+
+- four spaces, **Room**, **Hall**, **Plate** and **Ambient**, each with its own internal settings, chosen to sound right without further tweaking;
+- a tail adjustable from 0.1 to 30 s and a modulatable room size;
+- a single knob, **COLOR**, that tints the reverb from warmest to brightest without changing its level;
+- tail freezing (**FREEZE**) and instant clearing (**CLEAR**), controllable by gate and trigger.
 
 ---
 
@@ -18,9 +23,9 @@ AULA Live is the compact version of AULA, designed for live playing. It fits in 
 6. [Freeze and Clear](#6-freeze-and-clear)
 7. [Inputs, outputs and CV](#7-inputs-outputs-and-cv)
 8. [Context menu](#8-context-menu)
-9. [Playing with the MetaModule](#9-playing-with-the-metamodule)
-10. [AULA Live or AULA?](#10-aula-live-or-aula)
-11. [Technical specifications](#11-technical-specifications)
+9. [Playing live](#9-playing-live)
+10. [Technical specifications](#10-technical-specifications)
+11. [Appendix: 4ms MetaModule](#appendix-4ms-metamodule)
 
 ---
 
@@ -31,7 +36,7 @@ AULA Live is the compact version of AULA, designed for live playing. It fits in 
 3. Choose a space with **MODE**, then set **MIX**, **DECAY** and **SIZE**.
 4. Turn **COLOR** to darken (toward WARM) or brighten (toward BRIGHT) the reverb.
 
-With the COLOR knob at the centre, AULA Live sounds like AULA with its default settings.
+With the COLOR knob at the centre, each mode sounds with its reference setting: a good starting point.
 
 ---
 
@@ -92,7 +97,7 @@ COLOR acts on seven internal settings at once. The changes stay moderate: you ca
 
 **Constant level**: without correction, the WARM side would sound about 4 dB lower and the BRIGHT side 2 dB higher. AULA Live compensates automatically: the reverb level stays the same over the whole travel of COLOR.
 
-**In Eco quality** (the default on the MetaModule), the reverb is limited to around 10 kHz: on the BRIGHT side, the high cut stops opening at around 9.6 kHz, but damping, width and modulation keep changing.
+**In Eco quality**, the reverb is limited to around 10 kHz: on the BRIGHT side, the high cut stops opening at around 9.6 kHz, but damping, width and modulation keep changing.
 
 ---
 
@@ -109,7 +114,7 @@ The **FREEZE** button or a gate on the **FREEZE** jack freezes the reverb: the t
 
 ### Clear
 
-A pulse on the **CLEAR** jack empties the reverb: output cut in 5 ms, memories erased in a few tens of milliseconds, back in 5 ms. The small LED next to the jack lights up during the operation. There is no Clear button on the panel: on the MetaModule, send a pulse to this jack from another module or from a MetaModule input.
+A pulse on the **CLEAR** jack empties the reverb: output cut in 5 ms, memories erased in a few tens of milliseconds, back in 5 ms. The small LED next to the jack lights up during the operation. There is no Clear button on the panel: send a pulse to this jack from another module (button, sequencer, clock).
 
 ---
 
@@ -134,7 +139,7 @@ The four CV jacks have no attenuverter. Common rule: **±5 V moves the control b
 | **MIX** | +50 % mix | An inverted envelope makes the reverb duck on the attacks |
 | **COLOR** | +100 % Color | Knob at the centre: ±5 V goes from WARM to BRIGHT |
 
-For subtler modulation, reduce the amplitude at the source (LFO, sequencer) or in the MetaModule mapping.
+For subtler modulation, reduce the amplitude at the source (LFO, sequencer) or with an attenuator.
 
 ### Controls
 
@@ -151,7 +156,7 @@ Pulses must last at least 0.5 ms (1 ms is a safe standard).
 
 | Option | Choice | Effect |
 | --- | --- | --- |
-| **Quality** | Eco (MetaModule), Standard, High | Quality level and CPU cost. Eco by default on the MetaModule, Standard on a computer. Changing quality empties the reverb. |
+| **Quality** | Eco (MetaModule), Standard, High | Quality level and CPU cost. Standard by default. Eco limits the reverb bandwidth to around 10 kHz and uses the least CPU. Changing quality empties the reverb. |
 | **Freeze input toggles** | Checked / unchecked | The FREEZE jack toggles the state on each pulse instead of following a gate. |
 | **Input pad -6 dB** | Checked / unchecked | Halves the input level. |
 
@@ -159,7 +164,37 @@ These options are saved with the patch.
 
 ---
 
-## 9. Playing with the MetaModule
+## 9. Playing live
+
+With only six controls, AULA Live lends itself well to MIDI mapping: each control can have its own physical knob on a controller. In order of usefulness: MIX, DECAY, COLOR, SIZE, PRE-DELAY, then MODE for scene changes. Assign **FREEZE** to a button or a gate to freeze a chord on the fly.
+
+**Useful moves**
+
+- **Build-up**: COLOR from WARM to BRIGHT and DECAY up over a few bars, to open up the space before a chorus.
+- **Freeze and restart**: FREEZE on a chord, play over it dry, then CLEAR on the next downbeat.
+- **Breathing**: a slow LFO on the SIZE CV, with a small amplitude, for a light chorus effect.
+- **Ducking**: inverted kick drum envelope on the MIX CV.
+
+---
+
+## 10. Technical specifications
+
+| Item | Value |
+| --- | --- |
+| Format | 10 HP, stereo |
+| Sample rates | 44.1 to 192 kHz |
+| Audio levels | ±5 V nominal; soft saturation up to ±10 V |
+| Jacks | 10: 2 audio inputs, 2 audio outputs, 4 CV inputs, 2 control inputs |
+| Modes | 4 (Room, Hall, Plate, Ambient) |
+| Decay | 0.1 to 30 s, accuracy ±10 % at mid frequencies |
+| Pre-delay | 0 to 500 ms |
+| Control smoothing | 10 ms (Size: 100 ms, pre-delay: 20 ms) |
+| Memory | About 1.1 MB per instance at 48 kHz, 4.6 MB at 192 kHz |
+| License | GPL-3.0 or later |
+
+---
+
+## Appendix: 4ms MetaModule
 
 AULA Live was designed for the 12 knobs of the MetaModule: all 6 of its controls can have their own physical knob, leaving 6 for the rest of the patch.
 
@@ -174,46 +209,6 @@ AULA Live was designed for the 12 knobs of the MetaModule: all 6 of its controls
 | 5 | PRE-DELAY | Starting setting, rarely touched |
 | 6 | MODE | Scene changes |
 
-Assign **FREEZE** to a button or a gate to freeze a chord on the fly. If your patch crackles, stay in Eco quality and limit yourself to one or two reverbs.
-
-**Useful live moves**
-
-- **Build-up**: COLOR from WARM to BRIGHT and DECAY up over a few bars, to open up the space before a chorus.
-- **Freeze and restart**: FREEZE on a chord, play over it dry, then CLEAR on the next downbeat.
-- **Breathing**: a slow LFO on the SIZE CV, with a small amplitude, for a light chorus effect.
-- **Ducking**: inverted kick drum envelope on the MIX CV.
-
----
-
-## 10. AULA Live or AULA?
-
-| | AULA Live | AULA |
-| --- | --- | --- |
-| Width | 10 HP | 24 HP |
-| Modes | 4 | 6 (including Chamber and Plate Dark) |
-| Knobs | 6 | 16, plus 15 attenuverters |
-| Sound colour | 1 COLOR knob, the rest set per mode | 11 separate controls |
-| CV jacks | 4, no attenuverter | 15, with attenuverters |
-| Clock (synced pre-delay and modulation) | No | Yes |
-| Clear button | No (jack only) | Yes |
-| Engine and CPU cost | Identical at equal quality | Identical at equal quality |
-
-Both modules are part of the same plugin and can be used side by side.
-
----
-
-## 11. Technical specifications
-
-| Item | Value |
-| --- | --- |
-| Format | 10 HP, stereo |
-| Platforms | VCV Rack 2, 4ms MetaModule |
-| Sample rates | 44.1 to 192 kHz |
-| Audio levels | ±5 V nominal; soft saturation up to ±10 V |
-| Jacks | 10: 2 audio inputs, 2 audio outputs, 4 CV inputs, 2 control inputs |
-| Modes | 4 (Room, Hall, Plate, Ambient) |
-| Decay | 0.1 to 30 s, accuracy ±10 % at mid frequencies |
-| Pre-delay | 0 to 500 ms |
-| Control smoothing | 10 ms (Size: 100 ms, pre-delay: 20 ms) |
-| Memory | About 1.1 MB per instance at 48 kHz, 4.6 MB at 192 kHz |
-| License | GPL-3.0 or later |
+- **Quality**: Eco is the default on the MetaModule. If your patch crackles, stay in Eco and limit yourself to one or two reverbs.
+- **Clear**: there is no Clear button; send a pulse to the CLEAR jack from another module or from a MetaModule input.
+- **Modulation**: for subtler CV modulation, you can also reduce the amplitude in the MetaModule mapping.

@@ -1,12 +1,14 @@
 # PAN — Guide utilisateur
 
-**Module : PAN** · 16 HP · VCV Rack 2 et 4ms MetaModule
+**Module : PAN** · 16 HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule))
 
 <p align="center"><img src="img/Pan_panel.png" alt="Façade de PAN dans VCV Rack" width="288"></p>
 
 PAN est un **mélangeur stéréo à quatre voies**. Chaque voie reçoit deux signaux, A et B, passe de l'un à l'autre avec **X-FADE**, puis place le résultat dans l'image stéréo avec **PAN**. Les quatre voies sont additionnées sur une **sortie stéréo L / R**.
 
 Les deux commandes de chaque voie ont leur propre entrée CV : PAN sert aussi bien à mixer de l'audio qu'à faire bouger des sons dans l'espace ou à fondre des modulations entre elles.
+
+PAN s'inspire du module **X-PAN** de Make Noise. C'est une réalisation indépendante, ni affiliée à Make Noise ni approuvée par Make Noise ; le nom n'est cité que pour indiquer l'inspiration.
 
 ---
 
@@ -60,3 +62,9 @@ Une voie dont ni A ni B n'est branchée n'est pas calculée.
 - **Auto-pan** : un LFO lent sur le CV de PAN, bouton au centre, amplitude ±4 V.
 - **Morphing de timbres** : deux sorties d'un oscillateur (sinus et dent de scie) sur A et B, une enveloppe sur le CV de X-FADE.
 - **Fondu de modulations** : deux LFO sur A et B, la sortie OUT L comme CV. PAN à fond à gauche pour récupérer le signal à pleine amplitude.
+
+---
+
+## Annexe : 4ms MetaModule
+
+PAN fonctionne de la même façon sur le MetaModule : même façade, mêmes commandes et mêmes entrées CV.

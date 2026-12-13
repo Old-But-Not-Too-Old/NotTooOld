@@ -1,6 +1,6 @@
 # GREASE — User Guide
 
-**Module: Grease** · 8 HP · VCV Rack 2 and 4ms MetaModule · stereo
+**Module: Grease** · 8 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · stereo
 
 <p align="center"><img src="img/Grease_panel.png" alt="Grease panel in VCV Rack" width="144"></p>
 
@@ -157,7 +157,7 @@ The choice is saved in the patch. The CPU difference is small: keep x4 unless yo
 
 | | |
 |---|---|
-| Format | 8 HP, VCV Rack 2 and 4ms MetaModule |
+| Format | 8 HP, VCV Rack 2 |
 | Audio inputs / outputs | 2 / 2 (stereo, mono normalled to both outputs) |
 | CV inputs | DRIVE CV (with attenuverter), TONE CV, MIX CV |
 | Nominal level | ±5 V |
@@ -165,3 +165,9 @@ The choice is saved in the patch. The CPU difference is small: keep x4 unless yo
 | Protected low end (depending on COLOR) | below 250 Hz (TIGHT) to below 40 Hz (FAT), 24 dB/octave |
 | Oversampling | x4 (default) or x2 |
 | Latency | 0.6 ms in x4, 0.5 ms in x2 (at 48 kHz) |
+
+---
+
+## Appendix: 4ms MetaModule
+
+Grease works the same way on the MetaModule: same panel, same controls, same sound.

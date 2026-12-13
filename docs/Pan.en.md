@@ -1,12 +1,14 @@
 # PAN — User Guide
 
-**Module: PAN** · 16 HP · VCV Rack 2 and 4ms MetaModule
+**Module: PAN** · 16 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule))
 
 <p align="center"><img src="img/Pan_panel.png" alt="PAN panel in VCV Rack" width="288"></p>
 
 PAN is a **four-channel stereo mixer**. Each channel takes two signals, A and B, moves from one to the other with **X-FADE**, then places the result in the stereo image with **PAN**. The four channels are summed to a **stereo L / R output**.
 
 Both controls of each channel have their own CV input, so PAN is just as useful for mixing audio as for moving sounds around the stereo field or blending modulations together.
+
+PAN is inspired by the **X-PAN** module by Make Noise. It is an independent design, neither affiliated with nor endorsed by Make Noise; the name is only mentioned to credit the inspiration.
 
 ---
 
@@ -60,3 +62,9 @@ A channel with neither A nor B patched is not computed.
 - **Auto-pan**: a slow LFO on the PAN CV, knob at the centre, ±4 V amplitude.
 - **Timbre morphing**: two outputs of an oscillator (sine and saw) on A and B, an envelope on the X-FADE CV.
 - **Modulation blending**: two LFOs on A and B, OUT L used as a CV. PAN fully left to get the signal at full amplitude.
+
+---
+
+## Appendix: 4ms MetaModule
+
+PAN works the same way on the MetaModule: same panel, same controls and same CV inputs.

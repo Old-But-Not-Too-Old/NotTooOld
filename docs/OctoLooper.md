@@ -1,17 +1,17 @@
 # OCTOLOOPER — Guide utilisateur
 
-**Module : OctoLooper** · 32 HP · VCV Rack 2 et 4ms MetaModule · mono
+**Module : OctoLooper** · 32 HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · mono
 
 <p align="center"><img src="img/OctoLooper_panel.png" alt="Façade d’OctoLooper dans VCV Rack" width="576"></p>
 
-**OctoLooper** est un looper audio et CV à 8 pistes, conçu pour **VCV Rack 2** et pensé pour tourner de façon stable en temps réel sur le **4ms MetaModule** (ARM Cortex-A7). Chacune des 8 pistes fonctionne de façon indépendante, avec un tampon de boucle alloué à l'avance (**jusqu'à 60 secondes par piste dans la version MetaModule, 120 secondes dans la version VCV Rack** ; voir [Longueur maximale des boucles](#longueur-maximale-des-boucles)), une vitesse de lecture variable (de `-2.00x` à `+2.00x`), un mélange dry/wet linéaire, un premier enregistrement pilotable par trigger et une sortie de trigger de fin de cycle (EOC).
+**OctoLooper** est un looper audio et CV à 8 pistes pour **VCV Rack 2**. Chacune des 8 pistes fonctionne de façon indépendante, avec un tampon de boucle alloué à l'avance (**jusqu'à 120 secondes par piste** ; voir [Longueur maximale des boucles](#longueur-maximale-des-boucles)), une vitesse de lecture variable (de `-2.00x` à `+2.00x`), un mélange dry/wet linéaire, un premier enregistrement pilotable par trigger et une sortie de trigger de fin de cycle (EOC).
 
 ---
 
 ## Points forts
 
 - **8 pistes indépendantes :** on enregistre, on boucle, on superpose ou on remplace, et on module de l'audio ou des tensions de contrôle (CV) sur 8 pistes séparées.
-- **Boucles longues :** jusqu'à `60 s` par piste dans la version MetaModule et `120 s` dans la version de bureau. Les tampons sont alloués au chargement du module ou au changement de fréquence d'échantillonnage, jamais dans la boucle audio : le CPU et la latence restent prévisibles.
+- **Boucles longues :** jusqu'à `120 s` par piste. Les tampons sont alloués au chargement du module ou au changement de fréquence d'échantillonnage, jamais dans la boucle audio : le CPU et la latence restent prévisibles.
 - **Superposer ou remplacer avec DRY/WET :** pendant le **Punch-In**, la piste enregistre le signal qui sort de l'étage **DRY/WET** (celui qu'on entend sur **OUT**). À `0%`, l'entrée remplace la boucle ; à `100%`, la boucle reste intacte ; entre les deux, l'entrée se mélange à la boucle existante.
 - **Retour visuel RGB de l'enregistrement :** le bouton lumineux `REC` de chaque piste montre son état d'un coup d'œil :
   - **Gris pâle :** tampon vide (pas de boucle active), ou fondu de sortie de `CLEAR` en cours.
@@ -53,15 +53,10 @@ OctoLooper occupe **32 HP** (`162,56 mm × 128,5 mm`). Un bandeau en haut porte 
 
 ## Longueur maximale des boucles
 
-La longueur maximale par piste est fixée à la compilation du plugin :
-
-| Version | Longueur max. par piste | RAM pour 8 pistes (48 kHz) |
-| :--- | :--- | :--- |
-| 4ms MetaModule | `60 s` | environ `46 Mo` |
-| VCV Rack (bureau) | `120 s` | environ `92 Mo` |
+La longueur maximale est de **`120 s` par piste**, soit environ `92 Mo` de RAM pour les 8 pistes à 48 kHz.
 
 - Les boucles sont stockées en échantillons de 16 bits, ce qui suffit largement pour l'audio et pour un CV 1 V/oct (résolution d'environ `0,3 mV`). Les signaux au-delà de `±10 V` sont écrêtés.
-- Le MetaModule dispose de 512 Mo de RAM, partagés avec son firmware, les autres plugins et le patch. Chaque instance d'OctoLooper dans un patch a ses propres tampons : plusieurs instances multiplient les chiffres ci-dessus.
+- Chaque instance d'OctoLooper dans un patch a ses propres tampons : plusieurs instances multiplient ce chiffre.
 - Si le système ne peut pas fournir toute la mémoire demandée, la piste reçoit automatiquement une longueur maximale plus courte (la moitié, le quart…) au lieu d'échouer. Si aucune mémoire ne peut lui être allouée, elle reste inactive.
 - Quand la longueur maximale est atteinte pendant le premier enregistrement, la boucle se ferme d'elle-même et la lecture démarre.
 - Les boucles **ne sont pas sauvegardées** avec le patch. Elles sont perdues à la fermeture ou au rechargement du patch, ainsi qu'au changement de fréquence d'échantillonnage.
@@ -123,10 +118,24 @@ Le bouton **REC** et l'entrée **RECORD** peuvent être combinés librement pour
 
 ---
 
-## Conseils pour VCV Rack et le 4ms MetaModule
+## Conseils
 
 - **Boucler du CV :** les signaux sont stockés sans filtrage : on peut enregistrer des CV de modulation, des LFO ou des séquences en escalier et en changer la vitesse comme de l'audio. Attention : la borne de la boucle comporte un court fondu (environ `2,7 ms`) vers `0 V` pour éviter les clics. Inaudible en audio, il crée sur un CV un bref creux vers `0 V` une fois par cycle. Pour du CV, le mieux est une boucle qui se termine sur une limite nette de la modulation (ou un signal déjà proche de `0 V` à la borne).
 - **Empiler des couches :** régler **DRY/WET** entre `20%` et `70%` pendant le punch-in pour superposer des couches sans effacer ce que contient déjà la boucle. Passer à `0%` pour remplacer un passage.
 - **Premier enregistrement calé sur l'horloge :** brancher une horloge ou le gate d'un séquenceur sur le **RECORD** d'une piste vide pour démarrer et arrêter le premier enregistrement en rythme avec le patch. Comme **RECORD** n'agit que sur le premier enregistrement, il ne touchera plus la boucle ensuite.
 - **Enchaîner les pistes :** envoyer la sortie **EOC** d'une piste vers d'autres modules (séquenceurs, enveloppes, autres entrées **RECORD**) pour créer des motifs polyrythmiques à partir de boucles de longueurs différentes. Une impulsion **EOC** envoyée sur le **RECORD** d'une autre piste n'a d'effet que si cette piste est vide ou en cours de premier enregistrement.
-- **Performance et mémoire (MetaModule) :** tous les tampons sont alloués à l'avance, au chargement du module ou au changement de fréquence d'échantillonnage : la charge CPU reste stable pendant le jeu et ne dépend pas de la longueur des boucles. Avec plusieurs instances d'OctoLooper, surveiller la RAM totale (voir [Longueur maximale des boucles](#longueur-maximale-des-boucles)).
+- **Performance et mémoire :** tous les tampons sont alloués à l'avance, au chargement du module ou au changement de fréquence d'échantillonnage : la charge CPU reste stable pendant le jeu et ne dépend pas de la longueur des boucles. Avec plusieurs instances d'OctoLooper, surveiller la RAM totale (voir [Longueur maximale des boucles](#longueur-maximale-des-boucles)).
+
+---
+
+## Annexe : 4ms MetaModule
+
+OctoLooper est conçu pour tourner de façon stable en temps réel sur le MetaModule (ARM Cortex-A7). La façade et les commandes sont les mêmes que dans VCV Rack ; seule la longueur maximale des boucles change :
+
+| Version | Longueur max. par piste | RAM pour 8 pistes (48 kHz) |
+| :--- | :--- | :--- |
+| 4ms MetaModule | `60 s` | environ `46 Mo` |
+| VCV Rack | `120 s` | environ `92 Mo` |
+
+- Le MetaModule dispose de 512 Mo de RAM, partagés avec son firmware, les autres plugins et le patch. Chaque instance d'OctoLooper a ses propres tampons : avec plusieurs instances, surveiller la RAM totale.
+- Tous les tampons sont alloués à l'avance : la charge CPU reste stable pendant le jeu et ne dépend pas de la longueur des boucles.

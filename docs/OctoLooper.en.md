@@ -1,17 +1,17 @@
 # OCTOLOOPER — User Guide
 
-**Module: OctoLooper** · 32 HP · VCV Rack 2 and 4ms MetaModule · mono
+**Module: OctoLooper** · 32 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · mono
 
 <p align="center"><img src="img/OctoLooper_panel.png" alt="OctoLooper panel in VCV Rack" width="576"></p>
 
-**OctoLooper** is an 8-track audio and CV looper module built for **VCV Rack 2** and designed for real-time stability on the **4ms MetaModule** (ARM Cortex-A7). Each of the 8 channels operates independently with a pre-allocated loop buffer (**up to 60 seconds per track on the MetaModule build, 120 seconds on the VCV Rack desktop build** — see [Maximum Loop Length](#maximum-loop-length)), variable playback speed (`-2.00x` to `+2.00x`), linear dry/wet mixing, trigger-controlled initial recording, and an End-of-Cycle (EOC) trigger output.
+**OctoLooper** is an 8-track audio and CV looper module for **VCV Rack 2**. Each of the 8 channels operates independently with a pre-allocated loop buffer (**up to 120 seconds per track** — see [Maximum Loop Length](#maximum-loop-length)), variable playback speed (`-2.00x` to `+2.00x`), linear dry/wet mixing, trigger-controlled initial recording, and an End-of-Cycle (EOC) trigger output.
 
 ---
 
 ## Key Features
 
 - **8 Independent Tracks:** Record, loop, overdub/replace, and modulate audio or control voltages (CV) independently across 8 channels.
-- **Long Loops:** Up to `60 s` per track on the MetaModule build and `120 s` on the desktop build. Buffers are allocated when the module is loaded or when the sample rate changes, never inside the audio loop, which keeps CPU and latency predictable.
+- **Long Loops:** Up to `120 s` per track. Buffers are allocated when the module is loaded or when the sample rate changes, never inside the audio loop, which keeps CPU and latency predictable.
 - **Overdub or Replace with DRY/WET:** While **Punch-In** is active, the track records the signal that comes out of the **DRY/WET** stage (the same signal you hear on **OUT**). `0%` replaces the loop with the input, `100%` leaves the loop untouched, and anything in between mixes the input with the existing loop.
 - **RGB Record / Punch Feedback:** Each track's illuminated `REC` button shows its state at a glance:
   - **Dim Grey:** Empty buffer (no active loop), or a `CLEAR` fade-out in progress.
@@ -53,15 +53,10 @@ OctoLooper occupies **32 HP** (`162.56 mm × 128.5 mm`). A header band at the to
 
 ## Maximum Loop Length
 
-The maximum length per track is fixed when the plugin is built:
-
-| Build | Max length per track | RAM for 8 tracks (48 kHz) |
-| :--- | :--- | :--- |
-| 4ms MetaModule | `60 s` | about `46 MB` |
-| VCV Rack desktop | `120 s` | about `92 MB` |
+The maximum length is **`120 s` per track**, about `92 MB` of RAM for the 8 tracks at 48 kHz.
 
 - Loops are stored as 16-bit samples, which is plenty for audio and for 1 V/oct CV (resolution of about `0.3 mV`). Signals beyond `±10 V` are clipped.
-- The MetaModule has 512 MB of RAM shared with its firmware, other plugins and the patch. Each OctoLooper instance in a patch uses its own set of buffers, so several instances multiply the figures above.
+- Each OctoLooper instance in a patch uses its own set of buffers, so several instances multiply this figure.
 - If the system cannot provide the full amount of memory, a track automatically gets a shorter maximum length (half, quarter, …) instead of failing. If a track cannot be allocated at all, it stays inactive.
 - When the maximum length is reached during the first recording, the loop closes automatically and starts playing.
 - Loops are **not saved** with the patch. They are lost when the patch is closed or reloaded, and also when the sample rate changes.
@@ -123,10 +118,24 @@ Things to know:
 
 ---
 
-## Tips for VCV Rack & 4ms MetaModule
+## Tips
 
 - **CV looping:** Signals are stored without filtering, so you can record and speed-shift modulation CV, LFOs or stepped sequences like audio. Be aware that the loop boundary has a short fade (about `2.7 ms`) to `0 V` to avoid clicks. This is inaudible on audio, but on CV it creates a brief dip to `0 V` once per cycle. For CV, a loop length that ends on a clean boundary of your modulation (or a signal that is already near `0 V` at the boundary) works best.
 - **Layering sounds:** Use **DRY/WET** between `20%` and `70%` while punching in to build up layers without erasing what is already in the loop. Use `0%` when you want to replace a section.
 - **Clock-synced first recording:** Patch a clock or sequencer gate into **RECORD** of an empty track to start and stop the first recording in time with your patch. Because **RECORD** only acts on the first pass, it will not affect the loop afterwards.
 - **Chaining tracks:** Patch the **EOC** output of one track to other modules (sequencers, envelopes, other **RECORD** inputs) to create polyrhythmic patterns from loops of different lengths. Note that an **EOC** pulse sent to **RECORD** of another track only has an effect while that track is empty or recording its first pass.
-- **Performance and memory (MetaModule):** All buffers are allocated up front, when the module is loaded or when the sample rate changes, so CPU usage stays flat during performance and does not depend on the loop length. If you use several OctoLooper instances, keep the total RAM in mind (see [Maximum Loop Length](#maximum-loop-length)).
+- **Performance and memory:** All buffers are allocated up front, when the module is loaded or when the sample rate changes, so CPU usage stays flat during performance and does not depend on the loop length. If you use several OctoLooper instances, keep the total RAM in mind (see [Maximum Loop Length](#maximum-loop-length)).
+
+---
+
+## Appendix: 4ms MetaModule
+
+OctoLooper is designed for real-time stability on the MetaModule (ARM Cortex-A7). The panel and controls are the same as in VCV Rack; only the maximum loop length changes:
+
+| Build | Max length per track | RAM for 8 tracks (48 kHz) |
+| :--- | :--- | :--- |
+| 4ms MetaModule | `60 s` | about `46 MB` |
+| VCV Rack | `120 s` | about `92 MB` |
+
+- The MetaModule has 512 MB of RAM shared with its firmware, other plugins and the patch. Each OctoLooper instance has its own buffers: with several instances, keep the total RAM in mind.
+- All buffers are allocated up front: CPU usage stays flat during performance and does not depend on the loop length.

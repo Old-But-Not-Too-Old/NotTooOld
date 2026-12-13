@@ -1,10 +1,15 @@
 # AULA LIVE — Guide utilisateur
 
-**Module : AULA Live** · 10 HP · VCV Rack 2 et 4ms MetaModule · stéréo · version 0.1
+**Module : AULA Live** · 10 HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · stéréo · version 0.1
 
 <p align="center"><img src="img/AulaLive_panel.png" alt="Façade d’AULA Live dans VCV Rack" width="180"></p>
 
-AULA Live est la version compacte d'AULA, pensée pour le jeu en direct. Elle tient en 10 HP, avec six boutons et dix jacks. Le moteur est celui d'AULA : même son, même coût CPU à qualité égale. Les onze réglages de couleur de la version complète sont remplacés par un seul bouton, **Color**, et par des valeurs fixées pour chaque mode.
+AULA Live est une **reverb stéréo algorithmique** pensée pour le jeu en direct. Elle tient en 10 HP, avec six boutons et dix jacks :
+
+- quatre espaces, **Room**, **Hall**, **Plate** et **Ambient**, chacun avec ses propres réglages internes, choisis pour sonner juste sans retouche ;
+- une queue réglable de 0,1 à 30 s et une taille d'espace modulable ;
+- un seul bouton, **COLOR**, qui teinte la reverb du plus chaud au plus brillant sans changer son volume ;
+- un gel de la queue (**FREEZE**) et un effacement instantané (**CLEAR**), pilotables par gate et trigger.
 
 ---
 
@@ -18,9 +23,9 @@ AULA Live est la version compacte d'AULA, pensée pour le jeu en direct. Elle ti
 6. [Freeze et Clear](#6-freeze-et-clear)
 7. [Entrées, sorties et CV](#7-entrées-sorties-et-cv)
 8. [Menu contextuel](#8-menu-contextuel)
-9. [Jouer avec le MetaModule](#9-jouer-avec-le-metamodule)
-10. [AULA Live ou AULA ?](#10-aula-live-ou-aula-)
-11. [Caractéristiques techniques](#11-caractéristiques-techniques)
+9. [Jouer en direct](#9-jouer-en-direct)
+10. [Caractéristiques techniques](#10-caractéristiques-techniques)
+11. [Annexe : 4ms MetaModule](#annexe--4ms-metamodule)
 
 ---
 
@@ -31,7 +36,7 @@ AULA Live est la version compacte d'AULA, pensée pour le jeu en direct. Elle ti
 3. Choisissez un espace avec **MODE**, puis réglez **MIX**, **DECAY** et **SIZE**.
 4. Tournez **COLOR** pour assombrir (vers WARM) ou éclaircir (vers BRIGHT) la reverb.
 
-Bouton COLOR au centre, AULA Live sonne comme AULA avec ses réglages par défaut.
+Bouton COLOR au centre, chaque mode sonne avec son réglage de référence : c'est un bon point de départ.
 
 ---
 
@@ -92,7 +97,7 @@ COLOR agit sur sept réglages internes à la fois. Les variations restent modér
 
 **Volume constant** : sans correction, le côté WARM sonnerait environ 4 dB plus bas et le côté BRIGHT 2 dB plus haut. AULA Live compense automatiquement : le niveau de la reverb reste le même sur toute la course de COLOR.
 
-**En qualité Eco** (réglage par défaut sur le MetaModule), la reverb est limitée vers 10 kHz : sur le côté BRIGHT, l'ouverture du coupe-haut s'arrête vers 9,6 kHz, mais l'amortissement, la largeur et la modulation continuent d'évoluer.
+**En qualité Eco**, la reverb est limitée vers 10 kHz : sur le côté BRIGHT, l'ouverture du coupe-haut s'arrête vers 9,6 kHz, mais l'amortissement, la largeur et la modulation continuent d'évoluer.
 
 ---
 
@@ -109,7 +114,7 @@ Le bouton **FREEZE** ou une gate sur le jack **FREEZE** fige la reverb : la queu
 
 ### Clear
 
-Une impulsion sur le jack **CLEAR** vide la reverb : sortie coupée en 5 ms, mémoires effacées en quelques dizaines de millisecondes, retour en 5 ms. La petite LED à côté du jack s'allume pendant l'opération. Il n'y a pas de bouton Clear en façade : sur le MetaModule, envoyez une impulsion sur ce jack depuis un autre module ou une entrée du MetaModule.
+Une impulsion sur le jack **CLEAR** vide la reverb : sortie coupée en 5 ms, mémoires effacées en quelques dizaines de millisecondes, retour en 5 ms. La petite LED à côté du jack s'allume pendant l'opération. Il n'y a pas de bouton Clear en façade : envoyez une impulsion sur ce jack depuis un autre module (bouton, séquenceur, horloge).
 
 ---
 
@@ -134,7 +139,7 @@ Les quatre jacks CV n'ont pas d'atténuverteur. Règle commune : **±5 V déplac
 | **MIX** | +50 % de mix | Une enveloppe inversée fait s'effacer la reverb sur les attaques |
 | **COLOR** | +100 % de Color | Bouton au centre : ±5 V vont de WARM à BRIGHT |
 
-Pour une modulation plus discrète, réduisez l'amplitude à la source (LFO, séquenceur) ou dans le mapping du MetaModule.
+Pour une modulation plus discrète, réduisez l'amplitude à la source (LFO, séquenceur) ou avec un atténuateur.
 
 ### Contrôles
 
@@ -151,7 +156,7 @@ Les impulsions doivent durer au moins 0,5 ms (1 ms est un standard sûr).
 
 | Option | Choix | Effet |
 | --- | --- | --- |
-| **Quality** | Eco (MetaModule), Standard, High | Niveau de qualité et de coût CPU. Eco par défaut sur le MetaModule, Standard sur ordinateur. Changer de qualité vide la reverb. |
+| **Quality** | Eco (MetaModule), Standard, High | Niveau de qualité et de coût CPU. Standard par défaut. Eco limite la bande passante de la reverb vers 10 kHz et coûte le moins de CPU. Changer de qualité vide la reverb. |
 | **Freeze input toggles** | Coché / décoché | Le jack FREEZE bascule l'état à chaque impulsion au lieu de suivre une gate. |
 | **Input pad -6 dB** | Coché / décoché | Divise le niveau d'entrée par deux. |
 
@@ -159,7 +164,37 @@ Ces options sont enregistrées avec le patch.
 
 ---
 
-## 9. Jouer avec le MetaModule
+## 9. Jouer en direct
+
+Avec six réglages seulement, AULA Live se prête bien au mapping MIDI : chaque réglage peut avoir son bouton physique sur un contrôleur. Par ordre d'utilité : MIX, DECAY, COLOR, SIZE, PRE-DELAY, puis MODE pour les changements de scène. Assignez **FREEZE** à un bouton ou à une gate pour geler un accord à la volée.
+
+**Gestes utiles**
+
+- **Montée** : COLOR de WARM vers BRIGHT et DECAY vers le haut sur quelques mesures, pour ouvrir l'espace avant un refrain.
+- **Gel et relance** : FREEZE sur un accord, jouez par-dessus en sec, puis CLEAR sur le temps fort suivant.
+- **Respiration** : LFO lent sur le CV de SIZE, avec une faible amplitude, pour un léger effet de chorus.
+- **Ducking** : enveloppe inversée de la grosse caisse sur le CV de MIX.
+
+---
+
+## 10. Caractéristiques techniques
+
+| Élément | Valeur |
+| --- | --- |
+| Format | 10 HP, stéréo |
+| Fréquences d'échantillonnage | 44,1 à 192 kHz |
+| Niveaux audio | ±5 V nominal ; saturation douce jusqu'à ±10 V |
+| Jacks | 10 : 2 entrées audio, 2 sorties audio, 4 entrées CV, 2 entrées de contrôle |
+| Modes | 4 (Room, Hall, Plate, Ambient) |
+| Decay | 0,1 à 30 s, précision ±10 % aux fréquences moyennes |
+| Pré-délai | 0 à 500 ms |
+| Lissage des réglages | 10 ms (Size : 100 ms, pré-délai : 20 ms) |
+| Mémoire | Environ 1,1 Mo par instance à 48 kHz, 4,6 Mo à 192 kHz |
+| Licence | GPL-3.0 ou ultérieure |
+
+---
+
+## Annexe : 4ms MetaModule
 
 AULA Live a été dessinée pour les 12 boutons du MetaModule : ses 6 réglages peuvent tous avoir leur bouton physique, et il en reste 6 pour le reste du patch.
 
@@ -174,46 +209,6 @@ AULA Live a été dessinée pour les 12 boutons du MetaModule : ses 6 réglages 
 | 5 | PRE-DELAY | Réglage de départ, rarement touché |
 | 6 | MODE | Changements de scène |
 
-Assignez **FREEZE** à un bouton ou à une gate pour geler un accord à la volée. Si votre patch craque, restez en qualité Eco et limitez-vous à une ou deux reverbs.
-
-**Gestes utiles en live**
-
-- **Montée** : COLOR de WARM vers BRIGHT et DECAY vers le haut sur quelques mesures, pour ouvrir l'espace avant un refrain.
-- **Gel et relance** : FREEZE sur un accord, jouez par-dessus en sec, puis CLEAR sur le temps fort suivant.
-- **Respiration** : LFO lent sur le CV de SIZE, avec une faible amplitude, pour un léger effet de chorus.
-- **Ducking** : enveloppe inversée de la grosse caisse sur le CV de MIX.
-
----
-
-## 10. AULA Live ou AULA ?
-
-| | AULA Live | AULA |
-| --- | --- | --- |
-| Largeur | 10 HP | 24 HP |
-| Modes | 4 | 6 (dont Chamber et Plate Dark) |
-| Boutons rotatifs | 6 | 16, plus 15 atténuverteurs |
-| Couleur du son | 1 bouton COLOR, le reste fixé par mode | 11 réglages séparés |
-| Jacks CV | 4, sans atténuverteur | 15, avec atténuverteurs |
-| Horloge (pré-délai et modulation synchronisés) | Non | Oui |
-| Bouton Clear | Non (jack seulement) | Oui |
-| Moteur et coût CPU | Identiques à qualité égale | Identiques à qualité égale |
-
-Les deux modules font partie du même plugin et peuvent être utilisés côte à côte.
-
----
-
-## 11. Caractéristiques techniques
-
-| Élément | Valeur |
-| --- | --- |
-| Format | 10 HP, stéréo |
-| Plateformes | VCV Rack 2, 4ms MetaModule |
-| Fréquences d'échantillonnage | 44,1 à 192 kHz |
-| Niveaux audio | ±5 V nominal ; saturation douce jusqu'à ±10 V |
-| Jacks | 10 : 2 entrées audio, 2 sorties audio, 4 entrées CV, 2 entrées de contrôle |
-| Modes | 4 (Room, Hall, Plate, Ambient) |
-| Decay | 0,1 à 30 s, précision ±10 % aux fréquences moyennes |
-| Pré-délai | 0 à 500 ms |
-| Lissage des réglages | 10 ms (Size : 100 ms, pré-délai : 20 ms) |
-| Mémoire | Environ 1,1 Mo par instance à 48 kHz, 4,6 Mo à 192 kHz |
-| Licence | GPL-3.0 ou ultérieure |
+- **Qualité** : Eco est le réglage par défaut sur le MetaModule. Si votre patch craque, restez en Eco et limitez-vous à une ou deux reverbs.
+- **Clear** : il n'y a pas de bouton Clear ; envoyez une impulsion sur le jack CLEAR depuis un autre module ou une entrée du MetaModule.
+- **Modulation** : pour une modulation CV plus discrète, réduisez aussi l'amplitude dans le mapping du MetaModule.

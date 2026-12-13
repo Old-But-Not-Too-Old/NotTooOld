@@ -1,6 +1,6 @@
 # DUET — Guide utilisateur
 
-**Module : Duet** · 16 HP · VCV Rack 2 et 4ms MetaModule · mono
+**Module : Duet** · 16 HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · mono
 
 <p align="center"><img src="img/Duet_panel.png" alt="Façade de Duet dans VCV Rack" width="288"></p>
 
@@ -40,7 +40,7 @@ Les deux sections sont en miroir : OSC 1 à gauche, OSC 2 à droite. Les contrô
 
 | Élément | Rôle |
 |---|---|
-| **ALGO** (bouton cranté) | Choix de l'algorithme, 20 positions. L'infobulle (ou l'écran du MetaModule) affiche son nom. |
+| **ALGO** (bouton cranté) | Choix de l'algorithme, 20 positions. L'infobulle affiche son nom. |
 | **PARAM** (grand bouton orange) | Le paramètre de l'algorithme, 0 à 100 %. Son effet est décrit au §3. |
 | **OCT** (bouton cranté) | Octave, de −4 à +4. Au centre, 0 V donne C4. |
 | **TUNE** | Accord continu sur ±½ octave (±6 demi-tons) autour de l'octave choisie. Au centre, l'octave est juste. |
@@ -201,15 +201,7 @@ Un seul réglage, de confort : **Fixed random seed**.
 
 ---
 
-## 11. MetaModule
-
-- Le module est identique sous Rack et sur le MetaModule : même panneau, pas de menu nécessaire au son.
-- L'écran affiche le nom de l'algorithme, l'octave, l'accord en demi-tons et la position de SYNC.
-- Le pire cas en CPU est l'Unison saw sur les deux sections.
-
----
-
-## 12. Dépannage
+## 11. Dépannage
 
 | Symptôme | Cause probable |
 |---|---|
@@ -222,3 +214,11 @@ Un seul réglage, de confort : **Fixed random seed**.
 | OSC 2 sonne à la hauteur d'OSC 1 malgré OCT 2 | SYNC 2 est sur HARD ou SOFT : OSC 2 est synchronisé sur OSC 1. |
 | ALGO ne joue pas ce qu'affiche le bouton | Une tension est présente sur l'entrée ALGO. Le jack indique l'algorithme joué (« Playing: … »). |
 | Entrée polyphonique | Duet est mono : seul le canal 1 est utilisé. |
+
+---
+
+## Annexe : 4ms MetaModule
+
+- Le module est identique sous Rack et sur le MetaModule : même panneau, pas de menu nécessaire au son.
+- L'écran affiche le nom de l'algorithme, l'octave, l'accord en demi-tons et la position de SYNC.
+- Le pire cas en CPU est l'Unison saw sur les deux sections.

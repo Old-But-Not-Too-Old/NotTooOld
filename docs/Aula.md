@@ -1,6 +1,6 @@
 # AULA — Guide utilisateur
 
-**Module : AULA** · 24 HP · VCV Rack 2 et 4ms MetaModule · stéréo · version 0.1
+**Module : AULA** · 24 HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · stéréo · version 0.1
 
 <p align="center"><img src="img/Aula_panel.png" alt="Façade d’AULA dans VCV Rack" width="432"></p>
 
@@ -19,9 +19,9 @@ AULA est une reverb stéréo algorithmique de 24 HP. Elle propose six espaces, d
 7. [Horloge et synchronisation](#7-horloge-et-synchronisation)
 8. [Entrées, sorties et CV](#8-entrées-sorties-et-cv)
 9. [Menu contextuel](#9-menu-contextuel)
-10. [Utilisation sur le MetaModule](#10-utilisation-sur-le-metamodule)
-11. [Idées de patch](#11-idées-de-patch)
-12. [Caractéristiques techniques](#12-caractéristiques-techniques)
+10. [Idées de patch](#10-idées-de-patch)
+11. [Caractéristiques techniques](#11-caractéristiques-techniques)
+12. [Annexe : 4ms MetaModule](#annexe--4ms-metamodule)
 
 ---
 
@@ -215,7 +215,7 @@ Les entrées FRZ et CLR sont lues toutes les 16 échantillons : les impulsions d
 
 ## 9. Menu contextuel
 
-Clic droit sur le module (sur le MetaModule, dans le menu du module).
+Clic droit sur le module.
 
 | Option | Choix | Effet |
 | --- | --- | --- |
@@ -228,27 +228,17 @@ Ces options sont enregistrées avec le patch.
 
 ### Niveaux de qualité
 
-| Qualité | Lignes à retard | Modulation | Particularité | Par défaut sur |
+| Qualité | Lignes à retard | Modulation | Particularité | Par défaut |
 | --- | --- | --- | --- | --- |
-| **Eco** | 4 | 2 lignes | Queue calculée à demi-fréquence ; bande passante de la reverb limitée vers 10 kHz | MetaModule |
-| **Standard** | 8 | 4 lignes | — | Ordinateur |
+| **Eco** | 4 | 2 lignes | Queue calculée à demi-fréquence ; bande passante de la reverb limitée vers 10 kHz | — |
+| **Standard** | 8 | 4 lignes | — | Oui |
 | **High** | 8 | 8 lignes, interpolation plus fine | Modulation la plus douce | — |
 
 En Éco, les réflexions précoces utilisent 8 prises au lieu de 16.
 
 ---
 
-## 10. Utilisation sur le MetaModule
-
-- La qualité **Eco** est choisie par défaut : elle est conçue pour laisser de la place au reste du patch sur le processeur du MetaModule.
-- Prévoyez une ou deux instances d'AULA par patch. Une reverb reste l'un des modules les plus gourmands.
-- Si vous entendez des craquements, revenez en Eco ou retirez une instance.
-- Les 12 boutons du MetaModule peuvent être assignés à n'importe quel réglage d'AULA, atténuverteurs compris.
-- Un patch préparé dans VCV Rack garde ses options (qualité, mode du freeze, sync) en passant sur le MetaModule.
-
----
-
-## 11. Idées de patch
+## 10. Idées de patch
 
 **Nappe gelée rythmique** — Envoyez un accord dans AULA (mode Hall ou Ambient, DECAY long). Branchez une gate lente dans FRZ : chaque gate fige l'accord du moment. Jouez par-dessus en sec, et déclenchez CLR à la fin de la phrase.
 
@@ -264,12 +254,12 @@ En Éco, les réflexions précoces utilisent 8 prises au lieu de 16.
 
 ---
 
-## 12. Caractéristiques techniques
+## 11. Caractéristiques techniques
 
 | Élément | Valeur |
 | --- | --- |
 | Format | 24 HP, stéréo |
-| Plateformes | VCV Rack 2 (Windows, macOS Intel et ARM, Linux), 4ms MetaModule |
+| Plateformes | VCV Rack 2 (Windows, macOS Intel et ARM, Linux) |
 | Fréquences d'échantillonnage | 44,1 à 192 kHz ; le son reste identique quel que soit le réglage |
 | Niveaux audio | ±5 V nominal en entrée et en sortie ; saturation douce jusqu'à ±10 V |
 | Jacks | 23 : 2 entrées audio, 2 sorties audio, 15 entrées CV, 4 entrées de contrôle |
@@ -280,3 +270,15 @@ En Éco, les réflexions précoces utilisent 8 prises au lieu de 16.
 | Lissage des réglages | 10 ms (Size : 100 ms, pré-délai : 20 ms) |
 | Mémoire | Environ 1,1 Mo par instance à 48 kHz, 4,6 Mo à 192 kHz |
 | Licence | GPL-3.0 ou ultérieure |
+
+---
+
+## Annexe : 4ms MetaModule
+
+Sur le MetaModule, le menu contextuel est accessible par le menu du module.
+
+- La qualité **Eco** est choisie par défaut : elle est conçue pour laisser de la place au reste du patch sur le processeur du MetaModule.
+- Prévoyez une ou deux instances d'AULA par patch. Une reverb reste l'un des modules les plus gourmands.
+- Si vous entendez des craquements, revenez en Eco ou retirez une instance.
+- Les 12 boutons du MetaModule peuvent être assignés à n'importe quel réglage d'AULA, atténuverteurs compris.
+- Un patch préparé dans VCV Rack garde ses options (qualité, mode du freeze, sync) en passant sur le MetaModule.

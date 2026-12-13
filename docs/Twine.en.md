@@ -1,10 +1,10 @@
 # TWINE — User Guide
 
-**Module: Twine** · 14 HP · VCV Rack 2 and 4ms MetaModule · mono
+**Module: Twine** · 14 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · mono
 
 <p align="center"><img src="img/Twine_panel.png" alt="Twine panel in VCV Rack" width="252"></p>
 
-Twine is a monophonic macro oscillator for VCV Rack 2.6.6 and the 4ms MetaModule, part of the **NotTooOld_dev** plugin. It is built on the "Plaits Palette" DSP (95 classic engines) and on a DX7-style 6-operator FM engine fed by 12 SysEx banks of 32 sounds, compiled into the module.
+Twine is a monophonic macro oscillator for VCV Rack 2, part of the **NotTooOld_dev** plugin. It is built on the "Plaits Palette" DSP (95 classic engines) and on a DX7-style 6-operator FM engine fed by 12 SysEx banks of 32 sounds, compiled into the module.
 
 ## 1. Principle
 
@@ -235,3 +235,9 @@ The ids are those of `tools/data/classic_engines.txt`.
 | 5 | ZxPulse48k | Chiptune | `zxpulse48k` |
 | 6 | Acid | Acid | `acid` |
 | 7 | Supersaw Chords | Polyphonic | `chords-supersaw` |
+
+---
+
+## Appendix: 4ms MetaModule
+
+Twine also runs on the MetaModule, with the same panel and the same engines.

@@ -1,6 +1,6 @@
 # 8 LFO FRIENDS — User Guide
 
-**Module: 8 LFO Friends** · 32 HP · VCV Rack 2 and 4ms MetaModule · mono (channel 1 of each input)
+**Module: 8 LFO Friends** · 32 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · mono (channel 1 of each input)
 
 <p align="center"><img src="img/LfoFriends_panel.png" alt="8 LFO Friends panel in VCV Rack" width="576"></p>
 
@@ -194,7 +194,7 @@ PHASE offsets each LFO relative to the previous one, from **0° to 45°** per st
 - **Aliasing:** ramps and steep exponential curves at high frequencies (hundreds of Hz) can alias slightly. This is intentional to save CPU, and usually irrelevant for modulation use.
 - **FREQ knob display:** the FREQ knob value is shown as a plain 0–1 number in both modes. Refer to §3 for the actual frequency or ratio.
 - **Monophonic inputs:** only the first channel of polyphonic cables is read.
-- **No LEDs / displays:** none, to preserve CPU and screen readability on the MetaModule.
+- **No LEDs / displays:** none, to preserve CPU.
 
 ---
 
@@ -214,3 +214,10 @@ PHASE offsets each LFO relative to the previous one, from **0° to 45°** per st
 | CV scaling | FREQ: 1 V/oct (free) or 1 V/step (clock); CURVE: 5 V = full; PHASE: 10 V = full |
 | Trigger thresholds | Low 0.1 V / High 2 V (Schmitt) |
 | Width | 32 HP |
+
+---
+
+## Appendix: 4ms MetaModule
+
+- The module is identical on the MetaModule: same panel, same controls, same behaviour.
+- It has no LEDs or displays, which saves CPU and keeps the MetaModule screen readable.

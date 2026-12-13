@@ -1,6 +1,6 @@
 # DYAD — User Guide
 
-**Module: Dyad** · 18 HP · VCV Rack 2 and 4ms MetaModule · mono
+**Module: Dyad** · 18 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · mono
 
 <p align="center"><img src="img/Dyad_panel.png" alt="Dyad panel in VCV Rack" width="324"></p>
 
@@ -13,6 +13,8 @@ At rest, both oscillators produce a very pure sine. Each section has:
 - adjustable FM, exponential or linear;
 - an attenuated, invertible pitch input, PROC;
 - two identical outputs: one goes to the mixer, the other can modulate the other oscillator.
+
+Dyad is inspired by the **Buchla 258t** dual oscillator: two independent sections, one going from sine to saw, the other from sine to square. It is an independent design, neither affiliated with nor endorsed by Buchla; the name is only mentioned to credit the inspiration.
 
 ---
 
@@ -172,18 +174,11 @@ These two settings apply to both oscillators at once and are saved in the patch.
 
 - The outputs deliver **±5 V peak** (10 V peak to peak), whatever the waveform.
 - The inputs are mono: on a polyphonic cable, only channel 1 is used.
-- An oscillator with **no output patched computes nothing**. On the MetaModule, using only one section roughly halves the CPU cost.
+- An oscillator with **no output patched computes nothing**.
 
 ---
 
-## 9. MetaModule
-
-- The panel and all controls are identical in Rack and on the MetaModule, including the LIN / EXP switch.
-- There is no context menu on the MetaModule. The two options of §7 stay at their default values there: **AC coupling on**, **analog character off**. To modulate the pitch with a slow LFO, use the PROC input.
-
----
-
-## 10. Troubleshooting
+## 9. Troubleshooting
 
 | Symptom | Likely cause |
 |---|---|
@@ -197,3 +192,11 @@ These two settings apply to both oscillators at once and are saved in the patch.
 | The frequency does not match the marks | FINE is not at the centre, or a voltage is present on V/OCT, PROC (with the PROC knob open) or FM. |
 | A CV on OSC 1 does not act on OSC 2 | The two oscillators are independent, with no normalling: patch each section. |
 | Slight pitch instability | "Analog character" is checked in the menu. |
+
+---
+
+## Appendix: 4ms MetaModule
+
+- The panel and all controls are identical in Rack and on the MetaModule, including the LIN / EXP switch.
+- There is no context menu on the MetaModule. The two options of §7 stay at their default values there: **AC coupling on**, **analog character off**. To modulate the pitch with a slow LFO, use the PROC input.
+- An oscillator with no output patched computes nothing: using only one section roughly halves the CPU cost.

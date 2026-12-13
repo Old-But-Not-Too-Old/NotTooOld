@@ -1,6 +1,6 @@
 # AULA — User Guide
 
-**Module: AULA** · 24 HP · VCV Rack 2 and 4ms MetaModule · stereo · version 0.1
+**Module: AULA** · 24 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · stereo · version 0.1
 
 <p align="center"><img src="img/Aula_panel.png" alt="AULA panel in VCV Rack" width="432"></p>
 
@@ -19,9 +19,9 @@ AULA is a 24 HP algorithmic stereo reverb. It offers six spaces, from small room
 7. [Clock and sync](#7-clock-and-sync)
 8. [Inputs, outputs and CV](#8-inputs-outputs-and-cv)
 9. [Context menu](#9-context-menu)
-10. [Using it on the MetaModule](#10-using-it-on-the-metamodule)
-11. [Patch ideas](#11-patch-ideas)
-12. [Technical specifications](#12-technical-specifications)
+10. [Patch ideas](#10-patch-ideas)
+11. [Technical specifications](#11-technical-specifications)
+12. [Appendix: 4ms MetaModule](#appendix-4ms-metamodule)
 
 ---
 
@@ -215,7 +215,7 @@ The FRZ and CLR inputs are read every 16 samples: pulses must last at least 0.5 
 
 ## 9. Context menu
 
-Right-click on the module (on the MetaModule, in the module menu).
+Right-click on the module.
 
 | Option | Choice | Effect |
 | --- | --- | --- |
@@ -228,27 +228,17 @@ These options are saved with the patch.
 
 ### Quality levels
 
-| Quality | Delay lines | Modulation | Particularity | Default on |
+| Quality | Delay lines | Modulation | Particularity | Default |
 | --- | --- | --- | --- | --- |
-| **Eco** | 4 | 2 lines | Tail computed at half rate; reverb bandwidth limited to around 10 kHz | MetaModule |
-| **Standard** | 8 | 4 lines | — | Computer |
+| **Eco** | 4 | 2 lines | Tail computed at half rate; reverb bandwidth limited to around 10 kHz | — |
+| **Standard** | 8 | 4 lines | — | Yes |
 | **High** | 8 | 8 lines, finer interpolation | Smoothest modulation | — |
 
 In Eco, the early reflections use 8 taps instead of 16.
 
 ---
 
-## 10. Using it on the MetaModule
-
-- **Eco** quality is selected by default: it is designed to leave room for the rest of the patch on the MetaModule's processor.
-- Plan for one or two instances of AULA per patch. A reverb remains one of the most CPU-hungry modules.
-- If you hear crackles, go back to Eco or remove an instance.
-- The 12 knobs of the MetaModule can be assigned to any AULA control, attenuverters included.
-- A patch prepared in VCV Rack keeps its options (quality, freeze mode, sync) when moved to the MetaModule.
-
----
-
-## 11. Patch ideas
+## 10. Patch ideas
 
 **Rhythmic frozen wash** — Send a chord into AULA (Hall or Ambient mode, long DECAY). Patch a slow gate into FRZ: each gate freezes the chord of the moment. Play over it dry, and trigger CLR at the end of the phrase.
 
@@ -264,12 +254,12 @@ In Eco, the early reflections use 8 taps instead of 16.
 
 ---
 
-## 12. Technical specifications
+## 11. Technical specifications
 
 | Item | Value |
 | --- | --- |
 | Format | 24 HP, stereo |
-| Platforms | VCV Rack 2 (Windows, macOS Intel and ARM, Linux), 4ms MetaModule |
+| Platforms | VCV Rack 2 (Windows, macOS Intel and ARM, Linux) |
 | Sample rates | 44.1 to 192 kHz; the sound stays the same whatever the setting |
 | Audio levels | ±5 V nominal at input and output; soft saturation up to ±10 V |
 | Jacks | 23: 2 audio inputs, 2 audio outputs, 15 CV inputs, 4 control inputs |
@@ -280,3 +270,15 @@ In Eco, the early reflections use 8 taps instead of 16.
 | Control smoothing | 10 ms (Size: 100 ms, pre-delay: 20 ms) |
 | Memory | About 1.1 MB per instance at 48 kHz, 4.6 MB at 192 kHz |
 | License | GPL-3.0 or later |
+
+---
+
+## Appendix: 4ms MetaModule
+
+On the MetaModule, the context menu is reached through the module menu.
+
+- **Eco** quality is selected by default: it is designed to leave room for the rest of the patch on the MetaModule's processor.
+- Plan for one or two instances of AULA per patch. A reverb remains one of the most CPU-hungry modules.
+- If you hear crackles, go back to Eco or remove an instance.
+- The 12 knobs of the MetaModule can be assigned to any AULA control, attenuverters included.
+- A patch prepared in VCV Rack keeps its options (quality, freeze mode, sync) when moved to the MetaModule.

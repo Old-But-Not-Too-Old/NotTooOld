@@ -1,6 +1,6 @@
 # DUET — User Guide
 
-**Module: Duet** · 16 HP · VCV Rack 2 and 4ms MetaModule · mono
+**Module: Duet** · 16 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · mono
 
 <p align="center"><img src="img/Duet_panel.png" alt="Duet panel in VCV Rack" width="288"></p>
 
@@ -40,7 +40,7 @@ The two sections are mirrored: OSC 1 on the left, OSC 2 on the right. Shared con
 
 | Element | Role |
 |---|---|
-| **ALGO** (stepped knob) | Algorithm selection, 20 positions. The tooltip (or the MetaModule screen) shows its name. |
+| **ALGO** (stepped knob) | Algorithm selection, 20 positions. The tooltip shows its name. |
 | **PARAM** (large orange knob) | The algorithm's parameter, 0 to 100 %. Its effect is described in §3. |
 | **OCT** (stepped knob) | Octave, from −4 to +4. At the centre, 0 V gives C4. |
 | **TUNE** | Continuous tuning over ±½ octave (±6 semitones) around the selected octave. At the centre, the octave is exact. |
@@ -201,15 +201,7 @@ A single convenience setting: **Fixed random seed**.
 
 ---
 
-## 11. MetaModule
-
-- The module is identical in Rack and on the MetaModule: same panel, no menu needed for the sound.
-- The screen shows the algorithm name, the octave, the tuning in semitones and the SYNC position.
-- The worst case for CPU is Unison saw on both sections.
-
----
-
-## 12. Troubleshooting
+## 11. Troubleshooting
 
 | Symptom | Likely cause |
 |---|---|
@@ -222,3 +214,11 @@ A single convenience setting: **Fixed random seed**.
 | OSC 2 sounds at the pitch of OSC 1 despite OCT 2 | SYNC 2 is on HARD or SOFT: OSC 2 is synced to OSC 1. |
 | ALGO does not play what the knob shows | A voltage is present on the ALGO input. The jack shows the algorithm being played ("Playing: …"). |
 | Polyphonic input | Duet is mono: only channel 1 is used. |
+
+---
+
+## Appendix: 4ms MetaModule
+
+- The module is identical in Rack and on the MetaModule: same panel, no menu needed for the sound.
+- The screen shows the algorithm name, the octave, the tuning in semitones and the SYNC position.
+- The worst case for CPU is Unison saw on both sections.

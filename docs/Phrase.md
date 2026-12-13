@@ -1,6 +1,6 @@
 # PHRASE LAB — Guide utilisateur
 
-**Module : Phrase** · 28 HP · VCV Rack 2 et 4ms MetaModule
+**Module : Phrase** · 28 HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule))
 
 <p align="center"><img src="img/Phrase_panel.png" alt="Façade de Phrase Lab dans VCV Rack" width="504"></p>
 
@@ -26,8 +26,8 @@ La phrase dure de 1 à 8 mesures de 4 temps. Tu peux la régénérer, la faire �
 12. [Sorties](#12-sorties)
 13. [Exemples de patchs](#13-exemples-de-patchs)
 14. [Annexes](#14-annexes)
-15. [Installation et compilation](#15-installation-et-compilation)
-16. [Questions fréquentes](#16-questions-fréquentes)
+15. [Questions fréquentes](#15-questions-fréquentes)
+16. [Annexe : 4ms MetaModule](#annexe--4ms-metamodule)
 
 ---
 
@@ -56,7 +56,7 @@ Le panneau est organisé en bandes, de haut en bas :
 | **MELODY** | MIN, MAX, EVOLVE (chacun avec ATT et entrée CV) |
 | **RHYTHM / OUT** | Switch TER/BIN, CROSS, VARY, LEGATO, HUMAN, SKIP (+ ATT et CV) ; sorties PITCH, GATE, DOWN, EOL |
 
-Tous les noms (gammes, notes, nombre de mesures, tempo) sont affichés par des **LEDs** et des chiffres à 7 segments : aucun écran texte n'est nécessaire, ce qui garantit la lisibilité sur le MetaModule.
+Tous les noms (gammes, notes, nombre de mesures, tempo) sont affichés par des **LEDs** et des chiffres à 7 segments : aucun écran texte n'est nécessaire.
 
 ---
 
@@ -380,37 +380,7 @@ Les gammes 1 à 12 couvrent les modes classiques, les pentatoniques et le blues 
 
 ---
 
-## 15. Installation et compilation
-
-### Contenu du projet
-```
-PhraseLab/
-├── plugin.json        manifeste du plugin
-├── Makefile           compilation VCV Rack
-├── CMakeLists.txt     compilation MetaModule
-├── res/Phrase.svg     panneau
-├── src/               code du module
-└── tools/             générateur de panneau, test du moteur
-```
-
-### VCV Rack 2
-Place le dossier dans `Rack-SDK/plugins/` (ou ajuste `RACK_DIR`), puis lance `make` (et `make install`). Le code est compatible C++11.
-
-### MetaModule
-Place le dossier à côté de `metamodule-plugin-sdk`, puis compile avec CMake en suivant la procédure du SDK. Le `CMakeLists.txt` fourni est une base : compare-le avec l'exemple du SDK (chemins, dossier des ressources).
-
-### Modifier le panneau
-Les positions de tous les composants sont définies dans `tools/make_panel.py`. Après modification, lance `python3 tools/make_panel.py` : il régénère `res/Phrase.svg` et `src/PanelLayout.hpp` (positions utilisées par le code). Tout le texte du panneau est dessiné en tracés vectoriels, sans police.
-
-### Tester le moteur de génération
-```
-g++ -std=c++11 -Wall -Isrc tools/test_engine.cpp -o test && ./test
-```
-Le test vérifie notamment que toutes les notes restent dans la gamme et la plage, que l'adaptation en direct est réversible, et que la régénération d'une mesure ne touche pas les autres.
-
----
-
-## 16. Questions fréquentes
+## 15. Questions fréquentes
 
 **Le module ne joue pas.**
 Si un câble est branché sur **IN**, le module attend des trigs (un par noire). Débranche-le pour utiliser le tempo interne.
@@ -435,3 +405,10 @@ LEGATO est à son maximum : les notes sont liées et le gate reste haut entre de
 
 **Où est sauvegardée ma phrase ?**
 Dans le patch : la phrase complète (notes, rythmes, réglages utilisés à la génération) est restaurée au rechargement. L'état du Freeze n'est pas sauvegardé.
+
+---
+
+## Annexe : 4ms MetaModule
+
+- Le module est identique sur le MetaModule : même façade, mêmes commandes, même comportement.
+- Tous les noms (gammes, notes, nombre de mesures, tempo) sont affichés par des LEDs et des chiffres à 7 segments, sans écran texte : la façade reste lisible sur l'écran du MetaModule.

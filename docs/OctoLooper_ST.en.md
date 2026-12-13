@@ -1,10 +1,10 @@
 # OCTOLOOPER ST — User Guide
 
-**Module: OctoLooper ST** · 32 HP · VCV Rack 2 and 4ms MetaModule · 4 stereo + 4 mono tracks
+**Module: OctoLooper ST** · 32 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · 4 stereo + 4 mono tracks
 
 <p align="center"><img src="img/OctoLooper_ST_panel.png" alt="OctoLooper ST panel in VCV Rack" width="576"></p>
 
-**OctoLooper ST** is the stereo version of [OctoLooper](OctoLooper.md): an 8-track audio and CV looper for **VCV Rack 2** and the **4ms MetaModule**, in which **tracks 1 to 4 can record and play stereo loops**. Tracks 5 to 8 are mono, exactly as on OctoLooper.
+**OctoLooper ST** is the stereo version of [OctoLooper](OctoLooper.md): an 8-track audio and CV looper for **VCV Rack 2**, in which **tracks 1 to 4 can record and play stereo loops**. Tracks 5 to 8 are mono, exactly as on OctoLooper.
 
 Everything else is shared with OctoLooper: per-track **REC** / **CLEAR**, variable speed (`-2.00x` to `+2.00x`), **DRY/WET** overdub/replace, trigger-controlled first recording, **EOC** output, and the global **RESET SPEED** glide.
 
@@ -14,7 +14,7 @@ Everything else is shared with OctoLooper: per-track **REC** / **CLEAR**, variab
 
 - **4 Stereo + 4 Mono Tracks:** Tracks 1–4 have **L** and **R** jacks on **IN** and **OUT**. Each of them switches to stereo automatically when both inputs are patched, and behaves as a mono track otherwise. Tracks 5–8 have one **IN** and one **OUT**.
 - **Phase-Locked Stereo:** On a stereo track, L and R share the same playhead, speed, state and fades, so the two sides of a loop can never drift apart, even at varispeed or in reverse.
-- **Long Loops:** Up to `60 s` per track on the MetaModule build and `120 s` on the desktop build (see [Maximum Loop Length & Memory](#maximum-loop-length--memory)).
+- **Long Loops:** Up to `120 s` per track (see [Maximum Loop Length & Memory](#maximum-loop-length--memory)).
 - **Overdub or Replace with DRY/WET:** While **Punch-In** is active, the track records the **DRY/WET** mix (what you hear on **OUT**): `0%` replaces, `100%` leaves the loop untouched, anything in between overdubs. On a stereo loop, L and R are processed the same way.
 - **RGB Record / Punch Feedback:** Grey = empty (or clearing), Red = first recording or Punch-In, Green = playing.
 - **Variable Speed (`-2.00x` to `+2.00x`):** Forward and reverse playback with linear interpolation and snap zones at `0.00x` and `1.00x`.
@@ -74,15 +74,10 @@ Tracks 5–8 are always mono and work exactly like OctoLooper's tracks.
 
 ## Maximum Loop Length & Memory
 
-The maximum length per track is fixed when the plugin is built. A stereo-capable track (1–4) reserves two buffers, one per side, whether you use it in stereo or not, so OctoLooper ST uses **12 buffers** (8 + 4) instead of 8:
-
-| Build | Max length per track | RAM for one OctoLooper ST (48 kHz) |
-| :--- | :--- | :--- |
-| 4ms MetaModule | `60 s` | about `69 MB` |
-| VCV Rack desktop | `120 s` | about `138 MB` |
+The maximum length is **`120 s` per track**. A stereo-capable track (1–4) reserves two buffers, one per side, whether you use it in stereo or not, so OctoLooper ST uses **12 buffers** (8 + 4) instead of 8, about `138 MB` of RAM per instance at 48 kHz.
 
 - Loops are stored as 16-bit samples (resolution about `0.3 mV`), which is plenty for audio and for 1 V/oct CV. Signals beyond `±10 V` are clipped.
-- The MetaModule has 512 MB of RAM shared with its firmware, other plugins and the patch, and every instance has its own buffers. If you only need mono tracks, **OctoLooper** uses about a third less memory.
+- Every instance has its own buffers. If you only need mono tracks, **OctoLooper** uses about a third less memory.
 - If the system cannot provide the full amount of memory, a track automatically gets a shorter maximum length (half, quarter, …) instead of failing. A stereo track always keeps its two sides at the same length. A track that cannot be allocated at all stays inactive.
 - When the maximum length is reached during the first recording, the loop closes automatically and starts playing.
 - Loops are **not saved** with the patch. They are lost when the patch is closed or reloaded, and when the sample rate changes.
@@ -145,10 +140,24 @@ Both sides of a stereo loop always move together.
 
 ---
 
-## Tips for VCV Rack & 4ms MetaModule
+## Tips
 
 - **Stereo FX returns:** Record the stereo output of a reverb or delay on tracks 1–4 to keep its width, then play with **SPEED** for pitched-down or reversed washes.
 - **Mono sources on stereo tracks:** A mono source patched into **IN L** gives a mono loop on both **OUT L** and **OUT R**. You can feed a stereo mixer directly without a splitter.
 - **CV looping:** Loops are stored unfiltered, so CV, LFOs and stepped sequences can be looped like audio. The loop boundary has a short fade (about `2.7 ms`) to `0 V` that is inaudible on audio but creates a brief dip on CV. Loops that end near `0 V` work best. On tracks 1–4, two related CVs patched to **L** and **R** (for example pitch and gate) are looped together and stay perfectly in sync.
 - **Chaining tracks:** Use **EOC** to drive other modules or the **RECORD** input of another (empty) track for polyrhythmic setups.
-- **Performance and memory (MetaModule):** All buffers are allocated up front, so CPU usage stays flat during performance. Mono tracks (and stereo tracks in mono mode) cost no more CPU than on OctoLooper. Keep the RAM figures above in mind when using several instances.
+- **Performance and memory:** All buffers are allocated up front, so CPU usage stays flat during performance. Mono tracks (and stereo tracks in mono mode) cost no more CPU than on OctoLooper. Keep the RAM figures above in mind when using several instances.
+
+---
+
+## Appendix: 4ms MetaModule
+
+OctoLooper ST is designed for real-time stability on the MetaModule. The panel and controls are the same as in VCV Rack; only the maximum loop length changes:
+
+| Build | Max length per track | RAM for one OctoLooper ST (48 kHz) |
+| :--- | :--- | :--- |
+| 4ms MetaModule | `60 s` | about `69 MB` |
+| VCV Rack | `120 s` | about `138 MB` |
+
+- The MetaModule has 512 MB of RAM shared with its firmware, other plugins and the patch, and every instance has its own buffers. If you only need mono tracks, **OctoLooper** uses about a third less memory.
+- All buffers are allocated up front, so CPU usage stays flat during performance.

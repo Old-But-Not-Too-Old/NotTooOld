@@ -1,6 +1,6 @@
 # NotTooOld
 
-Modules for **VCV Rack 2** and the **4ms MetaModule**, written from the same source code for both platforms.
+Modules for **VCV Rack 2**. They are also available for the **4ms MetaModule**, built from the same source code: what is specific to the MetaModule is grouped in the appendix at the end of each guide.
 
 Each guide describes the module's panel, controls, inputs and outputs, with patch examples. All guides are available in English and in French: the language selector is at the top of the page.
 

@@ -1,10 +1,10 @@
 # OCTOLOOPER ST — Guide utilisateur
 
-**Module : OctoLooper ST** · 32 HP · VCV Rack 2 et 4ms MetaModule · 4 pistes stéréo + 4 pistes mono
+**Module : OctoLooper ST** · 32 HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · 4 pistes stéréo + 4 pistes mono
 
 <p align="center"><img src="img/OctoLooper_ST_panel.png" alt="Façade d’OctoLooper ST dans VCV Rack" width="576"></p>
 
-**OctoLooper ST** est la version stéréo d'[OctoLooper](OctoLooper.md) : un looper audio et CV à 8 pistes pour **VCV Rack 2** et le **4ms MetaModule**, dans lequel **les pistes 1 à 4 peuvent enregistrer et relire des boucles stéréo**. Les pistes 5 à 8 sont mono, exactement comme sur OctoLooper.
+**OctoLooper ST** est la version stéréo d'[OctoLooper](OctoLooper.md) : un looper audio et CV à 8 pistes pour **VCV Rack 2**, dans lequel **les pistes 1 à 4 peuvent enregistrer et relire des boucles stéréo**. Les pistes 5 à 8 sont mono, exactement comme sur OctoLooper.
 
 Tout le reste est commun avec OctoLooper : **REC** et **CLEAR** par piste, vitesse variable (de `-2.00x` à `+2.00x`), superposition ou remplacement avec **DRY/WET**, premier enregistrement pilotable par trigger, sortie **EOC**, et glissement global **RESET SPEED**.
 
@@ -14,7 +14,7 @@ Tout le reste est commun avec OctoLooper : **REC** et **CLEAR** par piste, vites
 
 - **4 pistes stéréo + 4 pistes mono :** les pistes 1 à 4 ont des jacks **L** et **R** sur **IN** et sur **OUT**. Chacune passe automatiquement en stéréo quand les deux entrées sont branchées, et se comporte comme une piste mono sinon. Les pistes 5 à 8 ont un seul **IN** et un seul **OUT**.
 - **Stéréo verrouillée en phase :** sur une piste stéréo, L et R partagent la même tête de lecture, la même vitesse, le même état et les mêmes fondus : les deux côtés d'une boucle ne peuvent jamais se décaler, même à vitesse variable ou en lecture arrière.
-- **Boucles longues :** jusqu'à `60 s` par piste dans la version MetaModule et `120 s` dans la version de bureau (voir [Longueur maximale des boucles et mémoire](#longueur-maximale-des-boucles-et-mémoire)).
+- **Boucles longues :** jusqu'à `120 s` par piste (voir [Longueur maximale des boucles et mémoire](#longueur-maximale-des-boucles-et-mémoire)).
 - **Superposer ou remplacer avec DRY/WET :** pendant le **Punch-In**, la piste enregistre le mélange **DRY/WET** (ce qu'on entend sur **OUT**) : `0%` remplace, `100%` laisse la boucle intacte, et toute valeur intermédiaire superpose. Sur une boucle stéréo, L et R sont traités de la même façon.
 - **Retour visuel RGB de l'enregistrement :** gris = vide (ou effacement en cours), rouge = premier enregistrement ou Punch-In, vert = lecture.
 - **Vitesse variable (de `-2.00x` à `+2.00x`) :** lecture avant et arrière avec interpolation linéaire, et zones d'accroche sur `0.00x` et `1.00x`.
@@ -74,15 +74,10 @@ Les pistes 5 à 8 sont toujours mono et fonctionnent exactement comme celles d'O
 
 ## Longueur maximale des boucles et mémoire
 
-La longueur maximale par piste est fixée à la compilation du plugin. Une piste capable de stéréo (1 à 4) réserve deux tampons, un par côté, qu'on l'utilise en stéréo ou non : OctoLooper ST utilise donc **12 tampons** (8 + 4) au lieu de 8 :
-
-| Version | Longueur max. par piste | RAM pour un OctoLooper ST (48 kHz) |
-| :--- | :--- | :--- |
-| 4ms MetaModule | `60 s` | environ `69 Mo` |
-| VCV Rack (bureau) | `120 s` | environ `138 Mo` |
+La longueur maximale est de **`120 s` par piste**. Une piste capable de stéréo (1 à 4) réserve deux tampons, un par côté, qu'on l'utilise en stéréo ou non : OctoLooper ST utilise donc **12 tampons** (8 + 4) au lieu de 8, soit environ `138 Mo` de RAM par instance à 48 kHz.
 
 - Les boucles sont stockées en échantillons de 16 bits (résolution d'environ `0,3 mV`), ce qui suffit largement pour l'audio et pour un CV 1 V/oct. Les signaux au-delà de `±10 V` sont écrêtés.
-- Le MetaModule dispose de 512 Mo de RAM, partagés avec son firmware, les autres plugins et le patch, et chaque instance a ses propres tampons. Si vous n'avez besoin que de pistes mono, **OctoLooper** consomme environ un tiers de mémoire en moins.
+- Chaque instance a ses propres tampons. Si vous n'avez besoin que de pistes mono, **OctoLooper** consomme environ un tiers de mémoire en moins.
 - Si le système ne peut pas fournir toute la mémoire demandée, la piste reçoit automatiquement une longueur maximale plus courte (la moitié, le quart…) au lieu d'échouer. Une piste stéréo garde toujours ses deux côtés à la même longueur. Une piste à laquelle aucune mémoire ne peut être allouée reste inactive.
 - Quand la longueur maximale est atteinte pendant le premier enregistrement, la boucle se ferme d'elle-même et la lecture démarre.
 - Les boucles **ne sont pas sauvegardées** avec le patch. Elles sont perdues à la fermeture ou au rechargement du patch, ainsi qu'au changement de fréquence d'échantillonnage.
@@ -145,10 +140,24 @@ Les deux côtés d'une boucle stéréo bougent toujours ensemble.
 
 ---
 
-## Conseils pour VCV Rack et le 4ms MetaModule
+## Conseils
 
 - **Retours d'effets stéréo :** enregistrer la sortie stéréo d'une reverb ou d'un delay sur les pistes 1 à 4 pour en garder la largeur, puis jouer avec **SPEED** pour obtenir des nappes transposées vers le bas ou inversées.
 - **Sources mono sur pistes stéréo :** une source mono branchée sur **IN L** donne une boucle mono sur **OUT L** et **OUT R**. On peut alimenter directement une table de mixage stéréo, sans multiple.
 - **Boucler du CV :** les boucles sont stockées sans filtrage : CV, LFO et séquences en escalier se bouclent comme de l'audio. La borne de la boucle comporte un court fondu (environ `2,7 ms`) vers `0 V`, inaudible en audio mais qui crée un bref creux sur un CV. Les boucles qui se terminent près de `0 V` fonctionnent le mieux. Sur les pistes 1 à 4, deux CV liés branchés sur **L** et **R** (par exemple une hauteur et un gate) sont bouclés ensemble et restent parfaitement synchronisés.
 - **Enchaîner les pistes :** utiliser **EOC** pour piloter d'autres modules, ou l'entrée **RECORD** d'une autre piste (vide), pour des montages polyrythmiques.
-- **Performance et mémoire (MetaModule) :** tous les tampons sont alloués à l'avance : la charge CPU reste stable pendant le jeu. Les pistes mono (et les pistes stéréo en mode mono) ne coûtent pas plus de CPU que sur OctoLooper. Garder en tête les chiffres de RAM ci-dessus si vous utilisez plusieurs instances.
+- **Performance et mémoire :** tous les tampons sont alloués à l'avance : la charge CPU reste stable pendant le jeu. Les pistes mono (et les pistes stéréo en mode mono) ne coûtent pas plus de CPU que sur OctoLooper. Garder en tête les chiffres de RAM ci-dessus si vous utilisez plusieurs instances.
+
+---
+
+## Annexe : 4ms MetaModule
+
+OctoLooper ST est conçu pour tourner de façon stable en temps réel sur le MetaModule. La façade et les commandes sont les mêmes que dans VCV Rack ; seule la longueur maximale des boucles change :
+
+| Version | Longueur max. par piste | RAM pour un OctoLooper ST (48 kHz) |
+| :--- | :--- | :--- |
+| 4ms MetaModule | `60 s` | environ `69 Mo` |
+| VCV Rack | `120 s` | environ `138 Mo` |
+
+- Le MetaModule dispose de 512 Mo de RAM, partagés avec son firmware, les autres plugins et le patch, et chaque instance a ses propres tampons. Si vous n'avez besoin que de pistes mono, **OctoLooper** consomme environ un tiers de mémoire en moins.
+- Tous les tampons sont alloués à l'avance : la charge CPU reste stable pendant le jeu.

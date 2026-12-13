@@ -1,6 +1,6 @@
 # PHRASE LAB — User Guide
 
-**Module: Phrase** · 28 HP · VCV Rack 2 and 4ms MetaModule
+**Module: Phrase** · 28 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule))
 
 <p align="center"><img src="img/Phrase_panel.png" alt="Phrase Lab panel in VCV Rack" width="504"></p>
 
@@ -26,8 +26,8 @@ The phrase lasts from 1 to 8 bars of 4 beats. You can regenerate it, make it evo
 12. [Outputs](#12-outputs)
 13. [Patch examples](#13-patch-examples)
 14. [Appendices](#14-appendices)
-15. [Installation and building](#15-installation-and-building)
-16. [Frequently asked questions](#16-frequently-asked-questions)
+15. [Frequently asked questions](#15-frequently-asked-questions)
+16. [Appendix: 4ms MetaModule](#appendix-4ms-metamodule)
 
 ---
 
@@ -56,7 +56,7 @@ The panel is organised in bands, from top to bottom:
 | **MELODY** | MIN, MAX, EVOLVE (each with ATT and a CV input) |
 | **RHYTHM / OUT** | TER/BIN switch, CROSS, VARY, LEGATO, HUMAN, SKIP (+ ATT and CV); PITCH, GATE, DOWN, EOL outputs |
 
-All names (scales, notes, number of bars, tempo) are shown by **LEDs** and 7-segment digits: no text screen is needed, which keeps everything readable on the MetaModule.
+All names (scales, notes, number of bars, tempo) are shown by **LEDs** and 7-segment digits: no text screen is needed.
 
 ---
 
@@ -380,37 +380,7 @@ Scales 1 to 12 cover the classic modes, the pentatonics and the blues; 13 is the
 
 ---
 
-## 15. Installation and building
-
-### Project contents
-```
-PhraseLab/
-├── plugin.json        plugin manifest
-├── Makefile           VCV Rack build
-├── CMakeLists.txt     MetaModule build
-├── res/Phrase.svg     panel
-├── src/               module code
-└── tools/             panel generator, engine test
-```
-
-### VCV Rack 2
-Put the folder in `Rack-SDK/plugins/` (or adjust `RACK_DIR`), then run `make` (and `make install`). The code is C++11 compatible.
-
-### MetaModule
-Put the folder next to `metamodule-plugin-sdk`, then build with CMake following the SDK procedure. The provided `CMakeLists.txt` is a starting point: compare it with the SDK example (paths, resources folder).
-
-### Editing the panel
-The positions of all components are defined in `tools/make_panel.py`. After editing, run `python3 tools/make_panel.py`: it regenerates `res/Phrase.svg` and `src/PanelLayout.hpp` (positions used by the code). All the panel text is drawn as vector paths, with no font.
-
-### Testing the generation engine
-```
-g++ -std=c++11 -Wall -Isrc tools/test_engine.cpp -o test && ./test
-```
-The test checks in particular that all notes stay in the scale and the range, that live adaptation is reversible, and that regenerating one bar does not touch the others.
-
----
-
-## 16. Frequently asked questions
+## 15. Frequently asked questions
 
 **The module does not play.**
 If a cable is patched into **IN**, the module waits for triggers (one per quarter note). Unplug it to use the internal tempo.
@@ -435,3 +405,10 @@ LEGATO is at its maximum: the notes are tied and the gate stays high between two
 
 **Where is my phrase saved?**
 In the patch: the full phrase (notes, rhythms, settings used at generation) is restored when the patch is reloaded. The Freeze state is not saved.
+
+---
+
+## Appendix: 4ms MetaModule
+
+- The module is identical on the MetaModule: same panel, same controls, same behaviour.
+- All names (scales, notes, number of bars, tempo) are shown by LEDs and 7-segment digits, with no text screen: the panel stays readable on the MetaModule screen.

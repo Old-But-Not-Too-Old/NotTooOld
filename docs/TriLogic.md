@@ -1,6 +1,6 @@
 # TRILOGIC — Guide utilisateur
 
-**Module : TriLogic** · 18 HP · VCV Rack 2 et 4ms MetaModule
+**Module : TriLogic** · 18 HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule))
 
 <p align="center"><img src="img/TriLogic_panel.png" alt="Façade de TriLogic dans VCV Rack" width="324"></p>
 
@@ -8,7 +8,8 @@ TriLogic réunit **trois LFO à forme d'onde variable** et une **section logique
 
 La section logique compare les LFO deux à deux, LFO 1 avec LFO 2 puis LFO 2 avec LFO 3, et fournit quatre combinaisons : AND, OR, XOR et MIX.
 
-TriLogic dérive du Quad Logic LFO (NotTooClone). Il n'a plus de commutateur LO/HI ni de sorties TRI/SQR fixes, et compte trois LFO au lieu de quatre.
+TriLogic s'inspire du module **Halo** de Vostok Instruments. C'est une réalisation indépendante, ni affiliée à Vostok Instruments ni approuvée par eux ; le nom n'est cité que pour indiquer l'inspiration.
+
 
 ---
 
@@ -125,5 +126,10 @@ Ce que font les opérations :
 - Sorties : ±5 V × LEVEL ; XOR : 0 à 10 V × LEVEL.
 - Le calcul s'adapte aux branchements : une forme qui n'alimente ni OUT, ni la LED, ni la logique n'est pas calculée. Les phases tournent toujours, pour garder les relations entre LFO.
 - Le menu **Initialize** remet les réglages par défaut et les trois phases à zéro.
-- **MetaModule** : le module est identique, avec les mêmes commandes et le même comportement. Il n'a pas de menu contextuel.
 - Pour les développeurs : le panneau et les positions sont générés par `tools/TriLogic/make_panel.py`, le DSP est dans `src/TriLogicDsp.hpp` et les tests dans `tests/TriLogic_test.cpp`.
+
+---
+
+## Annexe : 4ms MetaModule
+
+Le module est identique sur le MetaModule, avec les mêmes commandes et le même comportement. Il n'a pas de menu contextuel.

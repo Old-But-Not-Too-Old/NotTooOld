@@ -1,6 +1,6 @@
 # 8 LFO FRIENDS — Guide utilisateur
 
-**Module : 8 LFO Friends** · 32 HP · VCV Rack 2 et 4ms MetaModule · mono (canal 1 de chaque entrée)
+**Module : 8 LFO Friends** · 32 HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · mono (canal 1 de chaque entrée)
 
 <p align="center"><img src="img/LfoFriends_panel.png" alt="Façade de 8 LFO Friends dans VCV Rack" width="576"></p>
 
@@ -194,7 +194,7 @@ PHASE décale chaque LFO par rapport au précédent, de **0° à 45°** par pas.
 - **Repliement (aliasing) :** les rampes et les courbes exponentielles raides peuvent replier légèrement à haute fréquence (quelques centaines de Hz). C'est voulu, pour économiser le CPU, et sans importance pour un usage en modulation.
 - **Affichage du bouton FREQ :** sa valeur s'affiche comme un simple nombre de 0 à 1 dans les deux modes. Voir le §3 pour la fréquence ou le rapport réels.
 - **Entrées monophoniques :** seul le premier canal d'un câble polyphonique est lu.
-- **Pas de LED ni d'écran :** aucun, pour préserver le CPU et la lisibilité de l'écran du MetaModule.
+- **Pas de LED ni d'écran :** aucun, pour préserver le CPU.
 
 ---
 
@@ -214,3 +214,10 @@ PHASE décale chaque LFO par rapport au précédent, de **0° à 45°** par pas.
 | Échelle des CV | FREQ : 1 V/oct (libre) ou 1 V/cran (horloge) ; CURVE : 5 V = course complète ; PHASE : 10 V = course complète |
 | Seuils de trigger | Bas 0,1 V / haut 2 V (Schmitt) |
 | Largeur | 32 HP |
+
+---
+
+## Annexe : 4ms MetaModule
+
+- Le module est identique sur le MetaModule : même façade, mêmes commandes, même comportement.
+- Il n'a ni LED ni écran, ce qui économise le CPU et garde l'écran du MetaModule lisible.
