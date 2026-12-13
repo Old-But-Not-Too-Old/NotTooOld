@@ -2,7 +2,7 @@
 set(NTO_VARIANT release)
 set(NTO_SLUG NotTooOld)
 set(NTO_VERSION 2.4.1)
-set(NTO_WITH_TWINE OFF)
+set(NTO_WITH_TWINE ON)
 set(NTO_SOURCES
     src/plugin.cpp
     src/MixMatrix8x4.cpp
@@ -34,8 +34,6 @@ set(NTO_RES_EXCLUDE
     res/Grease.svg
     res/Seq185.png
     res/Seq185.svg
-    res/Twine.png
-    res/Twine.svg
     res/components/ScopeJack.svg
     res/components/ScopeKnob.svg
     res/components/ScopeSwitch_0.svg

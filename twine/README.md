@@ -16,4 +16,4 @@ twine/
 * **Changer les banques ou les moteurs** : `python3 twine/tools/regenerate.py [--syx-dir D] [--exclude F]`, puis recompiler.
 * **Composer une banque** à partir de sons d'autres banques : `tools/bank_composer/BankComposer.bat` (interface graphique, écoute par le moteur FM de Twine via `dx7render.dll`, recompilable avec `build_dx7render.sh`) ou `tools/compose_bank.py` (ligne de commande, recette texte).
 * Les fichiers `src/generated_*` et `src/twine_engines.*` et `dsp/plaits/dsp/engine_config.h` sont écrasés par `regenerate.py` : ne pas les éditer à la main.
-* Licences : stmlib/Plaits MIT (en-têtes conservés, `dsp/stmlib/LICENSE`) ; fichiers Rubato à confirmer ; plugin GPL-3.0-or-later.
+* Licences : tout le code repris (Plaits, stmlib, Plaits Palette de Rubato Audio [github.com/lylepmills/eurorack], autres moteurs) est MIT, en-têtes conservés ; 6 petits fichiers Rubato sans en-tête de licence sont couverts par le README de leur dépôt (« STM32F projects: MIT »). Avis de copyright regroupés dans `CREDITS-LICENSES.txt`, livré dans les paquets Rack et MetaModule (Makefile, CMakeLists.txt). Plugin GPL-3.0-or-later.

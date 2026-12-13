@@ -10,6 +10,7 @@ Chaque guide décrit la façade, les réglages et les entrées/sorties du module
 | | Module | Description | Largeur |
 |---|---|---|---|
 | <img src="img/Acid303_panel.png" alt="Acid303" height="90"> | [**Acid303**](Acid303.md) | Voix de basse acide | 12 HP |
+| <img src="img/Twine_panel.png" alt="Twine" height="90"> | [**Twine**](Twine.md) | Oscillateur macro : 95 moteurs classiques et un moteur FM 6 opérateurs avec 12 banques DX7 | 14 HP |
 | <img src="img/Dyad_panel.png" alt="Dyad" height="90"> | [**Dyad**](Dyad.md) | Double oscillateur au caractère analogique, du sinus à la dent de scie ou au carré, FM exponentielle ou linéaire | 18 HP |
 
 ## Batterie

@@ -20,9 +20,6 @@ exclude_docs: |
 # site publié. Liste tenue par scripts/modules.py d'après le statut dans modules.json.
 # >>> draft_docs (généré)
 draft_docs: |
-  Twine.md
-  Twine.en.md
-  img/Twine_panel.png
   Seq185.md
   Seq185.en.md
   img/Seq185_panel.png
@@ -99,6 +96,7 @@ nav:
   - Accueil: index.md
   - Sources sonores:
       - Acid303: Acid303.md
+      - Twine: Twine.md
       - Dyad: Dyad.md
   - Batterie:
       - Groove Drums: GrooveDrums.md

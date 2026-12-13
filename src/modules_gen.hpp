@@ -12,6 +12,7 @@
 	X(modelGrainLite) \
 	X(modelLfoFriends) \
 	X(modelPhrase) \
+	X(modelTwine) \
 	X(modelClap) \
 	X(modelHiHat) \
 	X(modelAulaLive) \

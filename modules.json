@@ -118,8 +118,8 @@
              "fr": "Générateur de phrases musicales : une mélodie et un rythme dans la gamme choisie, de 1 à 8 mesures",
              "en": "Musical phrase generator: a melody and a rhythm in the chosen scale, 1 to 8 bars long"}},
 
-    {"slug": "Twine", "status": "dev", "name": "Twine", "twine": true,
-     "description": "Plaits clone with Palette sounds and extended FM sounds.",
+    {"slug": "Twine", "status": "release", "name": "Twine", "twine": true,
+     "description": "Macro oscillator based on the open-source Plaits and Plaits Palette code, with a 6-operator FM engine and 12 DX7 banks",
      "tags": ["Oscillator", "Hardware clone"],
      "sources": [],
      "doc": {"category": "sources", "hp": 14, "guide": true,

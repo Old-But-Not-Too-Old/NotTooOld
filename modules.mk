@@ -1,6 +1,6 @@
 # Généré par scripts/modules.py depuis modules.json : ne pas éditer.
 NTO_VARIANT := release
-NTO_WITH_TWINE := 0
+NTO_WITH_TWINE := 1
 SOURCES += \
 	src/plugin.cpp \
 	src/MixMatrix8x4.cpp \
@@ -32,8 +32,6 @@ NTO_RES_EXCLUDE := \
 	res/Grease.svg \
 	res/Seq185.png \
 	res/Seq185.svg \
-	res/Twine.png \
-	res/Twine.svg \
 	res/components/ScopeJack.svg \
 	res/components/ScopeKnob.svg \
 	res/components/ScopeSwitch_0.svg \

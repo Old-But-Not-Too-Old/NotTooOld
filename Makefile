@@ -15,6 +15,8 @@ include modules.mk
 
 ifeq ($(NTO_WITH_TWINE),1)
 include twine/mk/twine_pre.mk
+# Avis de copyright du code MIT de Twine (Plaits, Palette...), à livrer avec le binaire
+DISTRIBUTABLES += twine/CREDITS-LICENSES.txt
 endif
 
 # Add files to the ZIP package when running `make dist`

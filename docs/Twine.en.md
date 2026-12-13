@@ -4,7 +4,7 @@
 
 <p align="center"><img src="img/Twine_panel.png" alt="Twine panel in VCV Rack" width="252"></p>
 
-Twine is a monophonic macro oscillator for VCV Rack 2, part of the **NotTooOld_dev** plugin. It is built on the "Plaits Palette" DSP (95 classic engines) and on a DX7-style 6-operator FM engine fed by 12 SysEx banks of 32 sounds, compiled into the module.
+Twine is a monophonic macro oscillator for VCV Rack 2. It is inspired by the Plaits module from Mutable Instruments and built on its open-source code, extended by the "Plaits Palette" firmware from Rubato Audio (95 classic engines), plus a DX7-style 6-operator FM engine fed by 12 SysEx banks of 32 sounds, compiled into the module. It is an independent work, neither affiliated with nor endorsed by Mutable Instruments or Rubato Audio; the code it reuses is MIT licensed (authors and licenses: `twine/CREDITS-LICENSES.txt`, shipped with the plugin).
 
 ## 1. Principle
 
@@ -15,7 +15,7 @@ The module has two modes, selected by the **MODE** switch:
 | **Classic engines** | 95 engines in 12 banks of 8 (the last one is shorter) | **BANK** chooses the bank, **SOUND** chooses the engine within the bank |
 | **FM 6-op (SysEx banks)** | 12 banks × 32 DX7 patches | **BANK** chooses the bank, **SOUND** chooses the patch |
 
-The FM banks are built in at compile time. They cannot be changed while the module is in use (see `INSTRUCTIONS_RECOMPILATION.md`).
+The FM banks are built in at compile time. They cannot be changed while the module is in use.
 
 ## 2. Controls
 

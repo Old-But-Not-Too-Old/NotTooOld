@@ -10,6 +10,7 @@ Each guide describes the module's panel, controls, inputs and outputs, with patc
 | | Module | Description | Width |
 |---|---|---|---|
 | <img src="img/Acid303_panel.png" alt="Acid303" height="90"> | [**Acid303**](Acid303.md) | Acid bass voice | 12 HP |
+| <img src="img/Twine_panel.png" alt="Twine" height="90"> | [**Twine**](Twine.md) | Macro oscillator: 95 classic engines and a 6-operator FM engine with 12 DX7 banks | 14 HP |
 | <img src="img/Dyad_panel.png" alt="Dyad" height="90"> | [**Dyad**](Dyad.md) | Dual oscillator with analog character, from sine to saw or square, exponential or linear FM | 18 HP |
 
 ## Drums

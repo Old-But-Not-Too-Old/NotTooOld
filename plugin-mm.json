@@ -52,7 +52,7 @@
       "name": "Kick 4 models",
       "description": "Kick with lots of param.",
       "tags": [
-        "Hardware clone"
+        "Drum"
       ]
     },
     {
@@ -79,6 +79,15 @@
         "Sequencer",
         "Random",
         "Quantizer"
+      ]
+    },
+    {
+      "slug": "Twine",
+      "name": "Twine",
+      "description": "Macro oscillator based on the open-source Plaits and Plaits Palette code, with a 6-operator FM engine and 12 DX7 banks",
+      "tags": [
+        "Oscillator",
+        "Hardware clone"
       ]
     },
     {

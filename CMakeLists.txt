@@ -32,6 +32,10 @@ foreach(f ${NTO_RES_EXCLUDE})
     string(REGEX REPLACE "^res/" "" f ${f})
     file(REMOVE ${NTO_ASSETS}/${f})
 endforeach()
+if(NTO_WITH_TWINE)
+    # Avis de copyright du code MIT de Twine, à livrer avec le binaire
+    file(COPY ${CMAKE_CURRENT_LIST_DIR}/twine/CREDITS-LICENSES.txt DESTINATION ${NTO_ASSETS}/twine)
+endif()
 
 create_plugin(
     SOURCE_LIB      ${NTO_SLUG}

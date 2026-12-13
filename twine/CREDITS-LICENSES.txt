@@ -1,0 +1,73 @@
+Twine - third-party code, credits and licenses
+==============================================
+
+Twine is part of the NotTooOld plugin (GPL-3.0-or-later, see LICENSE).
+Its synthesis engines come from the open-source code listed below, all of it
+released under the MIT license (full text at the end of this file). The MIT
+permission notice applies to each copyright notice listed here.
+
+Twine is an independent work. It is not affiliated with, nor endorsed by,
+Mutable Instruments, Rubato Audio or any of the authors below.
+
+
+Original firmware
+-----------------
+Plaits firmware, stmlib
+  Copyright (c) 2012-2021 Emilie Gillet (Mutable Instruments)
+  https://github.com/pichenettes/eurorack
+
+Plaits Palette (engine registry, banks and additional engines)
+  Copyright (c) 2026 Lyle Mills (Rubato Audio)
+  https://github.com/lylepmills/eurorack
+  MIT license, as stated in the repository README ("Code (STM32F projects):
+  MIT license").
+
+
+Engines and code by other authors
+---------------------------------
+Bytebeat engine
+  Copyright (c) 2012 Olivier Gillet
+  Copyright (c) 2015 Tim Churches
+  Copyright (c) 2026 Lyle Mills
+
+Chord, scale and wavetable-chord engines
+  Copyright (c) 2018 Tom Burns
+
+Acid, analog percussion, clap and formant engines
+  Copyright (c) 2026 Dylan Bolink
+  The acid engine has parts derived from Open303:
+  Copyright (c) 2009 Robin Schmidt (www.rs-met.com)
+
+Bubbletime, ZX phase and ZX pulse engines
+  Copyright (c) 2026 Combust
+
+Supersaw chords engine
+  Copyright (c) 2026 Dirk Hoppmann
+
+Brass and Shakers engines: derived from The Synthesis ToolKit in C++ (STK)
+  Copyright (c) 1995-2023 Perry R. Cook and Gary P. Scavone
+  https://github.com/thestk/stk
+
+The copyright notice of each author is kept in the header of each source
+file (twine/dsp/ in the source repository).
+
+
+MIT License
+-----------
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
