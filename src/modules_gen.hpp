@@ -7,6 +7,7 @@
 	X(modelGrooveDrums) \
 	X(modelOctoLooper) \
 	X(modelOctoLooper_ST) \
+	X(modelAcid303) \
 	X(modelKick4) \
 	X(modelGrainLite) \
 	X(modelLfoFriends) \

@@ -9,16 +9,17 @@ Each guide describes the module's panel, controls, inputs and outputs, with patc
 
 | | Module | Description | Width |
 |---|---|---|---|
+| <img src="img/Acid303_panel.png" alt="Acid303" height="90"> | [**Acid303**](Acid303.md) | Acid bass voice | 12 HP |
 | <img src="img/Dyad_panel.png" alt="Dyad" height="90"> | [**Dyad**](Dyad.md) | Dual oscillator with analog character, from sine to saw or square, exponential or linear FM | 18 HP |
 
 ## Drums
 
 | | Module | Description | Width |
 |---|---|---|---|
-| <img src="img/GrooveDrums_panel.png" alt="Groove Drums" height="90"> | **Groove Drums** | House and techno drum patterns (kick, snare, clap, closed and open hats) with styles, variations, fills and humanize | 24 HP |
-| <img src="img/Kick4_panel.png" alt="Kick 4" height="90"> | **Kick 4** | Kick drum with 4 models and many parameters | 12 HP |
-| <img src="img/Clap_panel.png" alt="Clap" height="90"> | **Clap** | Analog-style hand clap with the character of 80s drum machines | 10 HP |
-| <img src="img/HiHat_panel.png" alt="Hi-Hat" height="90"> | **Hi-Hat** | Closed and open hi-hat with the character of 80s drum machines, with choke | 12 HP |
+| <img src="img/GrooveDrums_panel.png" alt="Groove Drums" height="90"> | [**Groove Drums**](GrooveDrums.md) | House and techno drum patterns (kick, snare, clap, closed and open hats) with styles, variations, fills and humanize | 24 HP |
+| <img src="img/Kick4_panel.png" alt="Kick 4" height="90"> | [**Kick 4**](Kick4.md) | Kick drum with 4 models and many parameters | 12 HP |
+| <img src="img/Clap_panel.png" alt="Clap" height="90"> | [**Clap**](Clap.md) | Analog-style hand clap with the character of 80s drum machines | 10 HP |
+| <img src="img/HiHat_panel.png" alt="Hi-Hat" height="90"> | [**Hi-Hat**](HiHat.md) | Closed and open hi-hat with the character of 80s drum machines, with choke | 12 HP |
 
 ## Modulation and sequencing
 
@@ -32,14 +33,14 @@ Each guide describes the module's panel, controls, inputs and outputs, with patc
 
 | | Module | Description | Width |
 |---|---|---|---|
-| <img src="img/GrainLite_panel.png" alt="GrainLite" height="90"> | **GrainLite** | Granular synthesis on the audio input, mono to stereo | 22 HP |
+| <img src="img/GrainLite_panel.png" alt="GrainLite" height="90"> | [**GrainLite**](GrainLite.md) | Granular synthesis on the audio input, mono to stereo | 22 HP |
 | <img src="img/AulaLive_panel.png" alt="AULA Live" height="90"> | [**AULA Live**](AulaLive.md) | Compact algorithmic stereo reverb for live playing, with a single colour knob | 10 HP |
 
 ## Mixing, looping and recording
 
 | | Module | Description | Width |
 |---|---|---|---|
-| <img src="img/MixMatrix8x4_panel.png" alt="Mix Matrix 8x4" height="90"> | **Mix Matrix 8x4** | 8-input mixer (4 stereo + 4 mono) to a master bus, with 3 stereo pre-fader sends | 26 HP |
+| <img src="img/MixMatrix8x4_panel.png" alt="Mix Matrix 8x4" height="90"> | [**Mix Matrix 8x4**](MixMatrix8x4.md) | 8-input mixer (4 stereo + 4 mono) to a master bus, with 3 stereo pre-fader sends | 26 HP |
 | <img src="img/OctoLooper_panel.png" alt="OctoLooper" height="90"> | [**OctoLooper**](OctoLooper.md) | 8-track audio and CV looper, variable speed, EOC | 32 HP |
 | <img src="img/OctoLooper_ST_panel.png" alt="OctoLooper ST" height="90"> | [**OctoLooper ST**](OctoLooper_ST.md) | Stereo version of OctoLooper: 4 stereo tracks and 4 mono tracks | 32 HP |
 | <img src="img/Recorder_panel.png" alt="Recorder" height="90"> | [**Recorder**](Recorder.md) | Stereo WAV recorder, with limiter and playback | 10 HP |

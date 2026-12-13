@@ -40,6 +40,14 @@
       ]
     },
     {
+      "slug": "Acid303",
+      "name": "Acid303",
+      "description": "Adapted clone of Famous Machine",
+      "tags": [
+        "Synth voice"
+      ]
+    },
+    {
       "slug": "Kick4",
       "name": "Kick 4 models",
       "description": "Kick with lots of param.",

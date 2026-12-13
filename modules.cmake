@@ -9,6 +9,7 @@ set(NTO_SOURCES
     src/GrooveDrums.cpp
     src/OctoLooper.cpp
     src/OctoLooper_ST.cpp
+    src/Acid303.cpp
     src/Kick4.cpp
     src/GrainLite.cpp
     src/LfoFriends.cpp
@@ -25,8 +26,6 @@ set(NTO_SOURCES
 set(NTO_RES_EXCLUDE
     res/8xScope.png
     res/8xScope.svg
-    res/Acid303.png
-    res/Acid303.svg
     res/Aula.png
     res/Aula.svg
     res/Duet.png

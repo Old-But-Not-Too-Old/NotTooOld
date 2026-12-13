@@ -9,16 +9,17 @@ Chaque guide décrit la façade, les réglages et les entrées/sorties du module
 
 | | Module | Description | Largeur |
 |---|---|---|---|
+| <img src="img/Acid303_panel.png" alt="Acid303" height="90"> | [**Acid303**](Acid303.md) | Voix de basse acide | 12 HP |
 | <img src="img/Dyad_panel.png" alt="Dyad" height="90"> | [**Dyad**](Dyad.md) | Double oscillateur au caractère analogique, du sinus à la dent de scie ou au carré, FM exponentielle ou linéaire | 18 HP |
 
 ## Batterie
 
 | | Module | Description | Largeur |
 |---|---|---|---|
-| <img src="img/GrooveDrums_panel.png" alt="Groove Drums" height="90"> | **Groove Drums** | Motifs de batterie house et techno (kick, caisse claire, clap, charleston fermé et ouvert), avec styles, variations, breaks et humanisation | 24 HP |
-| <img src="img/Kick4_panel.png" alt="Kick 4" height="90"> | **Kick 4** | Grosse caisse à 4 modèles, avec de nombreux réglages | 12 HP |
-| <img src="img/Clap_panel.png" alt="Clap" height="90"> | **Clap** | Clap analogique au caractère des boîtes à rythmes des années 80 | 10 HP |
-| <img src="img/HiHat_panel.png" alt="Hi-Hat" height="90"> | **Hi-Hat** | Charleston fermé et ouvert au caractère des boîtes à rythmes des années 80, avec étouffement (choke) | 12 HP |
+| <img src="img/GrooveDrums_panel.png" alt="Groove Drums" height="90"> | [**Groove Drums**](GrooveDrums.md) | Motifs de batterie house et techno (kick, caisse claire, clap, charleston fermé et ouvert), avec styles, variations, breaks et humanisation | 24 HP |
+| <img src="img/Kick4_panel.png" alt="Kick 4" height="90"> | [**Kick 4**](Kick4.md) | Grosse caisse à 4 modèles, avec de nombreux réglages | 12 HP |
+| <img src="img/Clap_panel.png" alt="Clap" height="90"> | [**Clap**](Clap.md) | Clap analogique au caractère des boîtes à rythmes des années 80 | 10 HP |
+| <img src="img/HiHat_panel.png" alt="Hi-Hat" height="90"> | [**Hi-Hat**](HiHat.md) | Charleston fermé et ouvert au caractère des boîtes à rythmes des années 80, avec étouffement (choke) | 12 HP |
 
 ## Modulation et séquence
 
@@ -32,14 +33,14 @@ Chaque guide décrit la façade, les réglages et les entrées/sorties du module
 
 | | Module | Description | Largeur |
 |---|---|---|---|
-| <img src="img/GrainLite_panel.png" alt="GrainLite" height="90"> | **GrainLite** | Synthèse granulaire sur l'entrée audio, mono vers stéréo | 22 HP |
+| <img src="img/GrainLite_panel.png" alt="GrainLite" height="90"> | [**GrainLite**](GrainLite.md) | Synthèse granulaire sur l'entrée audio, mono vers stéréo | 22 HP |
 | <img src="img/AulaLive_panel.png" alt="AULA Live" height="90"> | [**AULA Live**](AulaLive.md) | Reverb stéréo algorithmique compacte pour le jeu en direct, avec un seul bouton de couleur | 10 HP |
 
 ## Mixage, boucles et enregistrement
 
 | | Module | Description | Largeur |
 |---|---|---|---|
-| <img src="img/MixMatrix8x4_panel.png" alt="Mix Matrix 8x4" height="90"> | **Mix Matrix 8x4** | Mélangeur 8 entrées (4 stéréo + 4 mono) vers un master, avec 3 départs stéréo pré-fader | 26 HP |
+| <img src="img/MixMatrix8x4_panel.png" alt="Mix Matrix 8x4" height="90"> | [**Mix Matrix 8x4**](MixMatrix8x4.md) | Mélangeur 8 entrées (4 stéréo + 4 mono) vers un master, avec 3 départs stéréo pré-fader | 26 HP |
 | <img src="img/OctoLooper_panel.png" alt="OctoLooper" height="90"> | [**OctoLooper**](OctoLooper.md) | Looper audio et CV à 8 pistes, vitesse variable, EOC | 32 HP |
 | <img src="img/OctoLooper_ST_panel.png" alt="OctoLooper ST" height="90"> | [**OctoLooper ST**](OctoLooper_ST.md) | Version stéréo d'OctoLooper : 4 pistes stéréo et 4 pistes mono | 32 HP |
 | <img src="img/Recorder_panel.png" alt="Recorder" height="90"> | [**Recorder**](Recorder.md) | Enregistreur stéréo au format WAV, avec limiteur et relecture | 10 HP |

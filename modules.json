@@ -32,7 +32,7 @@
      "description": "8 in (4 stereo + 4 mono) to master + 3 stereo pre-fader sends",
      "tags": ["Mixer"],
      "sources": ["src/MixMatrix8x4.cpp"],
-     "doc": {"category": "mixing", "hp": 26, "guide": false,
+     "doc": {"category": "mixing", "hp": 26, "guide": true,
              "fr": "Mélangeur 8 entrées (4 stéréo + 4 mono) vers un master, avec 3 départs stéréo pré-fader",
              "en": "8-input mixer (4 stereo + 4 mono) to a master bus, with 3 stereo pre-fader sends"}},
 
@@ -49,7 +49,7 @@
      "description": "Classic house / techno drum patterns (kick, snare, clap, closed+open hats) with styles, variations, fills and humanize",
      "tags": ["Sequencer", "Drum"],
      "sources": ["src/GrooveDrums.cpp"],
-     "doc": {"category": "drums", "hp": 24, "guide": false,
+     "doc": {"category": "drums", "hp": 24, "guide": true,
              "fr": "Motifs de batterie house et techno (kick, caisse claire, clap, charleston fermé et ouvert), avec styles, variations, breaks et humanisation",
              "en": "House and techno drum patterns (kick, snare, clap, closed and open hats) with styles, variations, fills and humanize"}},
 
@@ -69,11 +69,11 @@
              "fr": "Version stéréo d'OctoLooper : 4 pistes stéréo et 4 pistes mono",
              "en": "Stereo version of OctoLooper: 4 stereo tracks and 4 mono tracks"}},
 
-    {"slug": "Acid303", "status": "dev", "name": "Acid303",
+    {"slug": "Acid303", "status": "release", "name": "Acid303",
      "description": "Adapted clone of Famous Machine",
      "tags": ["Synth voice"],
      "sources": ["src/Acid303.cpp"],
-     "doc": {"category": "sources", "hp": 12, "guide": false,
+     "doc": {"category": "sources", "hp": 12, "guide": true,
              "fr": "Voix de basse acide",
              "en": "Acid bass voice"}},
 
@@ -88,9 +88,9 @@
 
     {"slug": "Kick4", "status": "release", "name": "Kick 4 models", "title": "Kick 4",
      "description": "Kick with lots of param.",
-     "tags": ["Hardware clone"],
+     "tags": ["Drum"],
      "sources": ["src/Kick4.cpp"],
-     "doc": {"category": "drums", "hp": 12, "guide": false,
+     "doc": {"category": "drums", "hp": 12, "guide": true,
              "fr": "Grosse caisse à 4 modèles, avec de nombreux réglages",
              "en": "Kick drum with 4 models and many parameters"}},
 
@@ -98,7 +98,7 @@
      "description": "A try on Granular synthesis",
      "tags": ["Utility"],
      "sources": ["src/GrainLite.cpp"],
-     "doc": {"category": "effects", "hp": 22, "guide": false,
+     "doc": {"category": "effects", "hp": 22, "guide": true,
              "fr": "Synthèse granulaire sur l'entrée audio, mono vers stéréo",
              "en": "Granular synthesis on the audio input, mono to stereo"}},
 
@@ -130,7 +130,7 @@
      "description": "Analog-style hand clap, classic 80s drum machine character",
      "tags": ["Drum", "Synth voice"],
      "sources": ["src/Clap.cpp"],
-     "doc": {"category": "drums", "hp": 10, "guide": false,
+     "doc": {"category": "drums", "hp": 10, "guide": true,
              "fr": "Clap analogique au caractère des boîtes à rythmes des années 80",
              "en": "Analog-style hand clap with the character of 80s drum machines"}},
 
@@ -138,7 +138,7 @@
      "description": "Closed + open hi-hat, classic 80s drum machine character, with choke",
      "tags": ["Drum", "Synth voice"],
      "sources": ["src/HiHat.cpp"],
-     "doc": {"category": "drums", "hp": 12, "guide": false,
+     "doc": {"category": "drums", "hp": 12, "guide": true,
              "fr": "Charleston fermé et ouvert au caractère des boîtes à rythmes des années 80, avec étouffement (choke)",
              "en": "Closed and open hi-hat with the character of 80s drum machines, with choke"}},
 

@@ -19,7 +19,8 @@
       "description": "8 in (4 stereo + 4 mono) to master + 3 stereo pre-fader sends",
       "tags": [
         "Mixer"
-      ]
+      ],
+      "manualUrl": "https://old-but-not-too-old.github.io/NotTooOld/MixMatrix8x4/"
     },
     {
       "slug": "GrooveDrums",
@@ -28,7 +29,8 @@
       "tags": [
         "Sequencer",
         "Drum"
-      ]
+      ],
+      "manualUrl": "https://old-but-not-too-old.github.io/NotTooOld/GrooveDrums/"
     },
     {
       "slug": "OctoLooper",
@@ -49,12 +51,22 @@
       "manualUrl": "https://old-but-not-too-old.github.io/NotTooOld/OctoLooper_ST/"
     },
     {
+      "slug": "Acid303",
+      "name": "Acid303",
+      "description": "Adapted clone of Famous Machine",
+      "tags": [
+        "Synth voice"
+      ],
+      "manualUrl": "https://old-but-not-too-old.github.io/NotTooOld/Acid303/"
+    },
+    {
       "slug": "Kick4",
       "name": "Kick 4 models",
       "description": "Kick with lots of param.",
       "tags": [
         "Hardware clone"
-      ]
+      ],
+      "manualUrl": "https://old-but-not-too-old.github.io/NotTooOld/Kick4/"
     },
     {
       "slug": "GrainLite",
@@ -62,7 +74,8 @@
       "description": "A try on Granular synthesis",
       "tags": [
         "Utility"
-      ]
+      ],
+      "manualUrl": "https://old-but-not-too-old.github.io/NotTooOld/GrainLite/"
     },
     {
       "slug": "LfoFriends",
@@ -91,7 +104,8 @@
       "tags": [
         "Drum",
         "Synth voice"
-      ]
+      ],
+      "manualUrl": "https://old-but-not-too-old.github.io/NotTooOld/Clap/"
     },
     {
       "slug": "HiHat",
@@ -100,7 +114,8 @@
       "tags": [
         "Drum",
         "Synth voice"
-      ]
+      ],
+      "manualUrl": "https://old-but-not-too-old.github.io/NotTooOld/HiHat/"
     },
     {
       "slug": "AulaLive",

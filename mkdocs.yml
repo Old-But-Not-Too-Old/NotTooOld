@@ -98,14 +98,22 @@ plugins:
 nav:
   - Accueil: index.md
   - Sources sonores:
+      - Acid303: Acid303.md
       - Dyad: Dyad.md
+  - Batterie:
+      - Groove Drums: GrooveDrums.md
+      - Kick 4: Kick4.md
+      - Clap: Clap.md
+      - Hi-Hat: HiHat.md
   - Modulation et séquence:
       - 8 LFO Friends: LfoFriends.md
       - Phrase Lab: Phrase.md
       - TriLogic: TriLogic.md
   - Effets:
+      - GrainLite: GrainLite.md
       - AULA Live: AulaLive.md
   - Mixage, boucles et enregistrement:
+      - Mix Matrix 8x4: MixMatrix8x4.md
       - OctoLooper: OctoLooper.md
       - OctoLooper ST: OctoLooper_ST.md
       - Recorder: Recorder.md
