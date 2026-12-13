@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+Le guide de maintenance destiné à l'utilisateur est `MAINTENANCE.md` (compiler, publier un module, sortir une release, doc). Le garder cohérent avec ce fichier quand une procédure change.
+
 ## Projet
 
 Dépôt unique de modules audio qui produit **deux plugins** à partir du même arbre de sources :
@@ -22,11 +24,22 @@ Les modules sont écrits avec l'API Rack (`#include <rack.hpp>`) ; le SDK MetaMo
 
 Ne jamais éditer ces fichiers ou blocs à la main. **L'état enregistré dans Git est la variante release** : `build.sh dev` regénère en dev le temps du build puis revient à release.
 
-**Publier un module** : passer son `status` à `release` (et vérifier son guide FR/EN s'il en a un), lancer `scripts/modules.py`, construire les deux variantes. Un module qui passe d'un plugin à l'autre change d'identifiant pour Rack (`plugin:module`) : les patchs qui l'utilisaient doivent le replacer.
+**Publier un module (dev → release)** :
+1. guide FR **et** EN à jour s'il en a un (`"guide": true`) ;
+2. capture `docs/img/<Slug>_panel.png` présente : c'est la vignette de l'accueil, obligatoire même sans guide (`scripts/modules.py` ne la vérifie pas) ;
+3. `status` → `release`, puis `python3 scripts/modules.py` ;
+4. `./build.sh dev install` puis `./build.sh release install` ; vérifier que le module est dans les deux plugins (log Rack ou captures `-t`) ; `mkdocs build --strict` ;
+5. commit des sources **et** des fichiers générés (seulement si l'utilisateur le demande).
+
+Un module qui passe d'un plugin à l'autre change d'identifiant pour Rack (`plugin:module`) : les patchs qui l'utilisaient doivent le replacer. Ne pas repasser un module publié en dev sans l'accord explicite de l'utilisateur (les patchs des utilisateurs le perdraient).
+
+Champs d'une entrée : `tags` = uniquement des tags reconnus par Rack ; `doc.category` ∈ ids de `"categories"` (`sources`, `drums`, `modulation`, `effects`, `mixing`, `tools`) ; `model` si la variable n'est pas `model<Slug>` ; `vcv_only` ; `res` si les fichiers de façade ne sont pas `res/<slug>.*` ; `mm` pour surcharger description/tags côté MetaModule. Les pages hors module (BankComposer) sont dans `"pages"`.
 
 ## Versions
 
 Version = `<SDK MetaModule majeur.mineur>.<n° de release>` (champ `version` de `modules.json`, commun aux deux plugins) : `2.4.1` = première release avec le SDK 2.4 ; au passage au SDK 2.5 → `2.5.0`. La release GitHub est créée par l'utilisateur, pas par Claude.
+
+**Préparer une release** : augmenter `version` dans `modules.json`, `python3 scripts/modules.py`, puis `./build.sh release install` **en dernier** (la partie Rack vide `dist/` : un build dev ultérieur effacerait le `.vcvplugin` release). Les paquets à joindre sont `dist/NotTooOld-<v>-win-x64.vcvplugin` et `dist/NotTooOld-v<v>.mmplugin` ; jamais les paquets `NotTooOld_dev`.
 
 ## Build
 
@@ -37,6 +50,7 @@ Version = `<SDK MetaModule majeur.mineur>.<n° de release>` (champ `version` de 
 `build.sh` règle PATH, TMP/TEMP et LOCALAPPDATA (voir ci-dessous pourquoi), lance `make` / `make dist` (Rack, objets dans `build/`) et CMake + Ninja (MetaModule, dans `build-mm/`), et copie les paquets dans `dist/`. `install` copie le `.vcvplugin` dans `%LOCALAPPDATA%/Rack2/plugins-win-x64` (pas `make install`, qui relance `make dist` et vide `dist/`).
 - Sous Windows, le SDK MetaModule appelle ses scripts `.py` directement ; faute d'association `.py`, ils ne s'exécutent pas, **sans erreur** (la release 2.4.0 n'avait pas de `plugin-mm.json` dans son `.mmplugin`). `build.sh` lance donc lui-même `check_plugin_mm_json.py`, `check_syms.py` et `resolve_element_groups.py`, puis refait l'archive.
 - Les paquets ne contiennent que les fichiers de `res/` utiles à la variante (`NTO_RES_EXCLUDE`).
+- Si `git status` montre `plugin.json` en slug `NotTooOld_dev` (build dev interrompu), relancer `python3 scripts/modules.py` pour revenir en release avant tout commit.
 
 **Emplacement des outils** (aucun n'est dans le PATH par défaut ; ImageMagick n'est pas installé) :
 - `g++`, `make`, `cmake`, `ninja` : `C:/msys64/mingw64/bin` (+ `C:/msys64/usr/bin` pour `make`/`sh`)
@@ -73,9 +87,12 @@ Pan → `g++ -std=c++11 -O2 -I src tests/Pan_test.cpp -o pan_test && ./pan_test`
 
 ### Site de documentation (GitHub Pages)
 - **Bilingue** (plugin `mkdocs-static-i18n`, structure par suffixe) : `docs/<Slug>.md` = français (langue par défaut, à la racine du site), `docs/<Slug>.en.md` = anglais (servi sous `/en/`). Toute modification d'un guide se fait **dans les deux fichiers**. Les ancres des sommaires suivent les titres de chaque langue.
-- Un guide par module, nommé d'après le slug ; en-tête commun (titre `# NOM — Guide utilisateur` / `# NAME — User Guide`, ligne `**Module : …** · N HP · …`, capture `img/<Slug>_panel.png` centrée en HTML brut, largeur = 0,6 × la largeur du PNG). Nouveau guide : créer les deux langues et mettre `"guide": true` dans `modules.json` ; `scripts/modules.py` s'occupe de la navigation, de l'accueil et du `manualUrl` (`https://old-but-not-too-old.github.io/NotTooOld/<Slug>/`, seulement pour les modules publiés ; les autres héritent du `manualUrl` du plugin). Les guides et captures des modules `dev` sont dans `draft_docs` : visibles avec `mkdocs serve`, absents du site publié. Chaque module publié a une capture `docs/img/<Slug>_panel.png` (vignette de l'accueil), même sans guide.
+- Un guide par module, nommé d'après le slug ; en-tête commun (titre `# NOM — Guide utilisateur` / `# NAME — User Guide`, ligne `**Module : X** · N HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · …` (EN : `also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule))`), capture `img/<Slug>_panel.png` centrée en HTML brut, largeur = 0,6 × la largeur du PNG). Nouveau guide : créer les deux langues et mettre `"guide": true` dans `modules.json` ; `scripts/modules.py` s'occupe de la navigation, de l'accueil et du `manualUrl` (`https://old-but-not-too-old.github.io/NotTooOld/<Slug>/`, seulement pour les modules publiés ; les autres héritent du `manualUrl` du plugin). Les guides et captures des modules `dev` sont dans `draft_docs` : visibles avec `mkdocs serve`, absents du site publié. Chaque module publié a une capture `docs/img/<Slug>_panel.png` (vignette de l'accueil), même sans guide.
+- **Les guides s'adressent d'abord aux utilisateurs de VCV Rack.** Tout ce qui concerne le MetaModule (différences, réglages par défaut, mémoire, carte SD, mapping des 12 boutons, écran…) va dans une dernière section **`## Annexe : 4ms MetaModule`** / **`## Appendix: 4ms MetaModule`**, non numérotée, placée à la fin du guide (et ajoutée au sommaire s'il y en a un). Le corps du guide ne mentionne pas le MetaModule, sauf le nom d'une option tel qu'il apparaît dans l'interface (ex. « Eco (MetaModule) »). L'ancre FR est `#annexe--4ms-metamodule` (deux tirets), l'ancre EN `#appendix-4ms-metamodule`.
+- **Inspiration d'un produit existant** : la dire franchement dans l'introduction du guide (« X s'inspire du … de <marque> »), avec la mention qu'il s'agit d'une réalisation indépendante, ni affiliée à la marque ni approuvée par elle. Jamais de nom de marque ou de produit tiers dans le nom du module, sur la façade ou dans le slug (règles d'éthique de la bibliothèque VCV : pas de clone de nom, logo, façade ou disposition sans accord du propriétaire).
+- Un guide décrit son module pour lui-même : pas de renvoi vers un module en dev (absent du site), ni de comparaison qui suppose de le connaître.
 - Les `<img src="img/...">` en HTML brut sont justes sur GitHub mais pas sur le site (chaque page est servie dans son dossier) : le hook `docs_hooks/img_paths.py` les réécrit à la construction. Ne pas le retirer.
-- `mkdocs.yml` (thème Material, `docs/Specs/` exclu du site) ; `.github/workflows/docs.yml` construit (`mkdocs build --strict`, qui vérifie aussi liens et ancres) et publie à chaque push sur `main` touchant `docs/`, `mkdocs.yml` ou `docs_hooks/`. Aperçu local : `pip install mkdocs-material mkdocs-static-i18n` puis `mkdocs serve`.
+- `mkdocs.yml` (thème Material, `docs/Specs/` exclu du site) ; `.github/workflows/docs.yml` construit (`mkdocs build --strict`, qui vérifie aussi liens et ancres) et publie à chaque push sur `main` touchant `docs/`, `mkdocs.yml` ou `docs_hooks/`. Aperçu local (les brouillons `dev` y sont visibles) : venv `~/mkdocs-venv` (`python3 -m venv ~/mkdocs-venv && ~/mkdocs-venv/bin/pip install mkdocs-material mkdocs-static-i18n`, à créer s'il n'existe pas), puis `~/mkdocs-venv/bin/mkdocs serve` ou `mkdocs build --strict`.
 - Captures des façades : générées par Rack lui-même, dans un dossier utilisateur temporaire ne contenant que ce plugin (installer le plugin à jour d'abord) :
 ```
 S=<dossier temporaire>; mkdir -p $S/plugins-win-x64 && cp C:/Users/cybet/AppData/Local/Rack2/plugins-win-x64/NotTooOld*.vcvplugin $S/plugins-win-x64/
