@@ -1,0 +1,98 @@
+# CPU relatif sur l'hote x86 (g++ -O2), % d'un coeur a 48 kHz. Indicatif : NON transposable tel quel au MetaModule.
+rang,cpu_pct,indice_classique,id,nom
+1,0.91,8,chords,Chords
+2,0.67,4,two-op-fm,Two-op FM
+3,0.51,81,shakers,Shakers
+4,0.51,16,modal-resonator,Modal Resonator
+5,0.41,15,inharmonic-string,Inharmonic String
+6,0.41,10,formant-speech,Speech Sounds
+7,0.38,6,harmonic,Harmonic Oscillator
+8,0.33,65,wave-paraphonic,Wave Paraphonic
+9,0.33,45,fold,Fold
+10,0.33,38,phase-flock,Phase Flock
+11,0.32,31,lockstep,Lockstep
+12,0.32,19,analog-hi-hat,Analog Hi-hat
+13,0.30,33,phase-weave,Phase Weave
+14,0.29,55,harmonics,Harmonics
+15,0.29,14,particle-noise,Particle Noise
+16,0.28,12,swarm,Swarm
+17,0.27,93,acid,Acid
+18,0.27,74,raw-fm,Raw FM
+19,0.26,22,wave-terrain,Wave Terrain
+20,0.25,64,wave-scan,Wave Scan
+21,0.25,23,string-machine,String Machine
+22,0.25,5,granular-formant,Granular Formant
+23,0.24,58,blown,Blown
+24,0.24,48,granular-cloud,Granular Cloud
+25,0.23,18,analog-snare,Analog Snare
+26,0.23,17,analog-bass-drum,Analog Bass Drum
+27,0.23,7,wavetable,Wavetable
+28,0.22,80,wavetable-scale-stack,Wavetable Scale Stack
+29,0.22,79,wavetable-chord,Wavetable Diatonic Chord
+30,0.22,66,fluted,Fluted
+31,0.22,40,spectral-spiral,Spectral Spiral
+32,0.21,47,dual-sync,Dual Sync
+33,0.21,41,z-filter,Z Filter
+34,0.21,20,virtual-analog-vcf,VA + VCF
+35,0.20,86,metalwork,Metalwork
+36,0.20,57,plucked,Plucked
+37,0.19,87,clap,Analog Clap
+38,0.19,84,skins,Skins
+39,0.19,83,helix,Helix
+40,0.19,73,vowel-fof,Vowel FOF
+41,0.19,63,cymbal,Cymbal
+42,0.19,49,morph,Morph
+43,0.19,44,ring-mod,Ring Mod
+44,0.19,28,scanned,Scanned
+45,0.19,21,phase-distortion,Phase Distortion
+46,0.19,3,waveshaping,Waveshaping
+47,0.18,94,chords-supersaw,Supersaw Chords
+48,0.18,69,bowed,Bowed
+49,0.18,13,filtered-noise,Filtered Noise
+50,0.18,0,virtual-analog,Virtual Analog
+51,0.17,82,brass,Brass
+52,0.17,59,struck-bell,Struck Bell
+53,0.17,46,buzz,Buzz
+54,0.17,34,sideband-bank,Sideband Bank
+55,0.17,26,glisson,Glisson
+56,0.17,24,chiptune,Chiptune
+57,0.16,88,analog-percussion,Analog Percussion
+58,0.16,56,vosim,VOSIM
+59,0.16,54,vowel,Vowel
+60,0.16,50,noise-bank,Noise Bank
+61,0.16,37,reed-pipe,Reed Pipe
+62,0.16,35,attractor,Attractor
+63,0.15,78,scale-stack,Scale Stack
+64,0.15,53,saw-swarm,Saw Swarm
+65,0.15,36,undertow,Undertow
+66,0.15,30,loopback,Loopback
+67,0.14,89,freshets-formant,Freshets Formant
+68,0.14,85,circuit-zaps,Circuit Zaps
+69,0.14,76,bytebeat,Bytebeat
+70,0.14,60,struck-drum,Struck Drum
+71,0.13,77,diatonic-chord,Diatonic Chord
+72,0.13,75,triple,Triple
+73,0.13,62,snare,Snare
+74,0.13,25,natural-speech,Natural Speech
+75,0.12,92,zxpulse48k,ZxPulse48k
+76,0.12,91,zxphase48k,ZxPhase48k
+77,0.12,72,saw-comb,Saw Comb
+78,0.12,67,question-mark,Question Mark
+79,0.12,61,kick,Kick
+80,0.12,42,toy,Toy
+81,0.12,29,pulsar,Pulsar
+82,0.12,2,virtual-analog-crossfade,Virtual Analog Crossfade
+83,0.12,1,virtual-analog-dual,Virtual Analog Dual
+84,0.11,90,bubbletime,BubbleTime
+85,0.11,71,digital-modulation,Digital Modulation
+86,0.11,68,virtual-analog-variant,Virtual Analog Variant
+87,0.11,39,rulefield,Rulefield
+88,0.10,70,sub-oscillator,Sub Osc
+89,0.10,9,speech,Speech
+90,0.09,11,lpc-speech,LPC Words
+91,0.08,51,particle-burst,Particle Burst
+92,0.07,27,gendy,GENDY
+93,0.06,52,saw-square,Saw Square
+94,0.06,43,csaw,CSaw
+95,0.06,32,tapfield,Tapfield
+FM,0.22,-,dx7-bank (6-op),FM 6-op

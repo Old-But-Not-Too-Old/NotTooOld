@@ -1,4 +1,5 @@
 #include "plugin.hpp"
+#include "OctoLooperLayout.hpp"
 #include <vector>
 #include <algorithm>
 #include <cmath>
@@ -25,6 +26,13 @@ static constexpr float MAX_LOOP_SECONDS    = 120.0f;  // VCV Rack desktop
 static constexpr int   CROSSFADE_SAMPLES   = 128;     // Fondu anti-clic de bouclage / punch (~2.67 ms à 48 kHz)
 static constexpr float CLEAR_FADE_SECONDS  = 0.020f;  // Fade-out du CLEAR (20 ms) -> mettre 0.0f pour le désactiver
 static constexpr float EOC_PULSE_SECONDS   = 0.001f;  // Durée de l'impulsion EOC (1 ms)
+
+// RESET SPEED : durée de la rampe vers 1.0x, knob 0..1 à courbe exponentielle
+//   durée = RESET_TIME_MIN * RESET_TIME_BASE^knob  ->  0.1 s .. 60 s
+static constexpr float RESET_TIME_MIN      = 0.1f;
+static constexpr float RESET_TIME_MAX      = 60.0f;
+static constexpr float RESET_TIME_BASE     = RESET_TIME_MAX / RESET_TIME_MIN; // 600
+static constexpr float RESET_TIME_DEFAULT  = 2.0f;    // Valeur par défaut du knob (s)
 
 // Stockage des boucles en int16 (±10 V -> ±32767) : 2x moins de RAM qu'en float.
 // 8 pistes x 60 s x 48 kHz = ~46 Mo (contre ~92 Mo en float). Résolution ~0.3 mV : sans effet audible,
@@ -156,11 +164,14 @@ struct LooperChannel {
         return v;
     }
 
-    // Met à jour l'incrément de lecture uniquement si le knob a changé
-    inline void updateSpeed(float rawSpeed) {
+    // Met à jour l'incrément de lecture uniquement si le knob a changé.
+    // detents = false pendant une rampe RESET SPEED : glissement linéaire sans palier à 0x
+    // ni saut final à 1x.
+    inline void updateSpeed(float rawSpeed, bool detents = true) {
         if (rawSpeed != lastRawSpeed) {
             lastRawSpeed = rawSpeed;
-            double speed = static_cast<double>(applySpeedDetents(rawSpeed));
+            double speed = static_cast<double>(detents ? applySpeedDetents(rawSpeed)
+                                                       : rack::clamp(rawSpeed, -2.0f, 2.0f));
             playInc = static_cast<int64_t>(std::llround(speed * 4294967296.0));
         }
     }
@@ -394,6 +405,8 @@ struct OctoLooper : Module {
         ENUMS(CLEAR_PARAM, NUM_TRACKS),
         ENUMS(SPEED_PARAM, NUM_TRACKS),
         ENUMS(DRYWET_PARAM, NUM_TRACKS),
+        RESET_TIME_PARAM,   // Ajoutés en fin de liste : les patchs existants restent compatibles
+        RESET_SPEED_PARAM,
         PARAMS_LEN
     };
     enum InputId {
@@ -408,10 +421,27 @@ struct OctoLooper : Module {
     };
     enum LightId {
         ENUMS(REC_LIGHT, NUM_TRACKS * 3), // 3 composantes (R, G, B) par piste
+        RESET_SPEED_LIGHT,                // Allumée tant qu'une rampe RESET SPEED est en cours
         LIGHTS_LEN
     };
 
+    // Rampe linéaire RESET SPEED d'une piste : SPEED passe de 'start' à 1.0x en 'length' samples
+    // (compteur entier : durée exacte même à 60 s / 96 kHz, là où un pas float dériverait).
+    // 'written' = dernière valeur écrite dans le param : si le knob ne la vaut plus, c'est
+    // que l'utilisateur l'a touché (ou CLEAR) -> la rampe s'arrête sur cette piste.
+    struct SpeedRamp {
+        bool active = false;
+        float start = 1.0f;
+        int pos = 0;
+        int length = 1;
+        float invLength = 1.0f;
+        float written = 1.0f;
+    };
+
     LooperChannel tracks[NUM_TRACKS];
+    SpeedRamp speedRamps[NUM_TRACKS];
+    rack::dsp::BooleanTrigger resetSpeedTrig;
+    bool lastRampLight = true;        // Force la 1re mise à jour de la LED
     float lastSampleRate = 0.0f;
 
     OctoLooper() {
@@ -430,6 +460,12 @@ struct OctoLooper : Module {
             configOutput(OUT_OUTPUT + i, "Track " + idxStr + " Out");
             configOutput(EOC_OUTPUT + i, "Track " + idxStr + " End-Of-Cycle Trig");
         }
+
+        configParam(RESET_TIME_PARAM, 0.0f, 1.0f,
+                    std::log(RESET_TIME_DEFAULT / RESET_TIME_MIN) / std::log(RESET_TIME_BASE),
+                    "Reset Speed Time", " s", RESET_TIME_BASE, RESET_TIME_MIN);
+        configButton(RESET_SPEED_PARAM, "Reset Speed (all tracks -> x1)");
+        configLight(RESET_SPEED_LIGHT, "Speed reset in progress");
         // Les buffers sont alloués dans onSampleRateChange() (appelé au chargement / changement de sample rate)
     }
 
@@ -453,6 +489,26 @@ struct OctoLooper : Module {
             allocateBuffers(args.sampleRate);
         }
 
+        // RESET SPEED : (re)lance une rampe vers 1.0x sur chaque piste, depuis sa vitesse actuelle,
+        // avec la durée lue au moment de l'appui.
+        if (resetSpeedTrig.process(params[RESET_SPEED_PARAM].getValue() > 0.5f)) {
+            const float seconds = RESET_TIME_MIN * std::pow(RESET_TIME_BASE,
+                rack::clamp(params[RESET_TIME_PARAM].getValue(), 0.0f, 1.0f));
+            const int length = std::max(1, static_cast<int>(std::lround(seconds * args.sampleRate)));
+            for (int i = 0; i < NUM_TRACKS; ++i) {
+                SpeedRamp& r = speedRamps[i];
+                const float v = params[SPEED_PARAM + i].getValue();
+                r.active = (v != 1.0f);
+                r.start = v;
+                r.pos = 0;
+                r.length = length;
+                r.invLength = 1.0f / static_cast<float>(length);
+                r.written = v;
+            }
+        }
+
+        bool anyRamp = false;
+
         for (int i = 0; i < NUM_TRACKS; ++i) {
             LooperChannel& ch = tracks[i];
 
@@ -467,8 +523,27 @@ struct OctoLooper : Module {
                 params[SPEED_PARAM + i].setValue(1.0f);
             }
 
+            // Rampe RESET SPEED (après CLEAR : un CLEAR remet SPEED à 1.0x et interrompt la rampe)
+            SpeedRamp& ramp = speedRamps[i];
+            if (ramp.active) {
+                if (params[SPEED_PARAM + i].getValue() != ramp.written) {
+                    ramp.active = false; // Knob modifié à la main : priorité à l'utilisateur
+                }
+                else {
+                    float v = 1.0f;
+                    if (++ramp.pos < ramp.length) {
+                        v = ramp.start + (1.0f - ramp.start) * (static_cast<float>(ramp.pos) * ramp.invLength);
+                    } else {
+                        ramp.active = false; // Arrivée exacte à 1.0x
+                    }
+                    params[SPEED_PARAM + i].setValue(v);
+                    ramp.written = v;
+                }
+            }
+            anyRamp = anyRamp || ramp.active;
+
             float inSig = inputs[IN_INPUT + i].isConnected() ? inputs[IN_INPUT + i].getVoltage() : 0.0f;
-            ch.updateSpeed(params[SPEED_PARAM + i].getValue());
+            ch.updateSpeed(params[SPEED_PARAM + i].getValue(), !ramp.active);
 
             float eocOut;
             float outSig = ch.processSample(inSig, params[DRYWET_PARAM + i].getValue(), eocOut);
@@ -490,11 +565,17 @@ struct OctoLooper : Module {
                 lights[REC_LIGHT + i * 3 + 2].setBrightness(b);
             }
         }
+
+        if (anyRamp != lastRampLight) {
+            lastRampLight = anyRamp;
+            lights[RESET_SPEED_LIGHT].setBrightness(anyRamp ? 1.0f : 0.0f);
+        }
     }
 };
 
 // ============================================================================
 // Interface graphique alignée sur OctoLooper.svg (162.56 mm x 128.5 mm, 32 HP)
+// Positions : src/OctoLooperLayout.hpp, généré avec le panneau par tools/OctoLooper/make_panel.py.
 // Composants standard compatibles MetaModule SDK ; pas de vis.
 // ============================================================================
 struct OctoLooperWidget : ModuleWidget {
@@ -502,18 +583,24 @@ struct OctoLooperWidget : ModuleWidget {
         setModule(module);
         setPanel(createPanel(asset::plugin(pluginInstance, "res/OctoLooper.svg")));
 
-        // Colonne des titres : 0..18.56 mm | 8 pistes de 18.0 mm, la 1re centrée à 27.56 mm
-        static constexpr float COL_START_MM   = 27.56f;
-        static constexpr float COL_STEP_MM    = 18.00f;
+        namespace L = octolooper_layout;
+        static constexpr float COL_START_MM   = L::COL_START;
+        static constexpr float COL_STEP_MM    = L::COL_STEP;
+        static constexpr float Y_REC_MM       = L::Y_REC;
+        static constexpr float Y_CLEAR_MM     = L::Y_CLEAR;
+        static constexpr float Y_SPEED_MM     = L::Y_SPEED;
+        static constexpr float Y_DRYWET_MM    = L::Y_DRYWET;
+        static constexpr float Y_IN_MM        = L::Y_IN;
+        static constexpr float Y_TRIG_REC_MM  = L::Y_TRIG_REC;
+        static constexpr float Y_OUT_MM       = L::Y_OUT;
+        static constexpr float Y_EOC_MM       = L::Y_EOC;
 
-        static constexpr float Y_REC_MM       = 19.0f;
-        static constexpr float Y_CLEAR_MM     = 32.0f;
-        static constexpr float Y_SPEED_MM     = 46.5f;
-        static constexpr float Y_DRYWET_MM    = 62.5f;
-        static constexpr float Y_IN_MM        = 78.5f;
-        static constexpr float Y_TRIG_REC_MM  = 91.5f;
-        static constexpr float Y_OUT_MM       = 104.5f;
-        static constexpr float Y_EOC_MM       = 117.5f;
+        // Bandeau du haut : RESET SPEED (durée + bouton lumineux allumé pendant la rampe)
+        addParam(createParamCentered<RoundBlackKnob>(
+            mm2px(Vec(L::RESET_TIME.x, L::RESET_TIME.y)), module, OctoLooper::RESET_TIME_PARAM));
+        addParam(createLightParamCentered<VCVLightBezel<WhiteLight>>(
+            mm2px(Vec(L::RESET_SPEED.x, L::RESET_SPEED.y)), module,
+            OctoLooper::RESET_SPEED_PARAM, OctoLooper::RESET_SPEED_LIGHT));
 
         for (int i = 0; i < NUM_TRACKS; ++i) {
             float xMm = COL_START_MM + i * COL_STEP_MM;

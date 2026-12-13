@@ -1,0 +1,132 @@
+# Site de documentation (GitHub Pages), construit par .github/workflows/docs.yml.
+# Aperçu local : pip install mkdocs-material mkdocs-static-i18n, puis mkdocs serve
+#
+# Bilingue : <Page>.md = français (langue par défaut, à la racine du site),
+#            <Page>.en.md = anglais (servi sous /en/). Un sélecteur de langue
+#            apparaît dans l'en-tête ; une page sans traduction retombe sur le français.
+site_name: NotTooOld
+site_description: Guides utilisateur des modules NotTooOld pour VCV Rack 2 et 4ms MetaModule
+site_url: https://old-but-not-too-old.github.io/NotTooOld/
+repo_url: https://github.com/Old-But-Not-Too-Old/NotTooOld
+repo_name: NotTooOld
+edit_uri: edit/main/docs/
+
+docs_dir: docs
+# Les spécifications de développement restent dans le dépôt, hors du site.
+exclude_docs: |
+  Specs/
+
+# Guides des modules en développement : visibles avec `mkdocs serve`, absents du
+# site publié. Liste tenue par scripts/modules.py d'après le statut dans modules.json.
+# >>> draft_docs (généré)
+draft_docs: |
+  Twine.md
+  Twine.en.md
+  img/Twine_panel.png
+  Seq185.md
+  Seq185.en.md
+  img/Seq185_panel.png
+  Aula.md
+  Aula.en.md
+  img/Aula_panel.png
+  Grease.md
+  Grease.en.md
+  img/Grease_panel.png
+  Duet.md
+  Duet.en.md
+  img/Duet_panel.png
+  BankComposer.md
+  BankComposer.en.md
+  img/BankComposer_window.png
+# <<< draft_docs
+
+hooks:
+  - docs_hooks/img_paths.py
+
+theme:
+  name: material
+  language: fr
+  palette:
+    - scheme: slate
+      primary: deep orange
+      accent: orange
+      toggle:
+        icon: material/weather-sunny
+        name: Mode clair / Light mode
+    - scheme: default
+      primary: deep orange
+      accent: orange
+      toggle:
+        icon: material/weather-night
+        name: Mode sombre / Dark mode
+  features:
+    - navigation.sections
+    - navigation.top
+    - toc.follow
+    - search.highlight
+    - content.code.copy
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: fr
+          name: Français
+          default: true
+          build: true
+        - locale: en
+          name: English
+          build: true
+          site_description: User guides for the NotTooOld modules for VCV Rack 2 and 4ms MetaModule
+          # >>> nav_translations (généré)
+          nav_translations:
+            Accueil: Home
+            Sources sonores: Sound sources
+            Batterie: Drums
+            Modulation et séquence: Modulation and sequencing
+            Effets: Effects
+            Mixage, boucles et enregistrement: Mixing, looping and recording
+            Outils: Tools
+          # <<< nav_translations
+
+# Navigation : guides des modules publiés (scripts/modules.py).
+# >>> nav (généré)
+nav:
+  - Accueil: index.md
+  - Sources sonores:
+      - Dyad: Dyad.md
+  - Modulation et séquence:
+      - 8 LFO Friends: LfoFriends.md
+      - Phrase Lab: Phrase.md
+      - TriLogic: TriLogic.md
+  - Effets:
+      - AULA Live: AulaLive.md
+  - Mixage, boucles et enregistrement:
+      - OctoLooper: OctoLooper.md
+      - OctoLooper ST: OctoLooper_ST.md
+      - Recorder: Recorder.md
+      - PAN: Pan.md
+# <<< nav
+
+markdown_extensions:
+  - tables
+  - admonition
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true
+      # Ancres identiques à celles de GitHub (accents conservés), pour que les
+      # sommaires des guides fonctionnent sur le site comme sur GitHub.
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+validation:
+  links:
+    anchors: warn

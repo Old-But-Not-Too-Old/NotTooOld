@@ -1,0 +1,13 @@
+# Exemple d'integration dans le Makefile existant du plugin NotTooOld_dev :
+# (ajouter seulement les 2 lignes include Twine ; garder le reste tel quel)
+RACK_DIR ?= ../Rack-SDK
+
+SOURCES += $(wildcard src/*.cpp)
+
+include twine/mk/twine_pre.mk
+
+DISTRIBUTABLES += res
+DISTRIBUTABLES += $(wildcard LICENSE*)
+
+include $(RACK_DIR)/plugin.mk
+include twine/mk/twine_post.mk

@@ -8,5 +8,24 @@
 *.dylib
 *.dll
 /build
+/build-mm
 /dep
 /dist
+
+# Working archives, calibration recordings and scripts (not part of the plugin)
+/tools
+
+# Build outputs of the Twine host tests and the standalone test programs
+/twine/build
+*.o
+*.err
+*.exe
+*.map
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Old archive kept locally
+/twine_old.zip
+/site

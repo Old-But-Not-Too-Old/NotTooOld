@@ -1,0 +1,11 @@
+# Liste ordonnee des moteurs "classiques" de Twine (8 par banque).
+#   * une ligne = un identifiant de moteur du catalogue (data/engines_catalog.json)
+#   * les moteurs du catalogue non cites ici sont ajoutes a la suite, dans l'ordre du catalogue
+#   * "-identifiant" exclut un moteur
+#   * les moteurs FM 6-op (dx7-bank-a/b/c) sont ignores : le mode FM a ses propres banques .syx
+# Fichier vide ou absent : ordre du catalogue (Plaits d'origine d'abord), tous les moteurs.
+# Exemples :
+#   virtual-analog
+#   waveshaping
+#   -virtual-analog-dual
+#   -virtual-analog-crossfade

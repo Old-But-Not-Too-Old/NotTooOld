@@ -1,9 +1,12 @@
 #pragma once
 #include <rack.hpp>
+#include "modules_gen.hpp"
 
 using namespace rack;
 
 extern Plugin* pluginInstance;
-extern Model* modelMixMatrix8x4;
-extern Model* modelOctoLooper;
-extern Model* modelLfoFriends;
+
+// Un extern par module de la variante compilée (voir modules.json).
+#define NTO_EXTERN(m) extern Model* m;
+NTO_MODELS(NTO_EXTERN, NTO_EXTERN)
+#undef NTO_EXTERN

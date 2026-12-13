@@ -1,23 +1,32 @@
 # If RACK_DIR is not defined when calling the Makefile, default to two directories above
 RACK_DIR ?= ../..
 
-# FLAGS will be passed to both the C and C++ compiler
+# Plugin NotTooOld (modules publiés) ou NotTooOld_dev (tous les modules) : la
+# variante est fixée par plugin.json et modules.mk, générés par scripts/modules.py.
+# Utiliser ./build.sh release|dev plutôt que make directement.
+
 FLAGS +=
 CFLAGS +=
 CXXFLAGS +=
-
-# Careful about linking to shared libraries, since you can't assume much about the user's environment and library search path.
-# Static libraries are fine, but they should be added to this plugin's build system.
 LDFLAGS +=
 
-# Add .cpp files to the build
-SOURCES += $(wildcard src/*.cpp)
+# Sources des modules de la variante (SOURCES, NTO_WITH_TWINE)
+include modules.mk
+
+ifeq ($(NTO_WITH_TWINE),1)
+include twine/mk/twine_pre.mk
+endif
 
 # Add files to the ZIP package when running `make dist`
 # The compiled plugin and "plugin.json" are automatically added.
-DISTRIBUTABLES += res
+# res/ sans les fichiers propres aux modules absents de la variante
+DISTRIBUTABLES += $(filter-out $(NTO_RES_EXCLUDE),$(shell find res -type f))
 DISTRIBUTABLES += $(wildcard LICENSE*)
 DISTRIBUTABLES += $(wildcard presets)
 
 # Include the Rack plugin Makefile framework
 include $(RACK_DIR)/plugin.mk
+
+ifeq ($(NTO_WITH_TWINE),1)
+include twine/mk/twine_post.mk
+endif

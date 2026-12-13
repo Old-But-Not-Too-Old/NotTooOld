@@ -1,0 +1,13 @@
+--- a/plaits/dsp/physical_modelling/resonator.cc
++++ b/plaits/dsp/physical_modelling/resonator.cc
+@@ -168,8 +168,8 @@
+   // Exact binary32 results of sqrtf(0.83f) and sqrtf(0.17f). The positions are
+   // mirror images, so the odd-mode gains are the even-mode gains swapped.
+   // Keeping these fixed values avoids four square roots on every audio block.
+-  const float even_left = 0x1.d27446p-1f;
+-  const float even_right = 0x1.a634bep-2f;
++  const float even_left = 0.911043346f /* 0x1.d27446p-1 */;
++  const float even_right = 0.41231057f /* 0x1.a634bep-2 */;
+   const float odd_left = even_right;
+   const float odd_right = even_left;
+ 

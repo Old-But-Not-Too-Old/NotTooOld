@@ -1,0 +1,47 @@
+# NotTooOld
+
+Modules for **VCV Rack 2** and the **4ms MetaModule**, written from the same source code for both platforms.
+
+Each guide describes the module's panel, controls, inputs and outputs, with patch examples. All guides are available in English and in French: the language selector is at the top of the page.
+
+<!-- modules (généré) -->
+## Sound sources
+
+| | Module | Description | Width |
+|---|---|---|---|
+| <img src="img/Dyad_panel.png" alt="Dyad" height="90"> | [**Dyad**](Dyad.md) | Dual oscillator with analog character, from sine to saw or square, exponential or linear FM | 18 HP |
+
+## Drums
+
+| | Module | Description | Width |
+|---|---|---|---|
+| <img src="img/GrooveDrums_panel.png" alt="Groove Drums" height="90"> | **Groove Drums** | House and techno drum patterns (kick, snare, clap, closed and open hats) with styles, variations, fills and humanize | 24 HP |
+| <img src="img/Kick4_panel.png" alt="Kick 4" height="90"> | **Kick 4** | Kick drum with 4 models and many parameters | 12 HP |
+| <img src="img/Clap_panel.png" alt="Clap" height="90"> | **Clap** | Analog-style hand clap with the character of 80s drum machines | 10 HP |
+| <img src="img/HiHat_panel.png" alt="Hi-Hat" height="90"> | **Hi-Hat** | Closed and open hi-hat with the character of 80s drum machines, with choke | 12 HP |
+
+## Modulation and sequencing
+
+| | Module | Description | Width |
+|---|---|---|---|
+| <img src="img/LfoFriends_panel.png" alt="8 LFO Friends" height="90"> | [**8 LFO Friends**](LfoFriends.md) | Eight independent LFOs with shared clock, curve and phase spread | 32 HP |
+| <img src="img/Phrase_panel.png" alt="Phrase Lab" height="90"> | [**Phrase Lab**](Phrase.md) | Musical phrase generator: a melody and a rhythm in the chosen scale, 1 to 8 bars long | 28 HP |
+| <img src="img/TriLogic_panel.png" alt="TriLogic" height="90"> | [**TriLogic**](TriLogic.md) | Three variable-waveform LFOs, from very slow to audio rate, and an analog logic section | 18 HP |
+
+## Effects
+
+| | Module | Description | Width |
+|---|---|---|---|
+| <img src="img/GrainLite_panel.png" alt="GrainLite" height="90"> | **GrainLite** | Granular synthesis on the audio input, mono to stereo | 22 HP |
+| <img src="img/AulaLive_panel.png" alt="AULA Live" height="90"> | [**AULA Live**](AulaLive.md) | Compact algorithmic stereo reverb for live playing, with a single colour knob | 10 HP |
+
+## Mixing, looping and recording
+
+| | Module | Description | Width |
+|---|---|---|---|
+| <img src="img/MixMatrix8x4_panel.png" alt="Mix Matrix 8x4" height="90"> | **Mix Matrix 8x4** | 8-input mixer (4 stereo + 4 mono) to a master bus, with 3 stereo pre-fader sends | 26 HP |
+| <img src="img/OctoLooper_panel.png" alt="OctoLooper" height="90"> | [**OctoLooper**](OctoLooper.md) | 8-track audio and CV looper, variable speed, EOC | 32 HP |
+| <img src="img/OctoLooper_ST_panel.png" alt="OctoLooper ST" height="90"> | [**OctoLooper ST**](OctoLooper_ST.md) | Stereo version of OctoLooper: 4 stereo tracks and 4 mono tracks | 32 HP |
+| <img src="img/Recorder_panel.png" alt="Recorder" height="90"> | [**Recorder**](Recorder.md) | Stereo WAV recorder, with limiter and playback | 10 HP |
+| <img src="img/Pan_panel.png" alt="PAN" height="90"> | [**PAN**](Pan.md) | Four-channel stereo mixer, with A/B crossfade and panning under CV control | 16 HP |
+<!-- /modules -->

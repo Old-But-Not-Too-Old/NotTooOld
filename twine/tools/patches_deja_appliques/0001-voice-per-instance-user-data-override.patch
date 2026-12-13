@@ -1,0 +1,54 @@
+--- a/plaits/dsp/voice.h
++++ b/plaits/dsp/voice.h
+@@ -335,6 +335,18 @@
+   void ReloadUserData() {
+     reload_user_data_ = true;
+   }
++  // Twine: per-instance user data (e.g. the FM bank) for ONE engine slot.
++  // `data` must stay valid until replaced. Applied the next time that engine
++  // is loaded; if it is the active engine, it is reloaded on the next block.
++  // Call from the audio thread only. Pass data == NULL to remove the override.
++  void SetUserDataOverride(int engine_index, const uint8_t* data, size_t length) {
++    user_data_override_engine_ = engine_index;
++    user_data_override_ = data;
++    user_data_override_length_ = length;
++    if (engine_index == previous_engine_index_) {
++      reload_user_data_ = true;
++    }
++  }
+   void Render(
+       const Patch& patch,
+       const Modulations& modulations,
+@@ -393,6 +405,9 @@
+   stmlib::HysteresisQuantizer2 engine_quantizer_;
+   
+   bool reload_user_data_;
++  const uint8_t* user_data_override_;
++  size_t user_data_override_length_;
++  int user_data_override_engine_;
+   int previous_panel_engine_;
+   int previous_engine_index_;
+   float engine_cv_;
+--- a/plaits/dsp/voice.cc
++++ b/plaits/dsp/voice.cc
+@@ -119,6 +119,9 @@
+   previous_panel_engine_ = -1;
+   previous_engine_index_ = -1;
+   reload_user_data_ = false;
++  user_data_override_ = NULL;
++  user_data_override_length_ = 0;
++  user_data_override_engine_ = -1;
+   engine_cv_ = 0.0f;
+   
+   out_post_processor_.Init();
+@@ -479,6 +482,10 @@
+     }
+ #endif  // PLAITS_HAS_USER_DATA_BANK
+ #endif  // PLAITS_HAS_TERRAIN_BANK || PLAITS_HAS_WAVETABLE_BANK || PLAITS_HAS_CUSTOM_MODEL_DATA
++    if (user_data_override_ && engine_index == user_data_override_engine_) {
++      data = user_data_override_;
++      data_length = user_data_override_length_;
++    }
+     e->LoadUserData(data, data_length);
+     e->Reset();
+     out_post_processor_.Reset();

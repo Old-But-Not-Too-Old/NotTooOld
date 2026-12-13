@@ -1,0 +1,21 @@
+// Généré par scripts/modules.py depuis modules.json : ne pas éditer.
+// Variante : release (plugin NotTooOld)
+#pragma once
+#define NTO_PLUGIN_VARIANT "release"
+#define NTO_MODELS(X, VCV_X) \
+	X(modelMixMatrix8x4) \
+	X(modelGrooveDrums) \
+	X(modelOctoLooper) \
+	X(modelOctoLooper_ST) \
+	X(modelKick4) \
+	X(modelGrainLite) \
+	X(modelLfoFriends) \
+	X(modelPhrase) \
+	X(modelClap) \
+	X(modelHiHat) \
+	X(modelAulaLive) \
+	X(modelRecorder) \
+	X(modelDyad) \
+	X(modelTriLogic) \
+	X(modelPan) \
+	/* fin */

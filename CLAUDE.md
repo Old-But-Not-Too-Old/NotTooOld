@@ -1,0 +1,88 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Projet
+
+Dépôt unique de modules audio qui produit **deux plugins** à partir du même arbre de sources :
+- **NotTooOld** (variante `release`) : les modules publiés, livrés aux utilisateurs (releases GitHub, site de doc) ;
+- **NotTooOld_dev** (variante `dev`) : tous les modules, y compris ceux en développement, pour les tests. Les deux s'installent côte à côte dans Rack.
+
+Chaque plugin cible **deux plateformes avec le même code source** :
+- **VCV Rack 2** (Makefile du SDK Rack) → `dist/<slug>-<version>-win-x64.vcvplugin`
+- **4ms MetaModule** (CMake + SDK `../metamodule-plugin-sdk`, cross-compilation ARM) → `dist/<slug>-v<version>.mmplugin`
+
+Les modules sont écrits avec l'API Rack (`#include <rack.hpp>`) ; le SDK MetaModule fournit une couche de compatibilité. Le code DSP doit donc rester compatible avec l'embarqué (C++ sans dépendance lourde, pas d'allocation dans `process()`, attention au CPU).
+
+## Liste des modules et statut : `modules.json`
+
+`modules.json` est la source unique : pour chaque module, slug, nom, description, tags, `status` (`release` ou `dev`), sources à compiler, `vcv_only` (8xScope), ressources propres (`res`, défaut `res/<slug>.*`) et données du site (catégorie, HP, résumés FR/EN, `guide`). `python3 scripts/modules.py [release|dev]` génère :
+- `plugin.json`, `plugin-mm.json`, `src/modules_gen.hpp` (modèles enregistrés par `plugin.cpp`, externs de `plugin.hpp`), `modules.mk`, `modules.cmake` (sources, Twine, ressources exclues) ;
+- dans `mkdocs.yml` les blocs `nav`, `nav_translations` et `draft_docs`, et les tableaux de `docs/index.md` / `docs/index.en.md` (entre marqueurs `# >>> … (généré)` / `<!-- modules (généré) -->`).
+
+Ne jamais éditer ces fichiers ou blocs à la main. **L'état enregistré dans Git est la variante release** : `build.sh dev` regénère en dev le temps du build puis revient à release.
+
+**Publier un module** : passer son `status` à `release` (et vérifier son guide FR/EN s'il en a un), lancer `scripts/modules.py`, construire les deux variantes. Un module qui passe d'un plugin à l'autre change d'identifiant pour Rack (`plugin:module`) : les patchs qui l'utilisaient doivent le replacer.
+
+## Versions
+
+Version = `<SDK MetaModule majeur.mineur>.<n° de release>` (champ `version` de `modules.json`, commun aux deux plugins) : `2.4.1` = première release avec le SDK 2.4 ; au passage au SDK 2.5 → `2.5.0`. La release GitHub est créée par l'utilisateur, pas par Claude.
+
+## Build
+
+```
+./build.sh release [rack|install|mm]    # NotTooOld (défaut : rack mm)
+./build.sh dev     [rack|install|mm]    # NotTooOld_dev
+```
+`build.sh` règle PATH, TMP/TEMP et LOCALAPPDATA (voir ci-dessous pourquoi), lance `make` / `make dist` (Rack, objets dans `build/`) et CMake + Ninja (MetaModule, dans `build-mm/`), et copie les paquets dans `dist/`. `install` copie le `.vcvplugin` dans `%LOCALAPPDATA%/Rack2/plugins-win-x64` (pas `make install`, qui relance `make dist` et vide `dist/`).
+- Sous Windows, le SDK MetaModule appelle ses scripts `.py` directement ; faute d'association `.py`, ils ne s'exécutent pas, **sans erreur** (la release 2.4.0 n'avait pas de `plugin-mm.json` dans son `.mmplugin`). `build.sh` lance donc lui-même `check_plugin_mm_json.py`, `check_syms.py` et `resolve_element_groups.py`, puis refait l'archive.
+- Les paquets ne contiennent que les fichiers de `res/` utiles à la variante (`NTO_RES_EXCLUDE`).
+
+**Emplacement des outils** (aucun n'est dans le PATH par défaut ; ImageMagick n'est pas installé) :
+- `g++`, `make`, `cmake`, `ninja` : `C:/msys64/mingw64/bin` (+ `C:/msys64/usr/bin` pour `make`/`sh`)
+- Python 3 : `C:/msys64/mingw64/bin/python3` (à utiliser pour les `make_panel.py`, qui appellent Inkscape) ; le `python` du PATH Windows n'est qu'un raccourci vers le Microsoft Store
+- Inkscape 1.x : `C:/Program Files/Inkscape/bin/inkscape.exe` (conversion du texte des panneaux en contours, export PNG MetaModule)
+- toolchain ARM : `C:/DevModulaire/arm-gnu-toolchain-15.3.rel2-mingw-w64-i686-arm-none-eabi/bin`
+- Rack SDK : `C:/DevModulaire/Rack-SDK` ; SDK MetaModule : `C:/DevModulaire/metamodule-plugin-sdk`
+- Depuis le shell Bash de Claude Code, `TMP`/`TEMP` pointent sur `C:\WINDOWS\` (non inscriptible → `Cannot create temporary file`). Pour lancer `make` sans `build.sh`, les passer en variables **de ligne de commande** (un `export` ne suffit pas, make ne les transmet pas), ainsi que `LOCALAPPDATA` (sinon vide) :
+```
+export PATH=/c/msys64/mingw64/bin:/c/msys64/usr/bin:/c/DevModulaire/arm-gnu-toolchain-15.3.rel2-mingw-w64-i686-arm-none-eabi/bin:$PATH
+T=C:/Users/cybet/AppData/Local/Temp; export TMP=$T TEMP=$T
+make RACK_DIR=C:/DevModulaire/Rack-SDK TMP=$T TEMP=$T TMPDIR=$T -j8 && make RACK_DIR=C:/DevModulaire/Rack-SDK TMP=$T TEMP=$T TMPDIR=$T dist
+```
+
+**Tests** hors Rack (g++, C++11) : Twine → `twine/tests/run_all_tests.sh` ; GrooveDrums → `g++ -std=c++11 -I src tests/GrooveEngine_test.cpp -o groove_test && ./groove_test -v` (`-v` affiche 8 mesures variées par style).
+Grease → `g++ -std=c++11 -O2 -I src tests/Grease_test.cpp -o grease_test && ./grease_test` (`-v` : balayages de mesures ; `render <in.wav|acid> <out.wav> [drive=..]` pour écouter).
+Duet → `g++ -std=c++11 -O2 -I src tests/Duet_test.cpp -o duet_test && ./duet_test` (`-v` : niveaux par algorithme ; `render <algo 1..20> <param> <out.wav> [lfo=1 sweep=0]` pour écouter).
+Recorder → `g++ -std=c++11 -O2 -I src tests/Recorder_test.cpp -o recorder_test && ./recorder_test` (anneau, limiteur, écriture/lecture WAV ; `render <out.wav> [s] [bits] [volts] [limit]`).
+TriLogic → `g++ -std=c++11 -O2 -I src tests/TriLogic_test.cpp -o trilogic_test && ./trilogic_test` (`-v` : table bouton → Hz et tracé ASCII des 7 formes).
+Pan → `g++ -std=c++11 -O2 -I src tests/Pan_test.cpp -o pan_test && ./pan_test` (`-v` : table de la loi de panoramique).
+
+## Ajouter / renommer un module
+
+1. `src/<Module>.cpp` → définit `Model* modelX = createModel<...>("<slug>")` (variable `model<Slug>`, sinon champ `model` dans `modules.json`)
+2. une entrée dans `modules.json` (en `dev` au départ), avec ses sources ; puis `python3 scripts/modules.py`
+3. `res/<Module>.svg` (panneau). MetaModule utilise les `.png` du même nom placés à côté des SVG dans `res/`.
+
+## Architecture
+
+- `src/<Module>.cpp` : module + widget Rack (le « collage »). Le DSP lourd est dans des en-têtes séparés, sans dépendance à Rack : `src/*Dsp.hpp`, `src/*DSP.hpp`, `src/*Engine.hpp`, et `src/dsp/` (briques partagées : biquad, delay line, FDN, shimmer, wavetables, FastMath…).
+- **Layouts générés** : `src/*Layout.hpp`, `src/*_layout.hpp`, `src/PanelLayout.hpp` (utilisé par Phrase) contiennent les positions en mm des composants, générés avec le SVG du panneau par un script Python (`make_panel.py` / `gen_panel.py`, voir `tools/<Module>/` ou les zips qui s'y trouvent). Ne pas les éditer à la main : modifier le générateur et régénérer SVG + en-tête ensemble.
+- `tools/<Module>/` : archives de travail (zips de versions, notes `INTEGRATION.md`, scripts). Non compilé.
+- `docs/` : guides utilisateur (FR + EN) et spécifications (`docs/Specs/`, en français, hors site).
+
+### Site de documentation (GitHub Pages)
+- **Bilingue** (plugin `mkdocs-static-i18n`, structure par suffixe) : `docs/<Slug>.md` = français (langue par défaut, à la racine du site), `docs/<Slug>.en.md` = anglais (servi sous `/en/`). Toute modification d'un guide se fait **dans les deux fichiers**. Les ancres des sommaires suivent les titres de chaque langue.
+- Un guide par module, nommé d'après le slug ; en-tête commun (titre `# NOM — Guide utilisateur` / `# NAME — User Guide`, ligne `**Module : …** · N HP · …`, capture `img/<Slug>_panel.png` centrée en HTML brut, largeur = 0,6 × la largeur du PNG). Nouveau guide : créer les deux langues et mettre `"guide": true` dans `modules.json` ; `scripts/modules.py` s'occupe de la navigation, de l'accueil et du `manualUrl` (`https://old-but-not-too-old.github.io/NotTooOld/<Slug>/`, seulement pour les modules publiés ; les autres héritent du `manualUrl` du plugin). Les guides et captures des modules `dev` sont dans `draft_docs` : visibles avec `mkdocs serve`, absents du site publié. Chaque module publié a une capture `docs/img/<Slug>_panel.png` (vignette de l'accueil), même sans guide.
+- Les `<img src="img/...">` en HTML brut sont justes sur GitHub mais pas sur le site (chaque page est servie dans son dossier) : le hook `docs_hooks/img_paths.py` les réécrit à la construction. Ne pas le retirer.
+- `mkdocs.yml` (thème Material, `docs/Specs/` exclu du site) ; `.github/workflows/docs.yml` construit (`mkdocs build --strict`, qui vérifie aussi liens et ancres) et publie à chaque push sur `main` touchant `docs/`, `mkdocs.yml` ou `docs_hooks/`. Aperçu local : `pip install mkdocs-material mkdocs-static-i18n` puis `mkdocs serve`.
+- Captures des façades : générées par Rack lui-même, dans un dossier utilisateur temporaire ne contenant que ce plugin (installer le plugin à jour d'abord) :
+```
+S=<dossier temporaire>; mkdir -p $S/plugins-win-x64 && cp C:/Users/cybet/AppData/Local/Rack2/plugins-win-x64/NotTooOld*.vcvplugin $S/plugins-win-x64/
+"/c/Program Files/VCV/Rack2Free/Rack.exe" -u $S -t 2      # → $S/screenshots/NotTooOld_dev/<Slug>.png (tous les modules), à copier en docs/img/<Slug>_panel.png
+```
+
+### Twine (`twine/`)
+Clone Plaits/Palette dans un arbre de sources figé (DSP Plaits/stmlib déjà patché). Intégré via `twine/mk/twine.cmake` (CMake) et `twine/mk/twine_pre.mk` / `twine_post.mk` (Makefile) ; ces fragments ajoutent `-DTEST` (obligatoire) et les includes `twine/dsp`, `twine/src` **uniquement** pour les fichiers Twine.
+- `twine/src/generated_*`, `twine/src/twine_engines.*` et `twine/dsp/plaits/dsp/engine_config.h` sont **générés** : pour changer les banques `.syx` ou les moteurs, lancer `python3 twine/tools/regenerate.py [--syx-dir D] [--exclude F]` puis recompiler.
+- Voir `twine/README.md`.
