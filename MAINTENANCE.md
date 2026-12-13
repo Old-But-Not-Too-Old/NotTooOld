@@ -147,8 +147,9 @@ Quand un module est prêt :
 2. Régénère et construis la release **en dernier** :
    ```
    python3 scripts/modules.py
-   ./build.sh release install
+   ./build.sh release install mm
    ```
+   (`install` seul ne construit que le plugin Rack : `mm` ajoute le paquet MetaModule.)
 3. Teste dans Rack (et sur le MetaModule si possible).
 4. Enregistre et pousse :
    ```

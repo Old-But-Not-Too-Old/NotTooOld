@@ -37,9 +37,15 @@ Champs d'une entrée : `tags` = uniquement des tags reconnus par Rack ; `doc.cat
 
 ## Versions
 
-Version = `<SDK MetaModule majeur.mineur>.<n° de release>` (champ `version` de `modules.json`, commun aux deux plugins) : `2.4.1` = première release avec le SDK 2.4 ; au passage au SDK 2.5 → `2.5.0`. La release GitHub est créée par l'utilisateur, pas par Claude.
+Version = `<SDK MetaModule majeur.mineur>.<n° de release>` (champ `version` de `modules.json`, commun aux deux plugins) : `2.4.1` = première release avec le SDK 2.4 ; au passage au SDK 2.5 → `2.5.0`.
 
-**Préparer une release** : augmenter `version` dans `modules.json`, `python3 scripts/modules.py`, puis `./build.sh release install` **en dernier** (la partie Rack vide `dist/` : un build dev ultérieur effacerait le `.vcvplugin` release). Les paquets à joindre sont `dist/NotTooOld-<v>-win-x64.vcvplugin` et `dist/NotTooOld-v<v>.mmplugin` ; jamais les paquets `NotTooOld_dev`.
+**Sortir une release** (créer la release GitHub seulement si l'utilisateur le demande explicitement) :
+1. si la version courante a déjà une release (`gh release list`), augmenter `version` dans `modules.json` ; `python3 scripts/modules.py` ;
+2. `./build.sh release install mm` **en dernier** : `install` ne construit pas le `.mmplugin`, d'où `mm` ; la partie Rack vide `dist/`, donc un build dev ultérieur effacerait le `.vcvplugin` release ;
+3. vérifier le contenu des paquets (module, `plugin-mm.json`, `twine/CREDITS-LICENSES.txt`) et le chargement dans Rack (captures `-t`) ; commit et push ;
+4. `gh release create v<v> dist/NotTooOld-<v>-win-x64.vcvplugin dist/NotTooOld-v<v>.mmplugin --target main --title "NotTooOld v<v> — VCV Rack & 4ms MetaModule" --notes-file <notes>` (`gh` n'est pas dans le PATH du shell Bash : `export PATH="/c/Program Files/GitHub CLI:$PATH"`). Jamais les paquets `NotTooOld_dev`.
+
+Notes de release en anglais, sur le modèle de v2.4.1 : versions des SDK (Rack, MetaModule), tableau des modules publiés (nouveaux signalés), corrections, lien vers le site de doc, crédits (Twine : Plaits / Plaits Palette, MIT, réalisation indépendante), installation (Rack : dossier `plugins-win-x64` du dossier utilisateur, *Help > Open user folder* ; MetaModule : carte SD ou clé USB).
 
 ## Build
 
