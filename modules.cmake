@@ -1,7 +1,7 @@
 # Généré par scripts/modules.py depuis modules.json : ne pas éditer.
 set(NTO_VARIANT release)
 set(NTO_SLUG NotTooOld)
-set(NTO_VERSION 2.4.1)
+set(NTO_VERSION 2.4.2)
 set(NTO_WITH_TWINE ON)
 set(NTO_SOURCES
     src/plugin.cpp

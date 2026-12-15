@@ -1,7 +1,7 @@
 {
   "_comment": "Source unique de la liste des modules. Après modification : python3 scripts/modules.py (regénère plugin.json, plugin-mm.json, src/modules_gen.hpp, modules.mk, modules.cmake, la navigation du site et les pages d'accueil). status = release (livré dans NotTooOld) ou dev (seulement dans NotTooOld_dev). res = fichiers de res/ propres au module (défaut res/<slug>.*), retirés des paquets qui ne contiennent pas le module.",
 
-  "version": "2.4.1",
+  "version": "2.4.2",
   "author": "Cyrille",
   "license": "GPL-3.0-or-later",
   "repo": "https://github.com/Old-But-Not-Too-Old/NotTooOld",
@@ -120,7 +120,7 @@
 
     {"slug": "Twine", "status": "release", "name": "Twine", "twine": true,
      "description": "Macro oscillator based on the open-source Plaits and Plaits Palette code, with a 6-operator FM engine and 12 DX7 banks",
-     "tags": ["Oscillator", "Hardware clone"],
+     "tags": ["Oscillator"],
      "sources": [],
      "doc": {"category": "sources", "hp": 14, "guide": true,
              "fr": "Oscillateur macro : 95 moteurs classiques et un moteur FM 6 opérateurs avec 12 banques DX7",
@@ -152,7 +152,7 @@
 
     {"slug": "Aula", "status": "dev", "name": "AULA Reverb", "title": "AULA",
      "description": "Stereo algorithmic reverb: rooms, halls, plates; freeze, clock sync, CV on every control",
-     "tags": ["Reverb", "Effect", "Stereo"],
+     "tags": ["Reverb", "Effect"],
      "sources": ["src/Aula.cpp", "src/dsp/AulaEngine.cpp"],
      "doc": {"category": "effects", "hp": 24, "guide": true,
              "fr": "Reverb stéréo algorithmique : six espaces, Freeze, pré-délai calé sur une horloge",
@@ -160,7 +160,7 @@
 
     {"slug": "AulaLive", "status": "release", "name": "AULA Live",
      "description": "Real-time algorithmic reverb: rooms, halls, plates; freeze, clock sync, CV on every control",
-     "tags": ["Reverb", "Effect", "Stereo"],
+     "tags": ["Reverb", "Effect"],
      "sources": ["src/AulaLive.cpp", "src/dsp/AulaEngine.cpp"],
      "doc": {"category": "effects", "hp": 10, "guide": true,
              "fr": "Reverb stéréo algorithmique compacte pour le jeu en direct, avec un seul bouton de couleur",
@@ -168,7 +168,7 @@
 
     {"slug": "Grease", "status": "dev", "name": "Grease",
      "description": "Warm stereo overdrive, from blues-pedal grit to dirty distortion, that keeps the bass and the attack",
-     "tags": ["Distortion", "Effect", "Stereo"],
+     "tags": ["Distortion", "Effect"],
      "sources": ["src/Grease.cpp"],
      "doc": {"category": "effects", "hp": 8, "guide": true,
              "fr": "Overdrive stéréo, de la pédale blues à la distorsion franche, pensé pour les basses acides",
@@ -186,7 +186,7 @@
 
     {"slug": "Recorder", "status": "release", "name": "Recorder",
      "description": "Stereo WAV recorder with limiter and level meter; plays back the last recording or any WAV file",
-     "tags": ["Recording", "Sampler", "Utility", "Stereo"],
+     "tags": ["Recording", "Sampler", "Utility"],
      "sources": ["src/Recorder.cpp"],
      "doc": {"category": "mixing", "hp": 10, "guide": true,
              "fr": "Enregistreur stéréo au format WAV, avec limiteur et relecture",
@@ -210,7 +210,7 @@
 
     {"slug": "Pan", "status": "release", "name": "PAN",
      "description": "Four-channel mixer: A/B crossfade and constant-power panning per channel, each with CV, summed to a stereo output",
-     "tags": ["Mixer", "Panning", "Stereo", "Quad"],
+     "tags": ["Mixer", "Panning", "Quad"],
      "sources": ["src/Pan.cpp"],
      "doc": {"category": "mixing", "hp": 16, "guide": true,
              "fr": "Mélangeur stéréo à quatre voies, avec fondu A/B et panoramique modulables en CV",

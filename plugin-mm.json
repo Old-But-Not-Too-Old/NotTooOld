@@ -86,8 +86,7 @@
       "name": "Twine",
       "description": "Macro oscillator based on the open-source Plaits and Plaits Palette code, with a 6-operator FM engine and 12 DX7 banks",
       "tags": [
-        "Oscillator",
-        "Hardware clone"
+        "Oscillator"
       ]
     },
     {
@@ -114,8 +113,7 @@
       "description": "Real-time algorithmic reverb: rooms, halls, plates; freeze, clock sync, CV on every control",
       "tags": [
         "Reverb",
-        "Effect",
-        "Stereo"
+        "Effect"
       ]
     },
     {
@@ -125,8 +123,7 @@
       "tags": [
         "Recording",
         "Sampler",
-        "Utility",
-        "Stereo"
+        "Utility"
       ]
     },
     {
@@ -155,7 +152,6 @@
       "tags": [
         "Mixer",
         "Panning",
-        "Stereo",
         "Quad"
       ]
     }

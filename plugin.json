@@ -1,7 +1,7 @@
 {
   "slug": "NotTooOld",
   "name": "NotTooOld",
-  "version": "2.4.1",
+  "version": "2.4.2",
   "license": "GPL-3.0-or-later",
   "brand": "NotTooOld",
   "author": "Cyrille",
@@ -102,8 +102,7 @@
       "name": "Twine",
       "description": "Macro oscillator based on the open-source Plaits and Plaits Palette code, with a 6-operator FM engine and 12 DX7 banks",
       "tags": [
-        "Oscillator",
-        "Hardware clone"
+        "Oscillator"
       ],
       "manualUrl": "https://old-but-not-too-old.github.io/NotTooOld/Twine/"
     },
@@ -133,8 +132,7 @@
       "description": "Real-time algorithmic reverb: rooms, halls, plates; freeze, clock sync, CV on every control",
       "tags": [
         "Reverb",
-        "Effect",
-        "Stereo"
+        "Effect"
       ],
       "manualUrl": "https://old-but-not-too-old.github.io/NotTooOld/AulaLive/"
     },
@@ -145,8 +143,7 @@
       "tags": [
         "Recording",
         "Sampler",
-        "Utility",
-        "Stereo"
+        "Utility"
       ],
       "manualUrl": "https://old-but-not-too-old.github.io/NotTooOld/Recorder/"
     },
@@ -178,7 +175,6 @@
       "tags": [
         "Mixer",
         "Panning",
-        "Stereo",
         "Quad"
       ],
       "manualUrl": "https://old-but-not-too-old.github.io/NotTooOld/Pan/"
