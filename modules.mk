@@ -32,6 +32,8 @@ NTO_RES_EXCLUDE := \
 	res/Grease.svg \
 	res/Seq185.png \
 	res/Seq185.svg \
+	res/SequencerLab.png \
+	res/SequencerLab.svg \
 	res/components/ScopeJack.svg \
 	res/components/ScopeKnob.svg \
 	res/components/ScopeSwitch_0.svg \

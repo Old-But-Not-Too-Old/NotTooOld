@@ -23,6 +23,23 @@ draft_docs: |
   Seq185.md
   Seq185.en.md
   img/Seq185_panel.png
+  SequencerLab.md
+  SequencerLab.en.md
+  img/SequencerLab_controls.png
+  img/SequencerLab_io.png
+  img/SequencerLab_panel.png
+  img/SequencerLab_screen_accum.png
+  img/SequencerLab_screen_gate.png
+  img/SequencerLab_screen_global.png
+  img/SequencerLab_screen_mutate.png
+  img/SequencerLab_screen_note.png
+  img/SequencerLab_screen_pickup.png
+  img/SequencerLab_screen_popup.png
+  img/SequencerLab_screen_prob.png
+  img/SequencerLab_screen_random.png
+  img/SequencerLab_screen_ratchet.png
+  img/SequencerLab_screen_slide.png
+  img/SequencerLab_screen_temporary.png
   Aula.md
   Aula.en.md
   img/Aula_panel.png

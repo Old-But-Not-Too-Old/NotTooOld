@@ -77,6 +77,7 @@ Duet → `g++ -std=c++11 -O2 -I src tests/Duet_test.cpp -o duet_test && ./duet_t
 Recorder → `g++ -std=c++11 -O2 -I src tests/Recorder_test.cpp -o recorder_test && ./recorder_test` (anneau, limiteur, écriture/lecture WAV ; `render <out.wav> [s] [bits] [volts] [limit]`).
 TriLogic → `g++ -std=c++11 -O2 -I src tests/TriLogic_test.cpp -o trilogic_test && ./trilogic_test` (`-v` : table bouton → Hz et tracé ASCII des 7 formes).
 Pan → `g++ -std=c++11 -O2 -I src tests/Pan_test.cpp -o pan_test && ./pan_test` (`-v` : table de la loi de panoramique).
+SequencerLab → `g++ -std=c++11 -O2 -I src tests/SequencerLab_test.cpp -o seqlab_test && ./seqlab_test` (moteur et couche contrôleur, MIDI simulé ; `-v` : loi du bouton TEMPO et séquences jouées).
 
 ## Ajouter / renommer un module
 

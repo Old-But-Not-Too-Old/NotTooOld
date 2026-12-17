@@ -207,12 +207,17 @@ def gen_docs(cfg):
     # Brouillons : guides et images des modules en développement (visibles avec
     # `mkdocs serve`, absents du site publié).
     drafts = []
+    all_slugs = [m["slug"] for m in mods]
     for m in mods:
         if m["status"] != "release":
             if m["doc"].get("guide"):
                 drafts += ["%s.md" % m["slug"], "%s.en.md" % m["slug"]]
-            if os.path.exists(path("docs", "img", m["slug"] + "_panel.png")):
-                drafts.append("img/%s_panel.png" % m["slug"])
+            # toutes les images <Slug>_* du module (capture, illustrations du guide), sauf celles
+            # d'un autre module dont le slug prolonge celui-ci (OctoLooper / OctoLooper_ST)
+            longer = [s for s in all_slugs if s != m["slug"] and s.startswith(m["slug"] + "_")]
+            drafts += sorted("img/" + f for f in os.listdir(path("docs", "img"))
+                             if f.startswith(m["slug"] + "_")
+                             and not any(f.startswith(s + "_") for s in longer))
     for p in pages:
         if p["status"] != "release":
             drafts += ["%s.md" % p["page"], "%s.en.md" % p["page"]]

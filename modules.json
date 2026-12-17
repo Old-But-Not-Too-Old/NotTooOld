@@ -150,6 +150,14 @@
              "fr": "Séquenceur 8 étages où chaque étage dure de 1 à 8 impulsions, avec glide, quantificateur et séquences A/B",
              "en": "8-stage sequencer where each stage lasts 1 to 8 pulses, with glide, quantizer and A/B sequences"}},
 
+    {"slug": "SequencerLab", "status": "dev", "name": "Sequencer Lab",
+     "description": "64-step sequencer edited by mode with 16 knobs: ratchets, accumulator, probability, mutation, slide, in-scale transpose",
+     "tags": ["Sequencer", "Quantizer", "Random", "Clock generator"],
+     "sources": ["src/SequencerLab.cpp"],
+     "doc": {"category": "modulation", "hp": 28, "guide": true,
+             "fr": "Séquenceur 64 pas édité par modes avec 16 potards (MIDI-MAP) : ratchets, accumulation, probabilité, mutation, slide",
+             "en": "64-step sequencer edited by mode with 16 knobs (MIDI-MAP): ratchets, accumulation, probability, mutation, slide"}},
+
     {"slug": "Aula", "status": "dev", "name": "AULA Reverb", "title": "AULA",
      "description": "Stereo algorithmic reverb: rooms, halls, plates; freeze, clock sync, CV on every control",
      "tags": ["Reverb", "Effect"],
