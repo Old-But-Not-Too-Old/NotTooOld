@@ -326,7 +326,19 @@ $env:PATH = "C:\msys64\mingw64\bin;" + $env:PATH
 .\build\simulator.exe -s build/assets.uimg -p C:/Users/cybet/AppData/Local/Temp/patchs/
 ```
 
-Les patchs du dossier `-p` sont dans le volume « SD Card ». Clavier : flèches gauche / droite = encodeur, flèche bas ou Entrée = clic, flèche haut ou Retour arrière = bouton retour ; `a`…`f` et `u`…`z` choisissent un potard, `[` / `]` le tournent. Ajoute `--patch /Mon_patch.yml --page moduleview --module 1` pour ouvrir directement un module. (Depuis le terminal MSYS2, `--patch /x.yml` est transformé en chemin Windows : utilise PowerShell, ou le script Python.)
+Les patchs du dossier `-p` sont dans le volume « SD Card ». Clavier : flèches gauche / droite = encodeur, flèche bas ou Entrée = clic, flèche haut ou Retour arrière = bouton retour ; `a`…`f` et `u`…`z` choisissent un potard, `[` / `]` le tournent.
+
+**Ouvrir un patch `.yml` que tu as déjà**, par exemple `D:\Patchs\MonPatch.yml` :
+
+```
+.\build\simulator.exe -s build/assets.uimg -p D:/Patchs/ --patch /MonPatch.yml --page moduleview --module 1
+```
+
+- `-p` : le dossier qui contient le `.yml` (barres `/`, barre finale) ; il sert de carte SD.
+- `--patch` : le chemin **depuis la racine de ce dossier** (`/MonPatch.yml`), pas un chemin Windows complet.
+- `--page moduleview --module 1` : ouvre directement le module n° 1 de `module_slugs` (0 = le Hub). Sans ces deux options, on arrive sur la vue du patch.
+- Le slug du module dans le `.yml` doit correspondre à la variante compilée (`NotTooOld_dev:<Module>` après `./build.sh dev sim`, `NotTooOld:<Module>` après `./build.sh release sim`), sinon le module est signalé manquant.
+- Lancer la commande depuis PowerShell : le terminal MSYS2 transforme `--patch /x.yml` en chemin Windows. Pour une capture plutôt qu'une fenêtre, le script Python prend les mêmes informations : `python3 scripts/mm_screenshot.py --patch-dir D:/Patchs --patch MonPatch.yml --out essai.png`.
 
 ## 9. Changer de version de SDK MetaModule
 
