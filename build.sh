@@ -8,6 +8,7 @@
 #   rack      plugin VCV Rack  -> dist/<slug>-<version>-<arch>.vcvplugin
 #   install   rack + installation dans le dossier utilisateur de Rack
 #   mm        plugin MetaModule -> dist/<slug>-v<version>.mmplugin
+#   sim       simulateur MetaModule de 4ms avec ce plugin intégré (voir MAINTENANCE.md)
 #
 # La liste des modules et leur statut sont dans modules.json. Le dépôt garde les
 # fichiers générés de la variante release : après un build dev, ils sont regénérés
@@ -20,7 +21,7 @@ cd "$(dirname "$0")"
 VARIANT=${1:-}
 case "$VARIANT" in
   release|dev) shift ;;
-  *) sed -n '2,16p' "$0"; exit 1 ;;
+  *) sed -n '2,17p' "$0"; exit 1 ;;
 esac
 TARGETS=${*:-rack mm}
 
@@ -77,6 +78,31 @@ for t in $TARGETS; do
           --out "$B/$SLUG/plugin-mm.json" --elf "$B/$SLUG-debug.so"
       (cd $B && rm -f "$SLUG.mmplugin" && cmake -E tar cf "$SLUG.mmplugin" "$SLUG")
       cp "$B/$SLUG.mmplugin" "dist/$SLUG-v$VERSION.mmplugin"
+      ;;
+    sim)
+      # Simulateur MetaModule de 4ms (clone de github.com/4ms/metamodule, correctifs
+      # scripts/mm_sim/simulator-windows.patch appliqués) avec ce plugin intégré.
+      # Captures : scripts/mm_screenshot.py. Voir MAINTENANCE.md.
+      SIM=${MM_SIM_DIR:-C:/DevModulaire/metamodule/simulator}
+      [ -d "$SIM" ] || { echo "simulateur absent : $SIM (voir MAINTENANCE.md)"; exit 1; }
+      OMIT=()
+      for b in AudibleInstruments Befaco hetrickcv nonlinearcircuits eightfold Valley RackCore; do
+        OMIT+=(-DOMIT_BRAND_$b=ON)
+      done
+      # reconfiguration seulement si la variante a changé (le plugin intégré porte le slug)
+      if ! grep -q "EXT_BUILTIN_BRAND_LIBNAMES:UNINITIALIZED=$SLUG\$" "$SIM/build/CMakeCache.txt" 2>/dev/null; then
+        (cd "$SIM" && cmake --fresh --preset Default -DLOG_LEVEL=WARN -DSIMULATOR_MIDI=OFF \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo "${OMIT[@]}" \
+            -DEXT_BUILTIN_BRAND_PATHS="$(pwd -W 2>/dev/null || pwd)" -DEXT_BUILTIN_BRAND_LIBNAMES="$SLUG" >/dev/null)
+      fi
+      SIM_SCRIPTS="$SIM/../firmware/metamodule-plugin-sdk/scripts"
+      # même problème des .py sous Windows : plugin-mm.json et l'en-tête de l'image des ressources
+      cmake --build "$SIM/build" --target "$SLUG" >/dev/null
+      $PY "$SIM_SCRIPTS/resolve_element_groups.py" --in plugin-mm.json \
+          --out "$SIM/build/builtins/$SLUG/plugin-mm.json" --elf "$SIM/build/builtins/$SLUG/lib$SLUG.a" --best-effort
+      cmake --build "$SIM/build" -j"$JOBS"
+      $PY "$SIM/../firmware/flashing/uimg_header.py" --name Assets "$SIM/build/assets.uimg.tar" "$SIM/build/assets.uimg"
+      echo "simulateur : $SIM/build/simulator.exe"
       ;;
     *) echo "cible inconnue : $t"; exit 1 ;;
   esac

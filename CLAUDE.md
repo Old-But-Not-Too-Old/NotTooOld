@@ -52,6 +52,7 @@ Notes de release en anglais, sur le modèle de v2.4.1 : versions des SDK (Rack, 
 ```
 ./build.sh release [rack|install|mm]    # NotTooOld (défaut : rack mm)
 ./build.sh dev     [rack|install|mm]    # NotTooOld_dev
+./build.sh dev sim                     # simulateur MetaModule avec le plugin intégré
 ```
 `build.sh` règle PATH, TMP/TEMP et LOCALAPPDATA (voir ci-dessous pourquoi), lance `make` / `make dist` (Rack, objets dans `build/`) et CMake + Ninja (MetaModule, dans `build-mm/`), et copie les paquets dans `dist/`. `install` copie le `.vcvplugin` dans `%LOCALAPPDATA%/Rack2/plugins-win-x64` (pas `make install`, qui relance `make dist` et vide `dist/`).
 - Sous Windows, le SDK MetaModule appelle ses scripts `.py` directement ; faute d'association `.py`, ils ne s'exécutent pas, **sans erreur** (la release 2.4.0 n'avait pas de `plugin-mm.json` dans son `.mmplugin`). `build.sh` lance donc lui-même `check_plugin_mm_json.py`, `check_syms.py` et `resolve_element_groups.py`, puis refait l'archive.
@@ -64,6 +65,7 @@ Notes de release en anglais, sur le modèle de v2.4.1 : versions des SDK (Rack, 
 - Inkscape 1.x : `C:/Program Files/Inkscape/bin/inkscape.exe` (conversion du texte des panneaux en contours, export PNG MetaModule)
 - toolchain ARM : `C:/DevModulaire/arm-gnu-toolchain-15.3.rel2-mingw-w64-i686-arm-none-eabi/bin`
 - Rack SDK : `C:/DevModulaire/Rack-SDK` ; SDK MetaModule : `C:/DevModulaire/metamodule-plugin-sdk`
+- simulateur MetaModule : clone du firmware 4ms `C:/DevModulaire/metamodule` (tag `firmware-v2.4.2`, correctifs Windows `scripts/mm_sim/simulator-windows.patch` appliqués, SDL2 de MSYS2) ; `./build.sh dev sim` y intègre le plugin, `python3 scripts/mm_screenshot.py` capture l'écran (rendu identique au matériel, patch en marche ; `-h` pour les options). Lancer le simulateur depuis Python ou PowerShell : le Bash convertit l'argument `--patch /x.yml` en chemin Windows. Installation et usage : MAINTENANCE.md § 8
 - Depuis le shell Bash de Claude Code, `TMP`/`TEMP` pointent sur `C:\WINDOWS\` (non inscriptible → `Cannot create temporary file`). Pour lancer `make` sans `build.sh`, les passer en variables **de ligne de commande** (un `export` ne suffit pas, make ne les transmet pas), ainsi que `LOCALAPPDATA` (sinon vide) :
 ```
 export PATH=/c/msys64/mingw64/bin:/c/msys64/usr/bin:/c/DevModulaire/arm-gnu-toolchain-15.3.rel2-mingw-w64-i686-arm-none-eabi/bin:$PATH
@@ -100,6 +102,7 @@ SequencerLab → `g++ -std=c++11 -O2 -I src tests/SequencerLab_test.cpp -o seqla
 - Un guide décrit son module pour lui-même : pas de renvoi vers un module en dev (absent du site), ni de comparaison qui suppose de le connaître.
 - Les `<img src="img/...">` en HTML brut sont justes sur GitHub mais pas sur le site (chaque page est servie dans son dossier) : le hook `docs_hooks/img_paths.py` les réécrit à la construction. Ne pas le retirer.
 - `mkdocs.yml` (thème Material, `docs/Specs/` exclu du site) ; `.github/workflows/docs.yml` construit (`mkdocs build --strict`, qui vérifie aussi liens et ancres) et publie à chaque push sur `main` touchant `docs/`, `mkdocs.yml` ou `docs_hooks/`. Aperçu local (les brouillons `dev` y sont visibles) : venv `~/mkdocs-venv` (`python3 -m venv ~/mkdocs-venv && ~/mkdocs-venv/bin/pip install mkdocs-material mkdocs-static-i18n`, à créer s'il n'existe pas), puis `~/mkdocs-venv/bin/mkdocs serve` ou `mkdocs build --strict`.
+- Captures de l'écran MetaModule : `docs/img/<Slug>_mm_<écran>.png`, faites avec le simulateur (`scripts/mm_screenshot.py`, patchs `.yml` écrits par un script comme `scripts/mm_sim/SequencerLab_patches.py`), placées dans l'annexe MetaModule du guide.
 - Captures des façades : générées par Rack lui-même, dans un dossier utilisateur temporaire ne contenant que ce plugin (installer le plugin à jour d'abord) :
 ```
 S=<dossier temporaire>; mkdir -p $S/plugins-win-x64 && cp C:/Users/cybet/AppData/Local/Rack2/plugins-win-x64/NotTooOld*.vcvplugin $S/plugins-win-x64/

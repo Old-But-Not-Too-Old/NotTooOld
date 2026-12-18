@@ -11,8 +11,9 @@ Ce guide explique comment travailler dans le dépôt NotTooOld : compiler les de
 - [5. Publier un module (dev → release)](#5-publier-un-module-dev--release)
 - [6. Sortir une release](#6-sortir-une-release)
 - [7. La documentation](#7-la-documentation)
-- [8. Changer de version de SDK MetaModule](#8-changer-de-version-de-sdk-metamodule)
-- [9. Dépannage](#9-dépannage)
+- [8. Le simulateur MetaModule](#8-le-simulateur-metamodule)
+- [9. Changer de version de SDK MetaModule](#9-changer-de-version-de-sdk-metamodule)
+- [10. Dépannage](#10-dépannage)
 
 ## 1. Principe
 
@@ -59,18 +60,37 @@ cd /c/DevModulaire/NotTooOld
 ### Les commandes
 
 ```
-./build.sh release            # NotTooOld : VCV Rack + MetaModule
-./build.sh dev                # NotTooOld_dev : VCV Rack + MetaModule
+./build.sh <variante> [cibles...]
 ```
 
-On peut préciser ce qu'on veut construire :
+La **variante** dit quel plugin construire :
+
+| Variante | Plugin | Contenu |
+|---|---|---|
+| `release` | NotTooOld | les modules publiés (statut `release` dans `modules.json`) |
+| `dev` | NotTooOld_dev | tous les modules, y compris ceux en développement |
+
+Les **cibles** disent quoi construire (sans cible : `rack mm`) :
+
+| Cible | Effet |
+|---|---|
+| `rack` | plugin VCV Rack → `dist/<plugin>-<version>-win-x64.vcvplugin` |
+| `install` | comme `rack`, puis copie le paquet dans ton dossier Rack (`%LOCALAPPDATA%/Rack2/plugins-win-x64`) |
+| `mm` | plugin MetaModule → `dist/<plugin>-v<version>.mmplugin` |
+| `sim` | simulateur MetaModule de 4ms avec le plugin intégré, pour voir l'écran du MetaModule sans le matériel (voir [8. Le simulateur MetaModule](#8-le-simulateur-metamodule)) |
+
+On peut combiner plusieurs cibles, dans l'ordre voulu. Exemples :
 
 | Commande | Effet |
 |---|---|
-| `./build.sh dev rack` | seulement le plugin VCV Rack |
-| `./build.sh dev install` | plugin VCV Rack + installation dans ton dossier Rack |
-| `./build.sh dev mm` | seulement le plugin MetaModule |
-| `./build.sh release install mm` | les deux, avec installation dans Rack |
+| `./build.sh dev` | NotTooOld_dev pour VCV Rack et MetaModule |
+| `./build.sh dev install` | NotTooOld_dev pour VCV Rack, installé dans Rack : le cas courant pendant le développement |
+| `./build.sh dev mm` | NotTooOld_dev pour le MetaModule seulement |
+| `./build.sh dev install mm` | les deux, avec installation dans Rack |
+| `./build.sh dev sim` | le simulateur avec NotTooOld_dev (modules en dev compris) |
+| `./build.sh release install mm` | NotTooOld complet : c'est la commande d'une release (voir [6.](#6-sortir-une-release)) |
+
+Après un build `dev`, les fichiers générés (`plugin.json`, etc.) reviennent automatiquement en variante release, celle qui est enregistrée dans Git.
 
 ### Où sont les fichiers produits
 
@@ -85,6 +105,7 @@ Attention : la partie VCV Rack vide `dist/` avant d'écrire son paquet. Les `.mm
 
 - **VCV Rack** : après `install`, relance Rack. Il décompresse le nouveau paquet au démarrage. Les modules de dev sont dans la marque *NotTooOld_dev* du navigateur de modules.
 - **MetaModule** : copie le `.mmplugin` voulu sur la carte SD ou la clé USB, puis charge-le depuis le menu Plugins.
+- **Simulateur MetaModule** : montre l'écran du MetaModule pixel pour pixel, sans le matériel (voir [8. Le simulateur MetaModule](#8-le-simulateur-metamodule)).
 
 ## 4. Ajouter un nouveau module
 
@@ -209,7 +230,105 @@ cp /c/Users/cybet/AppData/Local/Rack2/plugins-win-x64/NotTooOld_dev-*.vcvplugin 
 
 Les images arrivent dans `$S/screenshots/NotTooOld_dev/<Module>.png`. Copie celle du module en `docs/img/<Module>_panel.png`. Dans le guide, la largeur d'affichage de l'image vaut 0,6 × sa largeur en pixels.
 
-## 8. Changer de version de SDK MetaModule
+### Faire des captures de l'écran du MetaModule
+
+Elles se font avec le simulateur : voir [8. Le simulateur MetaModule](#8-le-simulateur-metamodule). Dans un guide, elles vont dans l'annexe MetaModule, sous le nom `docs/img/<Module>_mm_<écran>.png`.
+
+## 8. Le simulateur MetaModule
+
+4ms fournit, avec le code du firmware, un **simulateur** du MetaModule : un programme Windows qui affiche les mêmes pixels que le vrai écran et fait tourner les patchs. On y intègre notre plugin, ce qui permet de :
+
+- voir l'écran d'un module tel qu'il sera sur le MetaModule, sans copier le plugin sur la carte SD ;
+- faire des captures d'écran propres pour la documentation.
+
+### Installer le simulateur (une seule fois)
+
+Dans le terminal MSYS2 MINGW64 :
+
+```
+/c/msys64/usr/bin/pacman -S --needed mingw-w64-x86_64-SDL2
+cd /c/DevModulaire
+git clone --branch firmware-v2.4.2 --depth 1 https://github.com/4ms/metamodule.git
+cd metamodule && git submodule update --init --recursive --depth 1
+git apply /c/DevModulaire/NotTooOld/scripts/mm_sim/simulator-windows.patch
+```
+
+Le simulateur est alors dans `C:/DevModulaire/metamodule/simulator` (environ 1 Go). Le correctif `scripts/mm_sim/simulator-windows.patch` est indispensable sous Windows (lecture des fichiers, édition de liens du plugin) et ajoute deux choses utiles aux captures : le patch joue pendant la capture, et on peut simuler les touches du clavier.
+
+### Compiler le simulateur avec le plugin
+
+```
+./build.sh dev sim        # avec NotTooOld_dev (pour un module en dev)
+./build.sh release sim    # avec NotTooOld
+```
+
+La première compilation prend une vingtaine de minutes ; ensuite, seul ce qui a changé est recompilé. **Recompile après chaque modification d'un module**, sinon le simulateur montre l'ancienne version.
+
+### Faire les captures d'un module
+
+**1. Préparer un patch MetaModule (`.yml`)** qui contient le module, réglé comme on veut le montrer (mode, page, séquence…). Trois façons :
+
+- dans VCV Rack, avec le module **MetaModule Hub** (plugin 4ms MetaModule) et ton module, enregistrer le patch au format MetaModule (`.yml`) ;
+- copier un patch `.yml` depuis la carte SD du MetaModule ;
+- l'écrire avec un script, pour en produire plusieurs d'un coup (exemple : `scripts/mm_sim/SequencerLab_patches.py`, un patch par mode de Sequencer Lab ; l'état du module est le JSON de `dataToJson()`, dans `vcvModuleStates`).
+
+Le slug du module dans le patch doit être celui de la variante compilée : `NotTooOld_dev:<Module>` après `./build.sh dev sim`, `NotTooOld:<Module>` après `./build.sh release sim`.
+
+Range le ou les `.yml` dans un dossier, par exemple `/c/Users/cybet/AppData/Local/Temp/patchs`.
+
+**2. Faire une première capture, sans recadrage**, pour voir ce qu'on obtient :
+
+```
+python3 scripts/mm_screenshot.py --patch-dir /c/Users/cybet/AppData/Local/Temp/patchs \
+    --patch Mon_patch.yml --display --scale 2 --out essai.png
+```
+
+Ouvre `essai.png`. Selon l'option choisie :
+
+| Option | Ce qui est capturé |
+|---|---|
+| (aucune) | la vue du module, avec la liste de ses éléments à droite |
+| `--fullscreen` | le module entier en plein écran (comme l'icône `[ ]` du MetaModule) |
+| `--display` | l'écran du module seul, agrandi (comme **Displays > Display 0** dans la liste des éléments) |
+
+`--display` suppose que le module n'a qu'un écran, en fin de liste (cas des modules NotTooOld). L'écran est centré : un écran large occupe toute la largeur (320 pixels), avec du noir au-dessus et en dessous.
+
+**3. Recadrer.** Repère sur `essai.png` le rectangle utile, puis ajoute `--crop x,y,largeur,hauteur`. Les valeurs sont en pixels de l'écran du MetaModule (320 × 240), **avant** agrandissement : divise par 2 ce que tu mesures sur une image faite avec `--scale 2`. Pour un écran affiché avec `--display`, si le module dessine un écran de L × H mm (plus large que 4/3) : largeur 320, hauteur 320 × H / L, y = (240 − hauteur) / 2. Exemple, Sequencer Lab (128 × 46 mm) : `--crop 0,62,320,116`.
+
+**4. Capturer pour de bon**, avec `--scale 2` (image deux fois plus grande, sans flou ; dans le guide, l'afficher à la moitié de sa largeur) :
+
+```
+python3 scripts/mm_screenshot.py --patch-dir /c/Users/cybet/AppData/Local/Temp/patchs \
+    --patch Mon_patch.yml --display --crop 0,62,320,116 --scale 2 --out docs/img/<Module>_mm_<écran>.png
+```
+
+**Autres options** (`python3 scripts/mm_screenshot.py -h` pour toutes) :
+
+- `--keys "..."` simule des actions après l'ouverture : `cw` / `ccw` (tourner l'encodeur), `click`, `back`, répétées avec `cw:3` ; `key=<touche>` pour le clavier du simulateur : `key=a` sélectionne le potard A du MetaModule, `key=]` / `key=[` le tournent de 5 %. Pour qu'un potard du MetaModule agisse sur le module, il doit être associé dans le patch (`mapped_knobs`). Exemple : la fenêtre de valeur de Sequencer Lab, `--keys "key=a key=] key=] key=]"`.
+- `--frames N` : temps d'attente avant la capture (N × 10 ms, 60 par défaut). Le patch joue pendant ce temps (un séquenceur avance).
+- `--module N` : le module à ouvrir, numéro dans `module_slugs` du patch (0 = le Hub ; 1 par défaut).
+
+Exemple complet, Sequencer Lab :
+
+```
+python3 scripts/mm_sim/SequencerLab_patches.py /c/Users/cybet/AppData/Local/Temp/sl
+python3 scripts/mm_screenshot.py --patch-dir /c/Users/cybet/AppData/Local/Temp/sl --patch SequencerLab_NOTE.yml \
+    --display --crop 0,62,320,116 --scale 2 --out docs/img/SequencerLab_mm_NOTE.png
+```
+
+### Utiliser le simulateur à la main
+
+On peut aussi l'ouvrir dans une fenêtre et le piloter au clavier, depuis **PowerShell** :
+
+```
+cd C:\DevModulaire\metamodule\simulator
+$env:PATH = "C:\msys64\mingw64\bin;" + $env:PATH
+.\build\simulator.exe -s build/assets.uimg -p C:/Users/cybet/AppData/Local/Temp/patchs/
+```
+
+Les patchs du dossier `-p` sont dans le volume « SD Card ». Clavier : flèches gauche / droite = encodeur, flèche bas ou Entrée = clic, flèche haut ou Retour arrière = bouton retour ; `a`…`f` et `u`…`z` choisissent un potard, `[` / `]` le tournent. Ajoute `--patch /Mon_patch.yml --page moduleview --module 1` pour ouvrir directement un module. (Depuis le terminal MSYS2, `--patch /x.yml` est transformé en chemin Windows : utilise PowerShell, ou le script Python.)
+
+## 9. Changer de version de SDK MetaModule
 
 Quand tu passes au SDK MetaModule 2.5 :
 
@@ -217,8 +336,9 @@ Quand tu passes au SDK MetaModule 2.5 :
 2. Dans `modules.json`, passe la version à **`2.5.0`**.
 3. Mets à jour la ligne « Built with … » du `README.md`.
 4. `python3 scripts/modules.py`, puis compile et teste les deux variantes.
+5. Simulateur : reclone le firmware à la version correspondante (tag `firmware-v2.5.x`, voir [8.](#8-le-simulateur-metamodule)), réapplique `scripts/mm_sim/simulator-windows.patch` (à adapter s'il ne s'applique plus), puis `./build.sh dev sim`.
 
-## 9. Dépannage
+## 10. Dépannage
 
 | Symptôme | Cause et solution |
 |---|---|

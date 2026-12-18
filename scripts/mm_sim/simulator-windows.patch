@@ -1,0 +1,121 @@
+diff --git a/simulator/localize-ext-plugin.cmake b/simulator/localize-ext-plugin.cmake
+index 9edfe2c..43ecdd0 100644
+--- a/simulator/localize-ext-plugin.cmake
++++ b/simulator/localize-ext-plugin.cmake
+@@ -79,10 +79,20 @@ else()
+ 		COMMAND ${LINKER} -r --whole-archive ${ARCHIVE} --no-whole-archive ${dep_archives} -o ${OUTPUT}.partial.o
+ 		COMMAND_ERROR_IS_FATAL ANY
+ 	)
++	if (WIN32)
++		# Local patch (NotTooOld): on PE/COFF, localizing the symbols leaves the plugin's references to its
++		# COMDAT template instances (createParamCentered<...>, ...) undefined at the final link. Only rename init().
++		# Fine with a single ext plugin and the other VCV brands omitted.
++		execute_process(
++			COMMAND ${OBJCOPY} ${rename_args} --localize-symbol=pluginInstance ${OUTPUT}.partial.o ${OUTPUT}
++			COMMAND_ERROR_IS_FATAL ANY
++		)
++	else()
+ 	execute_process(
+ 		COMMAND ${OBJCOPY} ${rename_args} -w --keep-global-symbol=*init_${BRAND}* ${OUTPUT}.partial.o ${OUTPUT}
+ 		COMMAND_ERROR_IS_FATAL ANY
+ 	)
++	endif()
+ endif()
+ 
+ # Sanity check: the result must export the entry point, or the final simulator link
+diff --git a/simulator/src/host_file_io.hh b/simulator/src/host_file_io.hh
+index 48a28f4..84593c3 100644
+--- a/simulator/src/host_file_io.hh
++++ b/simulator/src/host_file_io.hh
+@@ -92,7 +92,7 @@ struct HostFileIO {
+ 
+ 		// std::cout << "HostFileIO: read " << filepath << "\n";
+ 
+-		std::ifstream ifs(filepath, std::ios::in);
++		std::ifstream ifs(filepath, std::ios::in | std::ios::binary);
+ 		uint64_t sz = 0;
+ 		if (ifs.is_open()) {
+ 			// Find file size
+@@ -113,7 +113,7 @@ struct HostFileIO {
+ 
+ 		// std::cout << "HostFileIO: write " << filepath << "\n";
+ 
+-		auto ofs = std::ofstream{filepath, std::ios::out};
++		auto ofs = std::ofstream{filepath, std::ios::out | std::ios::binary};
+ 		uint64_t sz = 0;
+ 		if (ofs.is_open()) {
+ 			ofs.write(buffer.data(), buffer.size_bytes());
+@@ -136,7 +136,7 @@ struct HostFileIO {
+ 
+ 		// std::cout << "HostFileIO: get file size " << filepath << "\n";
+ 
+-		std::ifstream ifs(filepath, std::ios::in);
++		std::ifstream ifs(filepath, std::ios::in | std::ios::binary);
+ 		uint64_t sz = 0;
+ 		if (ifs.is_open()) {
+ 			// Find file size
+diff --git a/simulator/src/main.cc b/simulator/src/main.cc
+index 3097bd3..1eb59ee 100644
+--- a/simulator/src/main.cc
++++ b/simulator/src/main.cc
+@@ -81,6 +81,12 @@ static void simulate_input(MetaModule::Ui &ui, const std::string &seq) {
+ 				run_cycles(ui, 4);
+ 				push_key(keys.aux_button.front(), false);
+ 				run_cycles(ui, 4);
++			} else if (name.size() == 5 && name.rfind("key=", 0) == 0) {
++				// Local patch (NotTooOld): any keyboard key, e.g. key=a (select knob A) then key=] (turn it up)
++				push_key((SDL_Keycode)name[4], true);
++				run_cycles(ui, 4);
++				push_key((SDL_Keycode)name[4], false);
++				run_cycles(ui, 4);
+ 			} else {
+ 				std::cout << "Unknown --input token '" << name << "'\n";
+ 			}
+@@ -190,6 +196,13 @@ int main(int argc, char *argv[]) {
+ 	if (auto page = resolve_page(settings.start_page))
+ 		ui.goto_page(*page, settings.start_module);
+ 
++	// Local patch (NotTooOld): run the patch (audio callback) in screenshot mode too, so modules process
++	// and react to the simulated input (knob turns, running sequencers...)
++	if (!settings.screenshot_path.empty()) {
++		audio_out.set_callback([&ui](auto playback_buffer) { ui.play_patch(playback_buffer); });
++		audio_out.unpause();
++	}
++
+ 	// Simulate encoder input (e.g. navigate to and click a list item) before capture
+ 	if (!settings.input_sequence.empty())
+ 		simulate_input(ui, settings.input_sequence);
+@@ -203,6 +216,7 @@ int main(int argc, char *argv[]) {
+ 		}
+ 
+ 		int rc = lv_port_disp_capture(settings.screenshot_path.c_str());
++		audio_out.pause();
+ 		if (rc == 0)
+ 			std::cout << "Saved screenshot to " << settings.screenshot_path << "\n";
+ 		else
+diff --git a/simulator/stubs/fs/asset_drive/asset_fs.hh b/simulator/stubs/fs/asset_drive/asset_fs.hh
+index 7f9133e..d43a8ff 100644
+--- a/simulator/stubs/fs/asset_drive/asset_fs.hh
++++ b/simulator/stubs/fs/asset_drive/asset_fs.hh
+@@ -18,7 +18,7 @@ struct AssetFS {
+ 	std::vector<char> read_image() {
+ 		std::vector<char> raw_image;
+ 
+-		std::ifstream ifs(image_path, std::ios::in);
++		std::ifstream ifs(image_path, std::ios::in | std::ios::binary);
+ 
+ 		if (ifs.is_open()) {
+ 			// Find file size, minus header
+diff --git a/simulator/stubs/fs/fatfs_adaptor.cc b/simulator/stubs/fs/fatfs_adaptor.cc
+index 0bacc33..fe66b13 100644
+--- a/simulator/stubs/fs/fatfs_adaptor.cc
++++ b/simulator/stubs/fs/fatfs_adaptor.cc
+@@ -96,6 +96,8 @@ FRESULT FatFS::f_open(File *fp, const char *path, uint8_t mode) {
+ 							mode == (FA_CREATE_NEW | FA_WRITE | FA_READ)	? "w+x" :
+ 																			  "";
+ 
++	if (!posixmode.empty())
++		posixmode.insert(1, "b"); // binary on Windows (local patch)
+ 	fp->fil = std::fopen(fullpath.c_str(), posixmode.c_str());
+ 
+ 	if (fp->fil == nullptr)
