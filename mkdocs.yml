@@ -27,6 +27,15 @@ draft_docs: |
   SequencerLab.en.md
   img/SequencerLab_controls.png
   img/SequencerLab_io.png
+  img/SequencerLab_mm_ACCUM.png
+  img/SequencerLab_mm_GATE.png
+  img/SequencerLab_mm_GLOBAL.png
+  img/SequencerLab_mm_MUTATE.png
+  img/SequencerLab_mm_NOTE.png
+  img/SequencerLab_mm_PROB.png
+  img/SequencerLab_mm_RATCHET.png
+  img/SequencerLab_mm_SLIDE.png
+  img/SequencerLab_mm_module.png
   img/SequencerLab_panel.png
   img/SequencerLab_screen_accum.png
   img/SequencerLab_screen_gate.png

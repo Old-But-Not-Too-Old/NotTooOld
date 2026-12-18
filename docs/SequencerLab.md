@@ -319,7 +319,7 @@ Run / Stop sont enregistrés avec le patch.
 
 ## Annexe : 4ms MetaModule
 
-Sequencer Lab existe aussi pour le 4ms MetaModule, avec la même façade et le même écran.
+Sequencer Lab existe aussi pour le 4ms MetaModule, avec la même façade et un écran adapté à celui du MetaModule.
 
 - **Sans contrôleur**, le module joue la séquence enregistrée dans le patch : on peut la composer dans
   VCV Rack, puis transférer le patch.
@@ -328,7 +328,39 @@ Sequencer Lab existe aussi pour le 4ms MetaModule, avec la même façade et le m
   vers le MetaModule (seules les associations CC sont reprises, d'où les pads réglés en CC).
 - Les potards du MetaModule peuvent aussi être associés aux 16 potards du module dans un knobset ; ils
   agissent quand on les tourne, avec le pickup.
-- L'écran du module se lit mieux en ouvrant le module en grand sur l'écran du MetaModule ; le texte y est
-  dessiné un peu plus petit que dans VCV Rack.
+- L'écran du module se lit mieux en ouvrant le module en grand sur l'écran du MetaModule. Il reprend
+  celui de VCV Rack avec un texte plus gros et des couleurs propres : valeurs en jaune, informations
+  secondaires en orange, numéros de potards en gris clair, pas hors plage et modulations coupées en gris
+  foncé. La page GLOBAL est réorganisée en lignes, l'octave passe dans le bas de l'écran, et la fenêtre
+  de valeur ou de confirmation remplace le contenu de l'écran au lieu de s'afficher par-dessus.
 - Les raccourcis demandent deux boutons tenus en même temps : ils passent par le contrôleur MIDI (les menus
   de clic droit n'existent pas sur le MetaModule).
+
+### L'écran sur le MetaModule
+
+Captures du simulateur du MetaModule (rendu identique au matériel). Le module en plein écran :
+
+<p align="center"><img src="img/SequencerLab_mm_module.png" alt="Sequencer Lab en plein écran sur le MetaModule" width="480"></p>
+
+Pour afficher l'écran seul, en grand : dans la liste des éléments du module, **Displays > Display 0**.
+Voici cette vue dans chaque mode, avec la même séquence (plage 1-12 : les pas 13 à 16 sont en gris foncé ;
+pas 6 muet ; octave +1) :
+
+<table>
+<tr>
+<td align="center"><img src="img/SequencerLab_mm_NOTE.png" alt="Écran du MetaModule : NOTE" width="320"><br>NOTE</td>
+<td align="center"><img src="img/SequencerLab_mm_GATE.png" alt="Écran du MetaModule : GATE (fenêtre de valeur : potard 1 tourné, pas encore rattrapé)" width="320"><br>GATE (fenêtre de valeur : potard 1 tourné, pas encore rattrapé)</td>
+</tr>
+<tr>
+<td align="center"><img src="img/SequencerLab_mm_RATCHET.png" alt="Écran du MetaModule : RATCHET" width="320"><br>RATCHET</td>
+<td align="center"><img src="img/SequencerLab_mm_ACCUM.png" alt="Écran du MetaModule : ACCUM" width="320"><br>ACCUM</td>
+</tr>
+<tr>
+<td align="center"><img src="img/SequencerLab_mm_PROB.png" alt="Écran du MetaModule : PROB" width="320"><br>PROB</td>
+<td align="center"><img src="img/SequencerLab_mm_MUTATE.png" alt="Écran du MetaModule : MUTATE" width="320"><br>MUTATE</td>
+</tr>
+<tr>
+<td align="center"><img src="img/SequencerLab_mm_SLIDE.png" alt="Écran du MetaModule : SLIDE" width="320"><br>SLIDE</td>
+<td align="center"><img src="img/SequencerLab_mm_GLOBAL.png" alt="Écran du MetaModule : GLOBAL" width="320"><br>GLOBAL</td>
+</tr>
+</table>

@@ -315,7 +315,7 @@ saved with the patch.
 
 ## Appendix: 4ms MetaModule
 
-Sequencer Lab is also available for the 4ms MetaModule, with the same panel and screen.
+Sequencer Lab is also available for the 4ms MetaModule, with the same panel and a screen adapted to the MetaModule's.
 
 - **Without a controller**, the module plays the sequence saved in the patch: you can compose it in
   VCV Rack, then transfer the patch.
@@ -324,7 +324,39 @@ Sequencer Lab is also available for the 4ms MetaModule, with the same panel and 
   MetaModule (only CC mappings are carried over, hence the pads set to CC).
 - The MetaModule knobs can also be mapped to the module's 16 knobs in a knob set; they act when turned,
   with pickup.
-- The module screen is easier to read when the module is shown large on the MetaModule screen; text is
-  drawn slightly smaller there than in VCV Rack.
+- The module screen is easier to read when the module is shown large on the MetaModule screen. It follows
+  the VCV Rack screen with larger text and its own colours: values in yellow, secondary information in
+  orange, knob numbers in light grey, steps out of range and modulations set to off in dark grey. The GLOBAL
+  page is rearranged in lines, the octave moves to the bottom of the screen, and the value or confirmation
+  window replaces the screen content instead of being drawn over it.
 - Shortcuts need two buttons held at the same time: use the MIDI controller for them (right-click menus do
   not exist on the MetaModule).
+
+### The screen on the MetaModule
+
+Screenshots from the MetaModule simulator (same rendering as the hardware). The module full screen:
+
+<p align="center"><img src="img/SequencerLab_mm_module.png" alt="Sequencer Lab full screen on the MetaModule" width="480"></p>
+
+To show the screen alone, enlarged: in the module's element list, **Displays > Display 0**. Here is that
+view in each mode, with the same sequence (range 1-12: steps 13 to 16 are dark grey; step 6 muted;
+octave +1):
+
+<table>
+<tr>
+<td align="center"><img src="img/SequencerLab_mm_NOTE.png" alt="MetaModule screen: NOTE" width="320"><br>NOTE</td>
+<td align="center"><img src="img/SequencerLab_mm_GATE.png" alt="MetaModule screen: GATE (value window: knob 1 turned, not caught yet)" width="320"><br>GATE (value window: knob 1 turned, not caught yet)</td>
+</tr>
+<tr>
+<td align="center"><img src="img/SequencerLab_mm_RATCHET.png" alt="MetaModule screen: RATCHET" width="320"><br>RATCHET</td>
+<td align="center"><img src="img/SequencerLab_mm_ACCUM.png" alt="MetaModule screen: ACCUM" width="320"><br>ACCUM</td>
+</tr>
+<tr>
+<td align="center"><img src="img/SequencerLab_mm_PROB.png" alt="MetaModule screen: PROB" width="320"><br>PROB</td>
+<td align="center"><img src="img/SequencerLab_mm_MUTATE.png" alt="MetaModule screen: MUTATE" width="320"><br>MUTATE</td>
+</tr>
+<tr>
+<td align="center"><img src="img/SequencerLab_mm_SLIDE.png" alt="MetaModule screen: SLIDE" width="320"><br>SLIDE</td>
+<td align="center"><img src="img/SequencerLab_mm_GLOBAL.png" alt="MetaModule screen: GLOBAL" width="320"><br>GLOBAL</td>
+</tr>
+</table>
