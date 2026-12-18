@@ -217,7 +217,9 @@ Après un changement de mode ou de page, la position des potards du contrôleur 
 
 # 8. Écran
 
-Écran graphique NanoVG, environ **128 × 46 mm** sur la façade, dessiné sur une toile virtuelle de **240 × 86** unités mise à l'échelle (≈ la résolution du MetaModule). Ambre sur fond noir, trois niveaux de luminosité ; rouge pour les pas muets et le pickup, vert pour Run. Sur le MetaModule, le texte est réduit à 72 % (comme Recorder, à vérifier sur le matériel).
+Écran graphique NanoVG, environ **128 × 46 mm** sur la façade, dessiné sur une toile virtuelle de **240 × 86** unités mise à l'échelle (≈ la résolution du MetaModule). Ambre sur fond noir, trois niveaux de luminosité ; rouge pour les pas muets et le pickup, vert pour Run. Les coordonnées sont mises à l'échelle par le code (pas de `nvgScale`).
+
+Sur le MetaModule, le texte est dessiné par des étiquettes LVGL (firmware, `nanovg_pixbuf.cc`) : sa position ignore la transformation nanovg, il passe toujours au-dessus des formes, une couleur non grise est affichée à pleine luminosité, et ShareTechMono sous 12 px Rack est agrandi de 1,5. D'où, sur le MetaModule seulement : texte de 10 px minimum ; couleurs de texte jaune (valeurs), orange (informations secondaires), gris clair (n° de potards), gris foncé (pas hors plage, modulation OFF), noir pur sur la case en cours ; corps de l'écran non dessiné sous la fenêtre de valeur et les messages ; page GLOBAL réorganisée en lignes (sans pied de page) ; OCT passe dans le pied de page.
 
 ## Pages de pas (modes 1–7)
 

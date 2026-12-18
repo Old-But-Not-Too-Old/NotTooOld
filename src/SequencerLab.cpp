@@ -387,16 +387,23 @@ std::string EditKnobQuantity::getDisplayValueString() {
 }
 
 // ------------------------------------------------------------------ screen
-// Drawn on a virtual 240 x 86 canvas (= the MetaModule screen pixels for this display).
+// Drawn on a virtual 240 x 86 canvas (= the MetaModule screen pixels for this display). The helpers scale the
+// coordinates themselves: no nvgScale(), because the MetaModule ignores the transform for the position of text
+// (text is drawn by LVGL labels, see firmware vcv_plugin/internal/nanovg_pixbuf.cc).
+// Other MetaModule rules taken into account (IS_MM):
+// - text is always drawn above shapes: an overlay cannot hide text, so the body is not drawn under it;
+// - text in a non-grey colour is shown at full brightness: dim text uses pure greys, black text pure black;
+// - ShareTechMono below 12 Rack px is enlarged 1.5x: text is at least 10 px (= 10 canvas units), never less.
 #if defined(METAMODULE)
-static const float TEXT_SCALE = 0.72f;  // text is drawn larger on MetaModule (see Recorder)
+static const bool IS_MM = true;
 #else
-static const float TEXT_SCALE = 1.f;
+static const bool IS_MM = false;
 #endif
 
 struct SequencerLabDisplay : Widget {
 	SequencerLab* module = nullptr;
 	NVGcontext* vg = nullptr;
+	float S = 1.f;  // canvas unit -> widget px
 
 	const float VW = 240.f;
 	const NVGcolor AMBER = nvgRGB(0xff, 0xb0, 0x20);
@@ -406,37 +413,78 @@ struct SequencerLabDisplay : Widget {
 	const NVGcolor RED = nvgRGB(0xff, 0x40, 0x30);
 	const NVGcolor GREEN = nvgRGB(0x50, 0xe0, 0x70);
 	const NVGcolor KNOBNUM = nvgRGB(0x9a, 0x9e, 0xa8);  // knob numbers (GLOBAL page)
+	// MetaModule text colours (see above)
+	const NVGcolor MM_YELLOW = nvgRGB(0xff, 0xd0, 0x40);    // values, main text
+	const NVGcolor MM_ORANGE = nvgRGB(0xff, 0x7a, 0x2f);    // secondary information
+	const NVGcolor MM_KNOBNUM = nvgRGB(0x9a, 0x9a, 0x9a);   // knob numbers
+	const NVGcolor MM_INACTIVE = nvgRGB(0x60, 0x60, 0x60);  // steps out of range, modulation off
+	const NVGcolor MM_BLACK = nvgRGB(0x00, 0x00, 0x00);
+
+	static bool same(NVGcolor a, NVGcolor b) {
+		return a.r == b.r && a.g == b.g && a.b == b.b;
+	}
+	// text colour actually used
+	NVGcolor tcol(NVGcolor c) const {
+		if (!IS_MM)
+			return c;
+		if (same(c, AMBER))
+			return MM_YELLOW;
+		if (same(c, DIM))
+			return MM_ORANGE;
+		if (same(c, KNOBNUM))
+			return MM_KNOBNUM;
+		if (same(c, BLACK))
+			return MM_BLACK;
+		return c;
+	}
+	// text colour of an inactive element (dim amber in Rack, dark grey on MetaModule)
+	NVGcolor inactive() const {
+		return IS_MM ? MM_INACTIVE : DIM;
+	}
+	// font size actually used (canvas units)
+	static float fsz(float size) {
+		return IS_MM ? std::max(size, 10.f) : size;
+	}
 
 	void fillRect(float x, float y, float w, float h, NVGcolor c) {
 		nvgBeginPath(vg);
-		nvgRect(vg, x, y, w, h);
+		nvgRect(vg, x * S, y * S, w * S, h * S);
 		nvgFillColor(vg, c);
 		nvgFill(vg);
 	}
 	void strokeRect(float x, float y, float w, float h, NVGcolor c, float sw = 1.f) {
 		nvgBeginPath(vg);
-		nvgRect(vg, x, y, w, h);
+		nvgRect(vg, x * S, y * S, w * S, h * S);
 		nvgStrokeColor(vg, c);
-		nvgStrokeWidth(vg, sw);
+		nvgStrokeWidth(vg, sw * S);
 		nvgStroke(vg);
 	}
 	void line(float x1, float y1, float x2, float y2, NVGcolor c, float sw = 1.f) {
 		nvgBeginPath(vg);
-		nvgMoveTo(vg, x1, y1);
-		nvgLineTo(vg, x2, y2);
+		nvgMoveTo(vg, x1 * S, y1 * S);
+		nvgLineTo(vg, x2 * S, y2 * S);
 		nvgStrokeColor(vg, c);
-		nvgStrokeWidth(vg, sw);
+		nvgStrokeWidth(vg, sw * S);
 		nvgStroke(vg);
 	}
-	void text(float x, float y, float size, NVGcolor c, int align, const char* s) {
-		nvgFontSize(vg, size * TEXT_SCALE);
+	void poly3(float x1, float y1, float x2, float y2, float x3, float y3, NVGcolor c) {
+		nvgBeginPath(vg);
+		nvgMoveTo(vg, x1 * S, y1 * S);
+		nvgLineTo(vg, x2 * S, y2 * S);
+		nvgLineTo(vg, x3 * S, y3 * S);
+		nvgClosePath(vg);
 		nvgFillColor(vg, c);
+		nvgFill(vg);
+	}
+	void text(float x, float y, float size, NVGcolor c, int align, const char* s) {
+		nvgFontSize(vg, fsz(size) * S);
+		nvgFillColor(vg, tcol(c));
 		nvgTextAlign(vg, align | NVG_ALIGN_BASELINE);
-		nvgText(vg, x, y, s, NULL);
+		nvgText(vg, x * S, y * S, s, NULL);
 	}
 	// monospace font: advance ~0.53 em
 	static float textWidth(const char* s, float size) {
-		return 0.53f * size * TEXT_SCALE * (float)std::strlen(s);
+		return 0.53f * fsz(size) * (float)std::strlen(s);
 	}
 	// "num value": knob number (small, grey) then the value; returns the x after it
 	float kv(float x, float y, float size, const char* num, const char* val, NVGcolor c) {
@@ -449,28 +497,20 @@ struct SequencerLabDisplay : Widget {
 		return textWidth(num, size * 0.8f) + 1.5f + textWidth(val, size);
 	}
 	void triangle(float x, float y, float s, bool right, NVGcolor c) {
-		nvgBeginPath(vg);
-		if (right) {
-			nvgMoveTo(vg, x, y - s);
-			nvgLineTo(vg, x + s * 1.2f, y);
-			nvgLineTo(vg, x, y + s);
-		} else {
-			nvgMoveTo(vg, x + s * 1.2f, y - s);
-			nvgLineTo(vg, x, y);
-			nvgLineTo(vg, x + s * 1.2f, y + s);
-		}
-		nvgClosePath(vg);
-		nvgFillColor(vg, c);
-		nvgFill(vg);
+		if (right)
+			poly3(x, y - s, x + s * 1.2f, y, x, y + s, c);
+		else
+			poly3(x + s * 1.2f, y - s, x, y, x + s * 1.2f, y + s, c);
 	}
 
 	// one cell of the 8 x 2 matrix
 	void cell(const sl::Model& m, int mode, int step, float x, float y, float w, float h, bool inRange, bool playing,
 	          bool clock) {
-		NVGcolor fg = inRange ? AMBER : DIM;
+		NVGcolor fg = inRange ? AMBER : DIM;  // shapes
+		NVGcolor tc = inRange ? AMBER : inactive();  // text
 		if (playing) {
 			fillRect(x + 1, y + 1, w - 2, h - 2, AMBER);
-			fg = BLACK;
+			fg = tc = BLACK;
 		} else {
 			strokeRect(x + 1.5f, y + 1.5f, w - 3, h - 3, FAINT);
 		}
@@ -485,12 +525,12 @@ struct SequencerLabDisplay : Widget {
 			case sl::M_GATE: {
 				if (tie) {
 					line(x + 1, y + h * 0.5f, x + w - 4, y + h * 0.5f, fg, 2.f);
-					text(cx, y + 9.f, 7.f, fg, NVG_ALIGN_CENTER, "TIE");
+					text(cx, y + 9.f, 7.f, tc, NVG_ALIGN_CENTER, "TIE");
 				} else {
 					const float bw = (w - 8.f) * idx / 16.f;
 					fillRect(x + 4, y + h * 0.5f, bw, 5.f, fg);
 					valueText(m, mode, k, idx, clock, buf, sizeof(buf));
-					text(cx, y + 9.f, 7.f, fg, NVG_ALIGN_CENTER, buf);
+					text(cx, y + 9.f, 7.f, tc, NVG_ALIGN_CENTER, buf);
 				}
 				break;
 			}
@@ -507,11 +547,12 @@ struct SequencerLabDisplay : Widget {
 				if (a == 0) {
 					line(cx - 4.f, y + h * 0.5f, cx + 4.f, y + h * 0.5f, fg);
 				} else {
-					// staircase: |a| steps up or down
+					// staircase: |a| steps up or down (MetaModule: below the larger value text)
 					const int n = std::abs(a);
-					const float sw = 3.5f, sh = 3.f;
+					const float sw = 3.5f, sh = IS_MM ? 2.5f : 3.f;
+					const float top = IS_MM ? y + 11.f : y + 6.f, bottom = IS_MM ? y + h - 4.f : by;
 					float px = cx - (n + 1) * sw * 0.5f;
-					float py = a > 0 ? by : y + 6.f;
+					float py = a > 0 ? bottom : top;
 					for (int s = 0; s <= n; ++s) {
 						line(px, py, px + sw, py, fg, 1.5f);
 						if (s < n)
@@ -520,13 +561,13 @@ struct SequencerLabDisplay : Widget {
 						py += a > 0 ? -sh : sh;
 					}
 					valueText(m, mode, k, idx, clock, buf, sizeof(buf));
-					text(x + 4.f, y + 9.f, 6.5f, fg, NVG_ALIGN_LEFT, buf);
+					text(x + 4.f, y + 9.f, 6.5f, tc, NVG_ALIGN_LEFT, buf);
 				}
 				break;
 			}
 			case sl::M_MUTATE: {
 				valueText(m, mode, k, idx, clock, buf, sizeof(buf));
-				text(cx - 3.f, y + 15.f, 7.5f, fg, NVG_ALIGN_CENTER, buf);
+				text(cx - 3.f, y + 15.f, 7.5f, tc, NVG_ALIGN_CENTER, buf);
 				const float bh = (h - 8.f) * idx / (float)sl::MUTATE_MAX;
 				if (idx > 0)
 					fillRect(x + w - 6.f, y + h * 0.5f - bh * 0.5f, 2.f, bh, fg);
@@ -544,7 +585,7 @@ struct SequencerLabDisplay : Widget {
 			}
 			default: {  // NOTE, PROB: text
 				valueText(m, mode, k, idx, clock, buf, sizeof(buf));
-				text(cx, y + 15.5f, 9.f, fg, NVG_ALIGN_CENTER, buf);
+				text(cx, y + 15.5f, IS_MM ? 12.f : 9.f, tc, NVG_ALIGN_CENTER, buf);
 				break;
 			}
 		}
@@ -573,6 +614,14 @@ struct SequencerLabDisplay : Widget {
 		const float px = x0 + page * 16 * cw + page * gap;
 		line(px - 1.5f, y - 1.5f, px + 16 * cw - 0.5f, y - 1.5f, AMBER);
 		line(px - 1.5f, y + h + 1.5f, px + 16 * cw - 0.5f, y + h + 1.5f, AMBER);
+	}
+	// marker under the strip: first step played (range + shift)
+	void shiftMarker(const sl::Model& m, const sl::Engine& e, float y) {
+		const int len = std::abs(e.rangeLast - e.rangeFirst) + 1;
+		const int sgn = e.rangeFirst <= e.rangeLast ? 1 : -1;
+		const int start = e.rangeFirst + sl::posMod(m.gi(sl::G_SHIFT), len) * sgn;
+		const float sx = 4.f + start * 3.4f + (start / 16) * 4.f + 1.2f;
+		poly3(sx, y, sx + 2.5f, y + 3.5f, sx - 2.5f, y + 3.5f, AMBER);
 	}
 
 	void popup(const sl::Model& m, const sl::Controller& c, bool clock) {
@@ -634,20 +683,59 @@ struct SequencerLabDisplay : Widget {
 			text(x + w * 0.5f, y + 31.f, 6.f, DIM, NVG_ALIGN_CENTER, sub);
 	}
 
+	// tempo text (knob 9): big value and the line under / beside it
+	void tempoText(const sl::Model& m, const sl::Engine& e, bool clock, char* big, char* small, size_t n) {
+		if (clock) {
+			std::snprintf(big, n, "%s", sl::DIV_NAMES[sl::divFromX(m.global[sl::G_TEMPO])]);
+			if (e.measuredBpm > 0.f)
+				std::snprintf(small, n, "EXT %.0f BPM", e.measuredBpm);
+			else
+				std::snprintf(small, n, "EXT CLOCK");
+		} else {
+			std::snprintf(big, n, "%.0f", sl::tempoFromX(m.global[sl::G_TEMPO]));
+			std::snprintf(small, n, "BPM");
+		}
+	}
+
+	// one modulation line: name, destination (knobs 13-16), amount (knobs 5-8), live level
+	void modLine(const sl::Model& m, const sl::Engine& e, int s, float mx0, float y, float size, float destX, float attX,
+	             float barX, float barW) {
+		char buf[16], num[8];
+		const int dest = sl::clampi(m.gi(sl::G_DEST1 + s), 0, sl::NUM_DESTS - 1);
+		const float att = m.global[sl::G_ATT1 + s];
+		const NVGcolor c = dest ? AMBER : inactive();
+		std::snprintf(buf, sizeof(buf), "M%d", s + 1);
+		text(mx0, y, size, c, NVG_ALIGN_LEFT, buf);
+		std::snprintf(num, sizeof(num), "%d", 13 + s);
+		kv(mx0 + destX, y, size, num, sl::DEST_SHORT[dest], c);
+		std::snprintf(num, sizeof(num), "%d", 5 + s);
+		std::snprintf(buf, sizeof(buf), "%+d%%", sl::roundi(att * 100.f));
+		kv(mx0 + attX, y, size, num, buf, c);
+		const float mx = mx0 + barX;
+		fillRect(mx, y - 5.f, barW, 4.f, FAINT);
+		const float v = std::min(std::max(e.modIn[s] / 5.f, -1.f), 1.f) * att;
+		const float cc = mx + barW * 0.5f;
+		if (dest)
+			fillRect(std::min(cc, cc + v * barW * 0.5f), y - 5.f, std::max(1.f, std::fabs(v) * barW * 0.5f), 4.f, AMBER);
+		fillRect(cc - 0.5f, y - 6.f, 1.f, 6.f, DIM);
+	}
+
+	void transpText(const sl::Model& m, const sl::Engine& e, char* buf, size_t n, int* total) {
+		*total = e.transpose();  // with modulation and the TRANSP input
+		if (*total != m.gi(sl::G_TRANSP))
+			std::snprintf(buf, n, "TR %+d(%+d)", m.gi(sl::G_TRANSP), *total);
+		else
+			std::snprintf(buf, n, "TR %+d", m.gi(sl::G_TRANSP));
+	}
+
 	// GLOBAL page: every value is preceded by the number of the knob that sets it
 	void globalPage(int page, const sl::Model& m, const sl::Engine& e, bool clock) {
-		char buf[48], num[8];
+		char buf[48], big[16];
 		// tempo (knob 9)
-		if (clock) {
-			text(6.f, 31.f, 18.f, AMBER, NVG_ALIGN_LEFT, sl::DIV_NAMES[sl::divFromX(m.global[sl::G_TEMPO])]);
-			if (e.measuredBpm > 0.f)
-				std::snprintf(buf, sizeof(buf), "EXT %.0f BPM", e.measuredBpm);
-			else
-				std::snprintf(buf, sizeof(buf), "EXT CLOCK");
-		} else {
-			std::snprintf(buf, sizeof(buf), "%.0f", sl::tempoFromX(m.global[sl::G_TEMPO]));
-			text(6.f, 31.f, 18.f, AMBER, NVG_ALIGN_LEFT, buf);
-			text(9.f + textWidth(buf, 18.f), 31.f, 7.f, DIM, NVG_ALIGN_LEFT, "BPM");
+		tempoText(m, e, clock, big, buf, sizeof(buf));
+		text(6.f, 31.f, 18.f, AMBER, NVG_ALIGN_LEFT, big);
+		if (!clock) {
+			text(9.f + textWidth(big, 18.f), 31.f, 7.f, DIM, NVG_ALIGN_LEFT, "BPM");
 			std::snprintf(buf, sizeof(buf), "TEMPO");
 		}
 		kv(6.f, 19.f, 7.f, "9", buf, DIM);
@@ -658,11 +746,8 @@ struct SequencerLabDisplay : Widget {
 		float x = kv(78.f, 22.f, 8.5f, "10", sl::NOTE_NAMES[m.root()], AMBER);
 		kv(x, 22.f, 8.5f, "11", sl::SCALES[m.scale()].name, AMBER);
 		// transposition (12), octave, swing
-		const int trTotal = e.transpose();  // with modulation and the TRANSP input
-		if (trTotal != m.gi(sl::G_TRANSP))
-			std::snprintf(buf, sizeof(buf), "TR %+d(%+d)", m.gi(sl::G_TRANSP), trTotal);
-		else
-			std::snprintf(buf, sizeof(buf), "TR %+d", m.gi(sl::G_TRANSP));
+		int trTotal;
+		transpText(m, e, buf, sizeof(buf), &trTotal);
 		x = kv(78.f, 32.f, 7.f, "12", buf, trTotal ? AMBER : DIM);
 		std::snprintf(buf, sizeof(buf), "OCT %+d  SW %d%%", m.octave, sl::roundi(m.swing));
 		text(x, 32.f, 7.f, DIM, NVG_ALIGN_LEFT, buf);
@@ -677,40 +762,48 @@ struct SequencerLabDisplay : Widget {
 		kv(x, 32.f, 7.f, "3", shift, DIM);
 		// range strip and shift marker (first step played)
 		strip(m, page, e.curStep, e.rangeFirst, e.rangeLast, 38.f, 7.f, e.running);
-		{
-			const int len = std::abs(e.rangeLast - e.rangeFirst) + 1;
-			const int sgn = e.rangeFirst <= e.rangeLast ? 1 : -1;
-			const int start = e.rangeFirst + sl::posMod(m.gi(sl::G_SHIFT), len) * sgn;
-			const float sx = 4.f + start * 3.4f + (start / 16) * 4.f + 1.2f;
-			nvgBeginPath(vg);
-			nvgMoveTo(vg, sx, 47.5f);
-			nvgLineTo(vg, sx + 2.5f, 51.f);
-			nvgLineTo(vg, sx - 2.5f, 51.f);
-			nvgClosePath(vg);
-			nvgFillColor(vg, AMBER);
-			nvgFill(vg);
-		}
-		// modulations: destination (knobs 13-16), amount (knobs 5-8), live level
-		for (int s = 0; s < sl::NUM_MODS; ++s) {
-			const float mx0 = 4.f + (s % 2) * 118.f, y = 61.f + (s / 2) * 10.f;
-			const int dest = sl::clampi(m.gi(sl::G_DEST1 + s), 0, sl::NUM_DESTS - 1);
-			const float att = m.global[sl::G_ATT1 + s];
-			const NVGcolor c = dest ? AMBER : DIM;
-			std::snprintf(buf, sizeof(buf), "M%d", s + 1);
-			text(mx0, y, 7.f, c, NVG_ALIGN_LEFT, buf);
-			std::snprintf(num, sizeof(num), "%d", 13 + s);
-			x = kv(mx0 + 11.f, y, 7.f, num, sl::DEST_SHORT[dest], c);
-			std::snprintf(num, sizeof(num), "%d", 5 + s);
-			std::snprintf(buf, sizeof(buf), "%+d%%", sl::roundi(att * 100.f));
-			kv(mx0 + 50.f, y, 7.f, num, buf, c);
-			const float mx = mx0 + 84.f, mw = 26.f;
-			fillRect(mx, y - 5.f, mw, 4.f, FAINT);
-			const float v = std::min(std::max(e.modIn[s] / 5.f, -1.f), 1.f) * att;
-			const float cc = mx + mw * 0.5f;
-			if (dest)
-				fillRect(std::min(cc, cc + v * mw * 0.5f), y - 5.f, std::max(1.f, std::fabs(v) * mw * 0.5f), 4.f, AMBER);
-			fillRect(cc - 0.5f, y - 6.f, 1.f, 6.f, DIM);
-		}
+		shiftMarker(m, e, 47.5f);
+		// modulations
+		for (int s = 0; s < sl::NUM_MODS; ++s)
+			modLine(m, e, s, 4.f + (s % 2) * 118.f, 61.f + (s / 2) * 10.f, 7.f, 11.f, 50.f, 84.f, 26.f);
+	}
+
+	// GLOBAL page on the MetaModule: same content, in lines of 10 px text (no footer)
+	void globalPageMM(int page, const sl::Model& m, const sl::Engine& e, bool clock) {
+		char buf[48], big[16];
+		// line 1: tempo (knob 9), root (10), scale (11)
+		tempoText(m, e, clock, big, buf, sizeof(buf));
+		text(3.f, 28.f, 10.f, KNOBNUM, NVG_ALIGN_LEFT, "9");
+		text(10.f, 28.f, 16.f, AMBER, NVG_ALIGN_LEFT, big);
+		const float tx = 12.f + textWidth(big, 16.f);
+		text(tx, 28.f, 10.f, DIM, NVG_ALIGN_LEFT, buf);
+		if (e.running && e.beatPhase < 0.15f)
+			fillRect(tx + textWidth(buf, 10.f) + 4.f, 20.f, 5.f, 5.f, AMBER);
+		const char* root = sl::NOTE_NAMES[m.root()];
+		const char* scale = sl::SCALES[m.scale()].shortName;
+		const float w1 = kvWidth("10", root, 12.f) + 5.f + kvWidth("11", scale, 12.f);
+		float x = kv(237.f - w1, 28.f, 12.f, "10", root, AMBER);
+		kv(x, 28.f, 12.f, "11", scale, AMBER);
+		// line 2: transposition (12), octave, swing; direction (4) right-aligned
+		int trTotal;
+		transpText(m, e, buf, sizeof(buf), &trTotal);
+		x = kv(3.f, 40.f, 10.f, "12", buf, trTotal ? AMBER : DIM);
+		std::snprintf(buf, sizeof(buf), "OCT%+d SW%d%%", m.octave, sl::roundi(m.swing));
+		text(x, 40.f, 10.f, DIM, NVG_ALIGN_LEFT, buf);
+		const char* dir = sl::DIRECTION_NAMES[sl::clampi(m.gi(sl::G_DIR), 0, sl::NUM_DIRECTIONS - 1)];
+		kv(237.f - kvWidth("4", dir, 10.f), 40.f, 10.f, "4", dir, AMBER);
+		// line 3: range (1-2), shift (3)
+		char range[16], shift[16];
+		std::snprintf(range, sizeof(range), "%d-%d", m.gi(sl::G_FIRST), m.gi(sl::G_LAST));
+		std::snprintf(shift, sizeof(shift), "SH %d", m.gi(sl::G_SHIFT));
+		x = kv(3.f, 51.f, 10.f, "1-2", range, AMBER);
+		kv(x, 51.f, 10.f, "3", shift, AMBER);
+		// strip and shift marker
+		strip(m, page, e.curStep, e.rangeFirst, e.rangeLast, 55.f, 5.f, e.running);
+		shiftMarker(m, e, 62.f);
+		// modulations: 2 x 2
+		for (int s = 0; s < sl::NUM_MODS; ++s)
+			modLine(m, e, s, 2.f + (s % 2) * 119.f, 75.f + (s / 2) * 10.5f, 10.f, 13.f, 55.f, 91.f, 25.f);
 	}
 
 	void draw(const DrawArgs& args) override {
@@ -725,10 +818,7 @@ struct SequencerLabDisplay : Widget {
 		if (!font || font->handle < 0)
 			return;
 		nvgFontFaceId(vg, font->handle);
-
-		nvgSave(vg);
-		const float s = W / VW;
-		nvgScale(vg, s, s);
+		S = W / VW;
 
 		// module browser: a demo pattern
 		static sl::Model demoModel;
@@ -766,6 +856,7 @@ struct SequencerLabDisplay : Widget {
 		const sl::Controller& c = module ? module->ctrl : demoCtrl;
 		const bool clock = module && module->clockConnected;
 		const int mode = c.selected;
+		const bool overlay = c.messageVisible() || c.popupVisible();
 		char buf[48];
 
 		// ---- header
@@ -788,7 +879,7 @@ struct SequencerLabDisplay : Widget {
 			std::snprintf(buf, sizeof(buf), "%.0f BPM", sl::tempoFromX(m.global[sl::G_TEMPO]));
 		}
 		text(102.f, 9.f, 8.f, AMBER, NVG_ALIGN_LEFT, buf);
-		if (m.octave != 0) {
+		if (m.octave != 0 && !IS_MM) {  // MetaModule: in the footer (no room with the larger text)
 			std::snprintf(buf, sizeof(buf), "OCT%+d", m.octave);
 			text(160.f, 9.f, 8.f, AMBER, NVG_ALIGN_LEFT, buf);
 		}
@@ -796,15 +887,24 @@ struct SequencerLabDisplay : Widget {
 		text(237.f, 9.f, 8.f, AMBER, NVG_ALIGN_RIGHT, buf);
 		line(0.f, 11.5f, VW, 11.5f, DIM);
 
-		// ---- body
+		// ---- body (MetaModule: not under an overlay, which could not hide its text)
+		const bool body = !(IS_MM && overlay);
 		if (mode == sl::M_GLOBAL) {
-			globalPage(c.page, m, e, clock);
+			if (body) {
+				if (IS_MM)
+					globalPageMM(c.page, m, e, clock);
+				else
+					globalPage(c.page, m, e, clock);
+			}
 		} else {
 			const int lo = std::min(e.rangeFirst, e.rangeLast), hi = std::max(e.rangeFirst, e.rangeLast);
-			for (int k = 0; k < sl::NUM_KNOBS; ++k) {
-				const int step = c.page * sl::PAGE_STEPS + k;
-				const float x = (k % 8) * 30.f, y = 13.f + (k / 8) * 25.f;
-				cell(m, mode, step, x, y, 30.f, 25.f, step >= lo && step <= hi, e.running && step == e.curStep, clock);
+			if (body) {
+				for (int k = 0; k < sl::NUM_KNOBS; ++k) {
+					const int step = c.page * sl::PAGE_STEPS + k;
+					const float x = (k % 8) * 30.f, y = 13.f + (k / 8) * 25.f;
+					cell(m, mode, step, x, y, 30.f, 25.f, step >= lo && step <= hi, e.running && step == e.curStep,
+					     clock);
+				}
 			}
 			strip(m, c.page, e.curStep, e.rangeFirst, e.rangeLast, 66.f, 6.f, e.running);
 		}
@@ -813,8 +913,10 @@ struct SequencerLabDisplay : Widget {
 		else if (c.popupVisible())
 			popup(m, c, clock);
 
-		// ---- footer
-		line(0.f, 76.5f, VW, 76.5f, FAINT);
+		// ---- footer (MetaModule: not on the GLOBAL page, which uses the whole screen)
+		if (IS_MM && mode == sl::M_GLOBAL)
+			return;
+		line(0.f, IS_MM ? 74.5f : 76.5f, VW, IS_MM ? 74.5f : 76.5f, FAINT);
 		if (e.curStep >= 0)
 			std::snprintf(buf, sizeof(buf), "STEP %02d/64%s", e.curStep + 1, e.curMutated ? "  ~" : "");
 		else
@@ -824,9 +926,11 @@ struct SequencerLabDisplay : Widget {
 			std::snprintf(buf, sizeof(buf), "ACC %+d", e.curAccum);
 			text(80.f, 84.f, 7.f, DIM, NVG_ALIGN_LEFT, buf);
 		}
+		if (IS_MM && m.octave != 0) {
+			std::snprintf(buf, sizeof(buf), "OCT%+d", m.octave);
+			text(128.f, 84.f, 7.f, AMBER, NVG_ALIGN_LEFT, buf);
+		}
 		text(237.f, 84.f, 7.f, DIM, NVG_ALIGN_RIGHT, module && !module->pickup ? "JUMP" : "PICKUP");
-
-		nvgRestore(vg);
 	}
 };
 
