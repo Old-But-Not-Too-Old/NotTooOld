@@ -80,6 +80,7 @@ Recorder → `g++ -std=c++11 -O2 -I src tests/Recorder_test.cpp -o recorder_test
 TriLogic → `g++ -std=c++11 -O2 -I src tests/TriLogic_test.cpp -o trilogic_test && ./trilogic_test` (`-v` : table bouton → Hz et tracé ASCII des 7 formes).
 Pan → `g++ -std=c++11 -O2 -I src tests/Pan_test.cpp -o pan_test && ./pan_test` (`-v` : table de la loi de panoramique).
 SequencerLab → `g++ -std=c++11 -O2 -I src tests/SequencerLab_test.cpp -o seqlab_test && ./seqlab_test` (moteur et couche contrôleur, MIDI simulé ; `-v` : loi du bouton TEMPO et séquences jouées).
+HoldFX → `g++ -std=c++11 -O2 -I src tests/HoldFX_test.cpp -o holdfx_test && ./holdfx_test` (`-v` : mesures et temps de calcul ; `render <in.wav|drone|beat> <out.wav> fx=<nom> [p1= p2= fade= on= off= bpm= len=]` pour écouter un effet).
 
 ## Ajouter / renommer un module
 

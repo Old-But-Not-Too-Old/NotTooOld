@@ -55,6 +55,10 @@ draft_docs: |
   Grease.md
   Grease.en.md
   img/Grease_panel.png
+  HoldFX.md
+  HoldFX.en.md
+  img/HoldFX_mm_module.png
+  img/HoldFX_panel.png
   Duet.md
   Duet.en.md
   img/Duet_panel.png

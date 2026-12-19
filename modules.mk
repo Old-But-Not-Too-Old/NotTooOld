@@ -30,6 +30,8 @@ NTO_RES_EXCLUDE := \
 	res/Duet.svg \
 	res/Grease.png \
 	res/Grease.svg \
+	res/HoldFX.png \
+	res/HoldFX.svg \
 	res/Seq185.png \
 	res/Seq185.svg \
 	res/SequencerLab.png \

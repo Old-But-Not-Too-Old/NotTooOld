@@ -182,6 +182,14 @@
              "fr": "Overdrive stéréo, de la pédale blues à la distorsion franche, pensé pour les basses acides",
              "en": "Stereo overdrive, from blues pedal to outright distortion, designed for acid basses"}},
 
+    {"slug": "HoldFX", "status": "dev", "name": "HoldFX",
+     "description": "Eight hold-to-play stereo effects in series: roll, tape, gate, drive, crush, filter, ping-pong delay, EQ; plus freeze, slow fades and latch for drones",
+     "tags": ["Effect", "Delay", "Distortion", "Filter", "Equalizer"],
+     "sources": ["src/HoldFX.cpp"],
+     "doc": {"category": "effects", "hp": 24, "guide": true,
+             "fr": "Huit effets stéréo à tenir du doigt (boucle, bande, gate, drive, crush, filtre, delay ping-pong, EQ), avec freeze et fondus lents pour les drones",
+             "en": "Eight hold-to-play stereo effects (roll, tape, gate, drive, crush, filter, ping-pong delay, EQ), with freeze and slow fades for drones"}},
+
     {"slug": "Duet", "status": "dev", "name": "Duet",
      "description": "Two digital oscillators: 20 synthesis algorithms with one key parameter each, cross-modulation by normalling",
      "tags": ["Oscillator", "Dual"],
