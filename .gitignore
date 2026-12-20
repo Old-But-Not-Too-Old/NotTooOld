@@ -11,6 +11,8 @@
 /build-mm
 /dep
 /dist
+# Generated from presets_src/ by scripts/modules.py
+/presets
 
 # Working archives, calibration recordings and scripts (not part of the plugin)
 /tools

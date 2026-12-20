@@ -59,6 +59,11 @@ draft_docs: |
   HoldFX.en.md
   img/HoldFX_mm_module.png
   img/HoldFX_panel.png
+  FMLab.md
+  FMLab.en.md
+  img/FMLab_algos.png
+  img/FMLab_mm_module.png
+  img/FMLab_panel.png
   Duet.md
   Duet.en.md
   img/Duet_panel.png

@@ -11,6 +11,8 @@ Fichiers écrits pour la variante choisie :
     plugin.json, plugin-mm.json   manifestes Rack et MetaModule
     src/modules_gen.hpp           liste des modèles enregistrés (plugin.cpp / plugin.hpp)
     modules.mk, modules.cmake     sources à compiler (Makefile / CMakeLists.txt)
+    presets/<slug>/*.vcvm         presets d'usine des modules de la variante, copiés depuis
+                                  presets_src/ avec le slug et la version du plugin (hors Git)
 
 Fichiers du site (identiques pour les deux variantes) :
     mkdocs.yml                    sections nav et draft_docs (entre les marqueurs)
@@ -174,6 +176,34 @@ def gen_plugin(cfg, variant, mods):
     write("modules.cmake", "\n".join(cm) + "\n")
 
 
+def gen_presets(cfg, variant, mods):
+    """presets_src/<slug>/*.vcvm -> presets/<slug>/ (dossier livré par Rack et le MetaModule).
+
+    Rack refuse un preset dont le champ "plugin" n'est pas celui du plugin chargé : il est réécrit
+    ici, donc un preset enregistré dans Rack (NotTooOld_dev) se copie tel quel dans presets_src/.
+    """
+    slug = cfg["variants"][variant]["slug"]
+    wanted = set()
+    for m in mods:
+        for src in sorted(glob.glob(path("presets_src", m["slug"], "*.vcvm"))):
+            with open(src, encoding="utf-8") as f:
+                p = json.load(f)
+            if p.get("model") != m["slug"]:
+                sys.exit("preset d'un autre module : " + src)
+            p["plugin"] = slug
+            p["version"] = cfg["version"]
+            rel = "presets/%s/%s" % (m["slug"], os.path.basename(src))
+            os.makedirs(path("presets", m["slug"]), exist_ok=True)
+            write(rel, dump_json(p))
+            wanted.add(os.path.normcase(path(rel)))
+    for f in glob.glob(path("presets", "*", "*.vcvm")):  # restes d'une autre variante
+        if os.path.normcase(f) not in wanted:
+            os.remove(f)
+    for d in glob.glob(path("presets", "*")):
+        if os.path.isdir(d) and not os.listdir(d):
+            os.rmdir(d)
+
+
 # --------------------------------------------------------------------------- site
 
 INDEX_HEAD = {
@@ -274,6 +304,7 @@ def main():
     mods = [m for m in cfg["modules"] if variant == "dev" or m["status"] == "release"]
     print("Variante %s : %d modules" % (variant, len(mods)))
     gen_plugin(cfg, variant, mods)
+    gen_presets(cfg, variant, mods)
     gen_docs(cfg)
 
 

@@ -28,6 +28,8 @@ NTO_RES_EXCLUDE := \
 	res/Aula.svg \
 	res/Duet.png \
 	res/Duet.svg \
+	res/FMLab.png \
+	res/FMLab.svg \
 	res/Grease.png \
 	res/Grease.svg \
 	res/HoldFX.png \

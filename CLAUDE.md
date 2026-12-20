@@ -81,12 +81,14 @@ TriLogic → `g++ -std=c++11 -O2 -I src tests/TriLogic_test.cpp -o trilogic_test
 Pan → `g++ -std=c++11 -O2 -I src tests/Pan_test.cpp -o pan_test && ./pan_test` (`-v` : table de la loi de panoramique).
 SequencerLab → `g++ -std=c++11 -O2 -I src tests/SequencerLab_test.cpp -o seqlab_test && ./seqlab_test` (moteur et couche contrôleur, MIDI simulé ; `-v` : loi du bouton TEMPO et séquences jouées).
 HoldFX → `g++ -std=c++11 -O2 -I src tests/HoldFX_test.cpp -o holdfx_test && ./holdfx_test` (`-v` : mesures et temps de calcul ; `render <in.wav|drone|beat> <out.wav> fx=<nom> [p1= p2= fade= on= off= bpm= len=]` pour écouter un effet).
+FM-LAB → `g++ -std=c++11 -O2 -I src tests/FMLab_test.cpp -o fmlab_test && ./fmlab_test` (`-v` : mesures ; `render <dossier>` : un drone par algorithme et cinq drones animés, en WAV).
 
 ## Ajouter / renommer un module
 
 1. `src/<Module>.cpp` → définit `Model* modelX = createModel<...>("<slug>")` (variable `model<Slug>`, sinon champ `model` dans `modules.json`)
 2. une entrée dans `modules.json` (en `dev` au départ), avec ses sources ; puis `python3 scripts/modules.py`
-3. `res/<Module>.svg` (panneau). MetaModule utilise les `.png` du même nom placés à côté des SVG dans `res/`.
+3. presets d'usine (facultatif) : `presets_src/<slug>/NN_Nom.vcvm`, enregistrés depuis Rack tels quels. `scripts/modules.py` les copie dans `presets/` (généré, hors Git) avec le slug de la variante ; Rack et le MetaModule les proposent dans le menu du module.
+4. `res/<Module>.svg` (panneau). MetaModule utilise les `.png` du même nom placés à côté des SVG dans `res/`.
 
 ## Architecture
 

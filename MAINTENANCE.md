@@ -132,6 +132,14 @@ Attention : la partie VCV Rack vide `dist/` avant d'écrire son paquet. Les `.mm
    - `"res": [...]` seulement si ses fichiers de façade ne s'appellent pas `res/<slug>.*` (exemple : ErbeFDN).
 4. Lance `python3 scripts/modules.py`, puis `./build.sh dev install` pour l'essayer dans Rack.
 
+### Ajouter des presets d'usine
+
+1. Dans Rack, règle le module, puis clic droit > *Preset* > *Save as*.
+2. Copie le fichier `.vcvm` dans `presets_src/<Module>/`, avec un numéro devant pour l'ordre du menu : `13_Mon Drone.vcvm`.
+3. Recompile (`./build.sh dev install mm`).
+
+Les presets sont alors proposés par Rack (clic droit > *Preset*) et par le MetaModule (menu du module > *Presets*). Le dossier `presets/` est généré : ne pas y travailler. Le MetaModule ne sait que charger ces presets ; pour garder un réglage fait dessus, il faut enregistrer le patch.
+
 Un module en dev peut être enregistré dans Git et poussé sur GitHub sans risque : il n'est livré dans aucun paquet NotTooOld, et son guide n'apparaît pas sur le site.
 
 ## 5. Publier un module (dev → release)

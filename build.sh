@@ -76,6 +76,8 @@ for t in $TARGETS; do
       $PY "$SDK_SCRIPTS/check_syms.py" --plugin "$B/$SLUG.so" --api "$METAMODULE_SDK_DIR/api-symbols.txt" >/dev/null
       $PY "$SDK_SCRIPTS/resolve_element_groups.py" --in plugin-mm.json \
           --out "$B/$SLUG/plugin-mm.json" --elf "$B/$SLUG-debug.so"
+      # presets : le SDK ne les recopie qu'à l'édition de liens
+      rm -rf "$B/$SLUG/presets" && mkdir -p presets && cp -r presets "$B/$SLUG/presets"
       (cd $B && rm -f "$SLUG.mmplugin" && cmake -E tar cf "$SLUG.mmplugin" "$SLUG")
       cp "$B/$SLUG.mmplugin" "dist/$SLUG-v$VERSION.mmplugin"
       ;;

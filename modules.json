@@ -190,6 +190,14 @@
              "fr": "Huit effets stéréo à tenir du doigt (boucle, bande, gate, drive, crush, filtre, delay ping-pong, EQ), avec freeze et fondus lents pour les drones",
              "en": "Eight hold-to-play stereo effects (roll, tape, gate, drive, crush, filter, ping-pong delay, EQ), with freeze and slow fades for drones"}},
 
+    {"slug": "FMLab", "status": "dev", "name": "FM-LAB",
+     "description": "Four-operator FM voice for drones and evolving sounds: 8 algorithms, two modulation envelopes, overdrive, multimode filter and VCA",
+     "tags": ["Oscillator", "Synth voice", "Digital"],
+     "sources": ["src/FMLab.cpp"],
+     "doc": {"category": "sources", "hp": 30, "guide": true,
+             "fr": "Voix FM à 4 opérateurs pour drones et sons évolutifs : 8 algorithmes, drive, filtre et ampli, 10 CV avec atténuverteurs",
+             "en": "Four-operator FM voice for drones and evolving sounds: 8 algorithms, drive, filter and VCA, 10 CVs with attenuverters"}},
+
     {"slug": "Duet", "status": "dev", "name": "Duet",
      "description": "Two digital oscillators: 20 synthesis algorithms with one key parameter each, cross-modulation by normalling",
      "tags": ["Oscillator", "Dual"],
