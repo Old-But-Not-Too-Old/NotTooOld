@@ -205,7 +205,7 @@ WAVE 1, WAVE 2, FM 2 > 1, FM 1 > 2, FINE 2, SUB 1, SUB 2 (niveaux), CUTOFF, RES,
 1. **(moteur et tests faits)** Moteur + tests + rendus WAV (`ambre_test render <dossier>`). Écoute : SHAPE validé, FM et basse acide très appréciés .
 2. **(fait)** Façade et module Rack, statut `dev`, puis simplification de 69 à 47 contrôles (v0.4), OCT à la place de DETUNE (v0.5).
 3. Mesures sur MetaModule, réglage du mode Eco.
-4. **(guide FR et EN fait)** Presets d'usine (surtout des drones).
+4. **(fait)** Guide FR et EN ; 14 presets d'usine, dont 8 drones (`tools/Ambre/make_presets.py`).
 
 # Écarté de la v1
 

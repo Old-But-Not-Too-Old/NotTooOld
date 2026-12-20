@@ -11,7 +11,8 @@ What sets it apart:
 - **FM both ways**: each oscillator can modulate the other, without a cable;
 - one **sub-oscillator** per oscillator, with a setting tuned to a fifth;
 - a filter with **eight types**, and a drive placed inside or after it;
-- **nine CV inputs** with attenuverters.
+- **nine CV inputs** with attenuverters;
+- **fourteen presets** to start from.
 
 With nothing plugged into GATE, Ambre sounds continuously: the starting point of a drone.
 
@@ -29,11 +30,12 @@ Ambre is inspired by a voice of the Elektron **Analog Four**. It is an independe
 6. [The envelopes](#6-the-envelopes)
 7. [Holding a drone](#7-holding-a-drone)
 8. [Inputs and outputs](#8-inputs-and-outputs)
-9. [Recipes](#9-recipes)
-10. [Context menu](#10-context-menu)
-11. [Troubleshooting](#11-troubleshooting)
-12. [Specifications](#12-specifications)
-13. [Appendix: 4ms MetaModule](#appendix-4ms-metamodule)
+9. [Presets](#9-presets)
+10. [Recipes](#10-recipes)
+11. [Context menu](#11-context-menu)
+12. [Troubleshooting](#12-troubleshooting)
+13. [Specifications](#13-specifications)
+14. [Appendix: 4ms MetaModule](#appendix-4ms-metamodule)
 
 ---
 
@@ -48,7 +50,7 @@ Ambre is inspired by a voice of the Elektron **Analog Four**. It is an independe
 
 To play notes, patch **V/OCT** and **GATE** as well.
 
-If you get lost in the settings, right-click > *Initialize*.
+If you get lost in the settings, start again from a [preset](#9-presets), or right-click > *Initialize*.
 
 ---
 
@@ -232,7 +234,36 @@ The OUT LED turns red when the output limiter is active.
 
 ---
 
-## 9. Recipes
+## 9. Presets
+
+Right-click the module > *Preset*.
+
+| Preset | Character |
+|---|---|
+| **Amber Glow** | warm, low drone, slightly saturated |
+| **Soft Bloom** | gentle FM, the tone slowly undulates |
+| **Slow Tide** | cross FM between two sines, a fifth apart |
+| **Deep Hum** | very low, thick hum |
+| **Hollow Fifths** | hollow fifths, close to an organ |
+| **Iron Veil** | veiled metallic drone, inharmonic |
+| **Far Storm** | distant storm: rumble and red noise |
+| **Notch Drift** | pad hollowed out by a moving NOTCH filter |
+| **Minor Haze** | full minor chord, as a pad |
+| **Opening Pad** | pad that opens up on each note |
+| **Acid Line** | acid bass, short notes |
+| **Round Bass** | round bass, with a sub |
+| **Soft Keys** | soft electric keyboard |
+| **Glass Drops** | glass drops, long fades |
+
+The first eight are drones. They sound with no cable in GATE. With a cable, their RELEASE on ∞ keeps them going after the first note, and the filter envelope moves the tone on each new note.
+
+In every preset, the attenuverters are already partly open. Patch a slow LFO into one of the CV inputs: the sound moves straight away.
+
+**Saving your own sounds**: right-click > *Preset* > *Save as*. They then appear in the same menu.
+
+---
+
+## 10. Recipes
 
 Start each one from an initialized module (right-click > *Initialize*).
 
@@ -259,7 +290,7 @@ Send **OSC 1** to the left and **OSC 2** to the right of your mixer, each one **
 
 ---
 
-## 10. Context menu
+## 11. Context menu
 
 | Option | Choices |
 |---|---|
@@ -272,7 +303,7 @@ Send **OSC 1** to the left and **OSC 2** to the right of your mixer, each one **
 
 ---
 
-## 11. Troubleshooting
+## 12. Troubleshooting
 
 | Problem | What to check |
 |---|---|
@@ -287,7 +318,7 @@ Send **OSC 1** to the left and **OSC 2** to the right of your mixer, each one **
 
 ---
 
-## 12. Specifications
+## 13. Specifications
 
 - Monophonic voice. Only the first channel of a polyphonic cable is read.
 - Nominal level ±5 V, softly limited above 8.5 V.
@@ -302,6 +333,7 @@ Ambre has the same panel and the same settings on the MetaModule.
 
 <p align="center"><img src="img/Ambre_mm_module.png" alt="Ambre on the MetaModule screen" width="303"></p>
 
+- **Presets**: open the module's action menu, then **Presets**. The fourteen factory presets load from there. To keep your own settings, save the patch.
 - **Quality**: the module starts in **Eco**, which is lighter on the processor. A patch made in VCV Rack with the default quality also opens in Eco.
 - **The MetaModule's 12 knobs**: a good choice is WAVE 1, WAVE 2, FM 2 > 1, FM 1 > 2, FINE 2, the SUB 1 and SUB 2 levels, CUTOFF, RES, ENV, DRIVE and VOLUME.
 - **With a sequencer or keyboard**: remember RELEASE on ∞ to keep the sound going between notes.

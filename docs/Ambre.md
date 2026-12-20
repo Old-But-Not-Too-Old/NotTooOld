@@ -11,7 +11,8 @@ Ce qui la distingue :
 - une **FM dans les deux sens** : chaque oscillateur peut moduler l'autre, sans câble ;
 - un **sub-oscillateur** par oscillateur, dont un réglage à la quinte ;
 - un filtre à **huit types** et une saturation placée avant ou après lui ;
-- **neuf entrées CV** avec atténuverteur.
+- **neuf entrées CV** avec atténuverteur ;
+- **quatorze presets** pour commencer.
 
 Sans rien brancher sur GATE, Ambre sonne en continu : c'est le point de départ d'un drone.
 
@@ -29,11 +30,12 @@ Ambre s'inspire d'une voix de l'**Analog Four** d'Elektron. C'est une réalisati
 6. [Les enveloppes](#6-les-enveloppes)
 7. [Tenir un drone](#7-tenir-un-drone)
 8. [Entrées et sorties](#8-entrées-et-sorties)
-9. [Recettes](#9-recettes)
-10. [Menu contextuel](#10-menu-contextuel)
-11. [Dépannage](#11-dépannage)
-12. [Caractéristiques](#12-caractéristiques)
-13. [Annexe : 4ms MetaModule](#annexe--4ms-metamodule)
+9. [Presets](#9-presets)
+10. [Recettes](#10-recettes)
+11. [Menu contextuel](#11-menu-contextuel)
+12. [Dépannage](#12-dépannage)
+13. [Caractéristiques](#13-caractéristiques)
+14. [Annexe : 4ms MetaModule](#annexe--4ms-metamodule)
 
 ---
 
@@ -48,7 +50,7 @@ Ambre s'inspire d'une voix de l'**Analog Four** d'Elektron. C'est une réalisati
 
 Pour jouer des notes, branchez aussi **V/OCT** et **GATE**.
 
-Si vous vous perdez dans les réglages, faites un clic droit > *Initialize*.
+Si vous vous perdez dans les réglages, repartez d'un [preset](#9-presets), ou faites un clic droit > *Initialize*.
 
 ---
 
@@ -232,7 +234,36 @@ La LED de OUT passe au rouge quand le limiteur de sortie agit.
 
 ---
 
-## 9. Recettes
+## 9. Presets
+
+Clic droit sur le module > *Preset*.
+
+| Preset | Caractère |
+|---|---|
+| **Amber Glow** | drone chaud et grave, légèrement saturé |
+| **Soft Bloom** | FM douce, le timbre ondule lentement |
+| **Slow Tide** | FM croisée entre deux sinus, à la quinte |
+| **Deep Hum** | bourdonnement très grave et épais |
+| **Hollow Fifths** | quintes creuses, proche d'un orgue |
+| **Iron Veil** | drone métallique et voilé, inharmonique |
+| **Far Storm** | orage lointain : grondement et bruit rouge |
+| **Notch Drift** | nappe creusée par un filtre NOTCH mobile |
+| **Minor Haze** | accord mineur complet, en nappe |
+| **Opening Pad** | nappe qui s'ouvre à chaque note |
+| **Acid Line** | basse acide, notes courtes |
+| **Round Bass** | basse ronde, avec sub |
+| **Soft Keys** | clavier électrique doux |
+| **Glass Drops** | gouttes de verre, longues extinctions |
+
+Les huit premiers sont des drones. Ils sonnent sans câble sur GATE. Avec un câble, leur RELEASE sur ∞ les garde tenus après la première note, et l'enveloppe du filtre fait évoluer le timbre à chaque nouvelle note.
+
+Dans tous les presets, les atténuverteurs sont déjà entrouverts. Branchez un LFO lent sur l'une des entrées CV : le son bouge aussitôt.
+
+**Enregistrer vos sons** : clic droit > *Preset* > *Save as*. Ils apparaissent ensuite dans le même menu.
+
+---
+
+## 10. Recettes
 
 Partez à chaque fois d'un module réinitialisé (clic droit > *Initialize*).
 
@@ -259,7 +290,7 @@ Envoyez **OSC 1** à gauche et **OSC 2** à droite de votre mixeur, chacun **dan
 
 ---
 
-## 10. Menu contextuel
+## 11. Menu contextuel
 
 | Option | Choix |
 |---|---|
@@ -272,7 +303,7 @@ Envoyez **OSC 1** à gauche et **OSC 2** à droite de votre mixeur, chacun **dan
 
 ---
 
-## 11. Dépannage
+## 12. Dépannage
 
 | Problème | À vérifier |
 |---|---|
@@ -287,7 +318,7 @@ Envoyez **OSC 1** à gauche et **OSC 2** à droite de votre mixeur, chacun **dan
 
 ---
 
-## 12. Caractéristiques
+## 13. Caractéristiques
 
 - Voix monophonique. Un câble polyphonique n'est lu que sur son premier canal.
 - Niveau nominal ±5 V, limité en douceur au-dessus de 8,5 V.
@@ -302,6 +333,7 @@ Ambre a la même façade et les mêmes réglages sur le MetaModule.
 
 <p align="center"><img src="img/Ambre_mm_module.png" alt="Ambre sur l'écran du MetaModule" width="303"></p>
 
+- **Presets** : ouvrez le menu d'actions du module, puis **Presets**. Les quatorze presets d'usine s'y chargent. Vos propres réglages se gardent en enregistrant le patch.
 - **Qualité** : le module démarre en **Eco**, plus léger pour le processeur. Un patch fait dans VCV Rack avec la qualité par défaut s'ouvre aussi en Eco.
 - **Les 12 potards du MetaModule** : un bon choix est WAVE 1, WAVE 2, FM 2 > 1, FM 1 > 2, FINE 2, les niveaux SUB 1 et SUB 2, CUTOFF, RES, ENV, DRIVE et VOLUME.
 - **Avec un séquenceur ou un clavier** : pensez à RELEASE sur ∞ pour garder le son entre les notes.
