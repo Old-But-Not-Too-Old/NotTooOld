@@ -24,6 +24,12 @@ SOURCES += \
 NTO_RES_EXCLUDE := \
 	res/8xScope.png \
 	res/8xScope.svg \
+	res/Ambre.png \
+	res/Ambre.svg \
+	res/Ambre_switch_0.png \
+	res/Ambre_switch_0.svg \
+	res/Ambre_switch_1.png \
+	res/Ambre_switch_1.svg \
 	res/Aula.png \
 	res/Aula.svg \
 	res/Duet.png \

@@ -198,6 +198,15 @@
              "fr": "Voix FM à 4 opérateurs pour drones et sons évolutifs : 8 algorithmes, drive, filtre et ampli, 10 CV avec atténuverteurs",
              "en": "Four-operator FM voice for drones and evolving sounds: 8 algorithms, drive, filter and VCA, 10 CVs with attenuverters"}},
 
+    {"slug": "Ambre", "status": "dev", "name": "Ambre",
+     "description": "Two analog-style oscillators with morphing waveforms, sub-oscillators and cross FM, into a drive, a multimode filter and a VCA, each with its own envelope",
+     "tags": ["Oscillator", "Synth voice", "Filter", "Dual"],
+     "sources": ["src/Ambre.cpp"],
+     "res": ["res/Ambre.*", "res/Ambre_switch_*"],
+     "doc": {"category": "sources", "hp": 32, "guide": true,
+             "fr": "Voix à deux oscillateurs d'esprit analogique, à formes d'onde morphables : FM croisée, drive, filtre à 8 types et ampli",
+             "en": "Two analog-style oscillators with morphing waveforms: cross FM, drive, 8-type filter and VCA"}},
+
     {"slug": "Duet", "status": "dev", "name": "Duet",
      "description": "Two digital oscillators: 20 synthesis algorithms with one key parameter each, cross-modulation by normalling",
      "tags": ["Oscillator", "Dual"],
