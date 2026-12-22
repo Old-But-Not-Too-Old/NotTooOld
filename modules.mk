@@ -38,6 +38,8 @@ NTO_RES_EXCLUDE := \
 	res/FMLab.svg \
 	res/Grease.png \
 	res/Grease.svg \
+	res/GridTrig.png \
+	res/GridTrig.svg \
 	res/HoldFX.png \
 	res/HoldFX.svg \
 	res/Seq185.png \

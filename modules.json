@@ -207,6 +207,14 @@
              "fr": "Voix à deux oscillateurs d'esprit analogique, à formes d'onde morphables : FM croisée, drive, filtre à 8 types et ampli",
              "en": "Two analog-style oscillators with morphing waveforms: cross FM, drive, 8-type filter and VCA"}},
 
+    {"slug": "GridTrig", "status": "dev", "name": "GridTrig",
+     "description": "Eight-track trigger sequencer, 64 steps per track, played and displayed on an 8x8 MIDI grid controller with bicolour LEDs",
+     "tags": ["Sequencer", "Controller"],
+     "sources": ["src/GridTrig.cpp"],
+     "doc": {"category": "tools", "hp": 6, "guide": true,
+             "fr": "Séquenceur de déclenchements à 8 pistes de 64 pas, joué et affiché sur une grille MIDI 8×8",
+             "en": "Eight-track trigger sequencer with 64 steps per track, played and displayed on an 8×8 MIDI grid"}},
+
     {"slug": "Duet", "status": "dev", "name": "Duet",
      "description": "Two digital oscillators: 20 synthesis algorithms with one key parameter each, cross-modulation by normalling",
      "tags": ["Oscillator", "Dual"],

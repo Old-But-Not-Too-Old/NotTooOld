@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="150" viewBox="0 0 800 150">
+<rect x="0.0" y="0.0" width="800.0" height="150.0" rx="10.0" fill="#1e1f22"/>
+<circle cx="52.0" cy="38.0" r="17.0" fill="#3fe04a"/>
+<text x="52.0" y="43.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111" text-anchor="middle">1</text>
+<text x="52.0" y="82.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#3fe04a" text-anchor="middle">PAS</text>
+<text x="52.0" y="104.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="middle">éditer les pas</text>
+<circle cx="151.0" cy="38.0" r="17.0" fill="#ffb31a"/>
+<text x="151.0" y="43.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111" text-anchor="middle">2</text>
+<text x="151.0" y="82.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#ffb31a" text-anchor="middle">FILL</text>
+<text x="151.0" y="104.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="middle">pas de Fill ;</text>
+<text x="151.0" y="119.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="middle">A–H tenu = Fill</text>
+<circle cx="250.0" cy="38.0" r="17.0" fill="#ffb31a"/>
+<text x="250.0" y="43.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111" text-anchor="middle">3</text>
+<text x="250.0" y="82.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#ffb31a" text-anchor="middle">PATTERN</text>
+<text x="250.0" y="104.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="middle">A–H : passer</text>
+<text x="250.0" y="119.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="middle">de A à B</text>
+<circle cx="349.0" cy="38.0" r="17.0" fill="#ffb31a"/>
+<text x="349.0" y="43.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111" text-anchor="middle">4</text>
+<text x="349.0" y="82.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#ffb31a" text-anchor="middle">VITESSE</text>
+<text x="349.0" y="104.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="middle">vitesse</text>
+<text x="349.0" y="119.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="middle">et swing</text>
+<circle cx="448.0" cy="38.0" r="17.0" fill="#ff3b2f"/>
+<text x="448.0" y="43.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111" text-anchor="middle">5</text>
+<text x="448.0" y="82.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#ff3b2f" text-anchor="middle">RATCHET</text>
+<text x="448.0" y="104.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="middle">répétitions</text>
+<text x="448.0" y="119.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="middle">×2 à ×4</text>
+<circle cx="547.0" cy="38.0" r="17.0" fill="#3fe04a"/>
+<text x="547.0" y="43.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111" text-anchor="middle">6</text>
+<text x="547.0" y="82.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#3fe04a" text-anchor="middle">GATE</text>
+<text x="547.0" y="104.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="middle">longueur</text>
+<text x="547.0" y="119.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="middle">des gates</text>
+<circle cx="646.0" cy="38.0" r="17.0" fill="#3fe04a"/>
+<text x="646.0" y="43.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111" text-anchor="middle">7</text>
+<text x="646.0" y="82.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#3fe04a" text-anchor="middle">SOLO</text>
+<text x="646.0" y="104.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="middle">A–H : solo</text>
+<circle cx="745.0" cy="38.0" r="17.0" fill="#ff3b2f"/>
+<text x="745.0" y="43.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111" text-anchor="middle">8</text>
+<text x="745.0" y="82.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#ff3b2f" text-anchor="middle">MUTE</text>
+<text x="745.0" y="104.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="middle">A–H : mute</text>
+</svg>

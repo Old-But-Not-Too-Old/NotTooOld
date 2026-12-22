@@ -83,6 +83,7 @@ SequencerLab → `g++ -std=c++11 -O2 -I src tests/SequencerLab_test.cpp -o seqla
 HoldFX → `g++ -std=c++11 -O2 -I src tests/HoldFX_test.cpp -o holdfx_test && ./holdfx_test` (`-v` : mesures et temps de calcul ; `render <in.wav|drone|beat> <out.wav> fx=<nom> [p1= p2= fade= on= off= bpm= len=]` pour écouter un effet).
 FM-LAB → `g++ -std=c++11 -O2 -I src tests/FMLab_test.cpp -o fmlab_test && ./fmlab_test` (`-v` : mesures ; `render <dossier>` : un drone par algorithme et cinq drones animés, en WAV).
 Ambre → `g++ -std=c++11 -O2 -I src tests/Ambre_test.cpp -o ambre_test && ./ambre_test` (`-v` : mesures ; groupes lançables séparément, donc en parallèle : `pitch wave alias interact filter env robust`, et `cpu` seul ; `render <dossier> [nom…]` : sons à écouter).
+GridTrig → `g++ -std=c++11 -O2 -I src tests/GridTrig_test.cpp -o gridtrig_test && ./gridtrig_test` (séquenceur, gestes du contrôleur et envoi des LED, MIDI simulé ; `-v` : grille affichée, vitesses, motifs euclidiens).
 
 ## Ajouter / renommer un module
 

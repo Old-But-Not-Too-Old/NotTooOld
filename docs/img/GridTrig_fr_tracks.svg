@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="360" viewBox="0 0 820 360">
+<rect x="0.0" y="0.0" width="820.0" height="360.0" rx="10.0" fill="#1e1f22"/>
+<text x="20.0" y="32.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" fill="#ececec" text-anchor="start">Les boutons A–H selon le mode</text>
+<text x="190.0" y="58.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#a0a0a0" text-anchor="middle">A</text>
+<text x="220.0" y="58.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#a0a0a0" text-anchor="middle">B</text>
+<text x="250.0" y="58.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#a0a0a0" text-anchor="middle">C</text>
+<text x="280.0" y="58.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#a0a0a0" text-anchor="middle">D</text>
+<text x="310.0" y="58.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#a0a0a0" text-anchor="middle">E</text>
+<text x="340.0" y="58.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#a0a0a0" text-anchor="middle">F</text>
+<text x="370.0" y="58.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#a0a0a0" text-anchor="middle">G</text>
+<text x="400.0" y="58.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#a0a0a0" text-anchor="middle">H</text>
+<text x="20.0" y="82.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#ececec" text-anchor="start">PAS, VITESSE,</text>
+<text x="20.0" y="98.2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#ececec" text-anchor="start">RATCHET, GATE</text>
+<circle cx="190.0" cy="84.0" r="11.0" fill="#ffb31a"/>
+<circle cx="220.0" cy="84.0" r="11.0" fill="#86302a"/>
+<circle cx="250.0" cy="84.0" r="11.0" fill="#2b7030"/>
+<circle cx="280.0" cy="84.0" r="11.0" fill="#8c6c20"/>
+<circle cx="310.0" cy="84.0" r="11.0" fill="#3a3b40"/>
+<circle cx="340.0" cy="84.0" r="11.0" fill="#3a3b40"/>
+<circle cx="370.0" cy="84.0" r="11.0" fill="#3a3b40"/>
+<circle cx="400.0" cy="84.0" r="11.0" fill="#3a3b40"/>
+<text x="440.0" y="82.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="start">A sélectionnée · B mutée · C en solo</text>
+<text x="440.0" y="97.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="start">D : sa sortie gate est haute</text>
+<text x="20.0" y="146.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#ececec" text-anchor="start">FILL</text>
+<circle cx="190.0" cy="142.0" r="11.0" fill="#ffb31a"/>
+<circle cx="220.0" cy="142.0" r="11.0" fill="#3a3b40"/>
+<path d="M220.0 131.0 A11.0 11.0 0 0 0 220.0 153.0 z" fill="#ffb31a"/>
+<circle cx="220.0" cy="142.0" r="11.0" fill="none" stroke="#ffffff" stroke-width="1"/>
+<circle cx="250.0" cy="142.0" r="11.0" fill="#3a3b40"/>
+<circle cx="280.0" cy="142.0" r="11.0" fill="#3a3b40"/>
+<path d="M280.0 131.0 A11.0 11.0 0 0 0 280.0 153.0 z" fill="#ffb31a"/>
+<circle cx="280.0" cy="142.0" r="11.0" fill="none" stroke="#ffffff" stroke-width="1"/>
+<circle cx="310.0" cy="142.0" r="11.0" fill="#3a3b40"/>
+<circle cx="340.0" cy="142.0" r="11.0" fill="#3a3b40"/>
+<circle cx="370.0" cy="142.0" r="11.0" fill="#3a3b40"/>
+<circle cx="400.0" cy="142.0" r="11.0" fill="#3a3b40"/>
+<text x="440.0" y="140.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="start">B et D en Fill (clignotent)</text>
+<text x="440.0" y="155.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="start">A sélectionnée</text>
+<text x="20.0" y="204.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#ececec" text-anchor="start">PATTERN</text>
+<circle cx="190.0" cy="200.0" r="11.0" fill="#3fe04a"/>
+<circle cx="220.0" cy="200.0" r="11.0" fill="#ffb31a"/>
+<circle cx="250.0" cy="200.0" r="11.0" fill="#ffb31a"/>
+<path d="M250.0 189.0 A11.0 11.0 0 0 0 250.0 211.0 z" fill="#3fe04a"/>
+<circle cx="250.0" cy="200.0" r="11.0" fill="none" stroke="#ffffff" stroke-width="1"/>
+<circle cx="280.0" cy="200.0" r="11.0" fill="#3a3b40"/>
+<path d="M280.0 189.0 A11.0 11.0 0 0 0 280.0 211.0 z" fill="#3fe04a"/>
+<circle cx="280.0" cy="200.0" r="11.0" fill="none" stroke="#ffffff" stroke-width="1"/>
+<circle cx="310.0" cy="200.0" r="11.0" fill="#ff3b2f"/>
+<circle cx="340.0" cy="200.0" r="11.0" fill="#3fe04a"/>
+<circle cx="370.0" cy="200.0" r="11.0" fill="#3fe04a"/>
+<circle cx="400.0" cy="200.0" r="11.0" fill="#3fe04a"/>
+<text x="440.0" y="198.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="start">vert = A joué · orange = B joué · C : change</text>
+<text x="440.0" y="213.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="start">à la fin de la boucle · D : piste affichée · E : pressée</text>
+<text x="20.0" y="262.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#ececec" text-anchor="start">SOLO</text>
+<circle cx="190.0" cy="258.0" r="11.0" fill="#3fe04a"/>
+<circle cx="220.0" cy="258.0" r="11.0" fill="#3a3b40"/>
+<circle cx="250.0" cy="258.0" r="11.0" fill="#86302a"/>
+<circle cx="280.0" cy="258.0" r="11.0" fill="#ffb31a"/>
+<circle cx="310.0" cy="258.0" r="11.0" fill="#3a3b40"/>
+<circle cx="340.0" cy="258.0" r="11.0" fill="#3a3b40"/>
+<circle cx="370.0" cy="258.0" r="11.0" fill="#3a3b40"/>
+<circle cx="400.0" cy="258.0" r="11.0" fill="#3a3b40"/>
+<text x="440.0" y="256.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="start">A en solo · C mutée</text>
+<text x="440.0" y="271.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="start">D : pressée, bascule au relâchement</text>
+<text x="20.0" y="320.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#ececec" text-anchor="start">MUTE</text>
+<circle cx="190.0" cy="316.0" r="11.0" fill="#ff3b2f"/>
+<circle cx="220.0" cy="316.0" r="11.0" fill="#3a3b40"/>
+<circle cx="250.0" cy="316.0" r="11.0" fill="#2b7030"/>
+<circle cx="280.0" cy="316.0" r="11.0" fill="#ffb31a"/>
+<circle cx="310.0" cy="316.0" r="11.0" fill="#3a3b40"/>
+<circle cx="340.0" cy="316.0" r="11.0" fill="#3a3b40"/>
+<circle cx="370.0" cy="316.0" r="11.0" fill="#3a3b40"/>
+<circle cx="400.0" cy="316.0" r="11.0" fill="#3a3b40"/>
+<text x="440.0" y="314.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="start">A mutée · C en solo</text>
+<text x="440.0" y="329.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#ececec" text-anchor="start">D : pressée, bascule au relâchement</text>
+</svg>

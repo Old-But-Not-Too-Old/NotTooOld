@@ -69,6 +69,35 @@ draft_docs: |
   img/Ambre_mm_module.png
   img/Ambre_panel.png
   img/Ambre_waves.png
+  GridTrig.md
+  GridTrig.en.md
+  img/GridTrig_en_controller.svg
+  img/GridTrig_en_gestures_held.svg
+  img/GridTrig_en_gestures_held2.svg
+  img/GridTrig_en_gestures_pad.svg
+  img/GridTrig_en_menu_pattern.svg
+  img/GridTrig_en_menu_rate.svg
+  img/GridTrig_en_modes.svg
+  img/GridTrig_en_step_edit.svg
+  img/GridTrig_en_tracks.svg
+  img/GridTrig_en_view_fill.svg
+  img/GridTrig_en_view_gate.svg
+  img/GridTrig_en_view_ratchet.svg
+  img/GridTrig_en_view_steps.svg
+  img/GridTrig_fr_controller.svg
+  img/GridTrig_fr_gestures_held.svg
+  img/GridTrig_fr_gestures_held2.svg
+  img/GridTrig_fr_gestures_pad.svg
+  img/GridTrig_fr_menu_pattern.svg
+  img/GridTrig_fr_menu_rate.svg
+  img/GridTrig_fr_modes.svg
+  img/GridTrig_fr_step_edit.svg
+  img/GridTrig_fr_tracks.svg
+  img/GridTrig_fr_view_fill.svg
+  img/GridTrig_fr_view_gate.svg
+  img/GridTrig_fr_view_ratchet.svg
+  img/GridTrig_fr_view_steps.svg
+  img/GridTrig_panel.png
   Duet.md
   Duet.en.md
   img/Duet_panel.png
