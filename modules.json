@@ -215,6 +215,14 @@
              "fr": "Séquenceur de déclenchements à 8 pistes de 64 pas, joué et affiché sur une grille MIDI 8×8",
              "en": "Eight-track trigger sequencer with 64 steps per track, played and displayed on an 8×8 MIDI grid"}},
 
+    {"slug": "SeqSampler", "status": "dev", "name": "SeqSampler",
+     "description": "Eight-track stereo sample groovebox with parameter locks, played on an 8x8 grid and a 16-knob MIDI controller",
+     "tags": ["Sampler", "Sequencer", "Drum", "MIDI"],
+     "sources": ["src/SeqSampler.cpp"],
+     "doc": {"category": "sources", "hp": 28, "guide": false,
+             "fr": "Groovebox à 8 pistes de samples stéréo avec parameter locks, jouée sur une grille 8×8 et un contrôleur à 16 potards",
+             "en": "Eight-track stereo sample groovebox with parameter locks, played on an 8×8 grid and a 16-knob controller"}},
+
     {"slug": "Duet", "status": "dev", "name": "Duet",
      "description": "Two digital oscillators: 20 synthesis algorithms with one key parameter each, cross-modulation by normalling",
      "tags": ["Oscillator", "Dual"],

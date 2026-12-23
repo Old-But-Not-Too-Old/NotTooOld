@@ -46,6 +46,8 @@ set(NTO_RES_EXCLUDE
     res/HoldFX.svg
     res/Seq185.png
     res/Seq185.svg
+    res/SeqSampler.png
+    res/SeqSampler.svg
     res/SequencerLab.png
     res/SequencerLab.svg
     res/components/ScopeJack.svg
