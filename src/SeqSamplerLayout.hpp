@@ -7,6 +7,8 @@
 namespace seqsampler_layout {
 struct Pos { float x, y; };
 
+constexpr Pos LED_GRID{122.000f, 4.600f};
+constexpr Pos LED_KNOBS{133.000f, 4.600f};
 constexpr Pos DISPLAY{11.120f, 12.500f};
 constexpr Pos DISPLAY_SIZE{120.000f, 70.000f};
 constexpr Pos PLAY{10.000f, 96.100f};
@@ -27,6 +29,6 @@ constexpr Pos OUT_E{58.000f, 116.300f};
 constexpr Pos OUT_F{70.000f, 116.300f};
 constexpr Pos OUT_G{82.000f, 116.300f};
 constexpr Pos OUT_H{94.000f, 116.300f};
-constexpr Pos LED_GRID{118.000f, 116.300f};
-constexpr Pos LED_KNOBS{130.000f, 116.300f};
+constexpr Pos IN_L{112.000f, 116.300f};
+constexpr Pos IN_R{124.000f, 116.300f};
 }  // namespace seqsampler_layout

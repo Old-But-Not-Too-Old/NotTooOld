@@ -3,11 +3,13 @@
 //   - grid controller (Launchpad Mini MK1 protocol): channel 1
 //   - knob controller (LaunchControl mk1, factory template 1): channel 9
 //     knobs CC 21-28 / 41-48, pads notes 9-12 / 25-28, arrows CC 114-117
-// No Rack dependency (tests/SeqSampler_test.cpp). Spec: docs/Specs/SeqSampler_Specs.md sections 1, 3-5.
+// No Rack dependency (tests/SeqSampler_test.cpp). Spec: docs/Specs/SeqSampler_Specs.md sections 1, 3-5, 7.3.
 #pragma once
 #include "SeqSamplerParams.hpp"
 #include "SeqSamplerPool.hpp"
+#include "SeqSamplerSampling.hpp"
 #include "SeqSamplerSeq.hpp"
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -85,9 +87,13 @@ struct OutQueue {
 // REC: the grid is the keyboard of the selected track and A-H play their tracks; while playing,
 // the hits are written on the nearest step (QUANT) and the knobs of SRC / AMP lock the steps passed.
 // Knob controller: a page pad held + a knob = the same change on all tracks.
-enum GridMode { GM_STEPS, GM_FILL, GM_PATTERN, GM_KEYS, GM_SAMPLES, GM_SOLO, GM_MUTE, GM_REC, kGridModes };
+// SAMPLES: 1 held + pad = removes the sample from the pool (not the file); empty pad = target slot
+// of the next file loaded from the menu or the next SAVE.
+// 5 held + 6: SAMPLING view (take recorder): pads 1-3 of row 1 REC, PLAY, CLEAR, pad 8 SAVE, rows 2-7 the
+// waveform of the take, row 8 the input meter; the 16 knobs set the sampling (page PG_SAMPLING).
+enum GridMode { GM_STEPS, GM_FILL, GM_PATTERN, GM_KEYS, GM_SAMPLES, GM_SOLO, GM_MUTE, GM_REC, GM_SAMPLING, kGridModes };
 inline const char* gridModeName(int m) {
-    static const char* t[kGridModes] = {"STEPS", "FILL", "PATTERN", "KEYS", "SAMPLES", "SOLO", "MUTE", "REC"};
+    static const char* t[kGridModes] = {"STEPS", "FILL", "PATTERN", "KEYS", "SAMPLES", "SOLO", "MUTE", "REC", "SAMPLING"};
     return t[m < 0 || m >= kGridModes ? 0 : m];
 }
 inline int buttonMode(int b) {
@@ -103,7 +109,8 @@ constexpr float kRefreshPeriod = 0.05f;   // background refresh: one LED of each
 constexpr int kMaxLedsPerTick = 6;
 constexpr int kCopyCol = 7;               // PATTERN mode: column 8 held = copy
 constexpr float kKnobMoving = 0.15f;      // REC: a knob moved less than this ago is still turning
-enum { TB_RANGE = 0, TB_FILL = 1, TB_PATTERN = 2, TB_RANDOM = 5, TB_SOLO = 6, TB_MUTE = 7 };
+enum { TB_RANGE = 0, TB_FILL = 1, TB_PATTERN = 2, TB_SAMPLES = 4, TB_RANDOM = 5, TB_SOLO = 6, TB_MUTE = 7 };
+enum { SP_REC = 0, SP_PLAY = 1, SP_CLEAR = 2, SP_SAVE = 7 };   // SAMPLING view: pads of row 1 (SAVE apart)
 
 // what the module has to do after a MIDI message
 // smpl 0 = track sample; key: pad (1..72) whose release ends the note (HOLD = NOTE), 0 = none;
@@ -112,7 +119,8 @@ struct Preview { int track, note, smpl, key; bool off; };
 
 struct Control {
     Seq* seq = nullptr;
-    const Pool* pool = nullptr;
+    Pool* pool = nullptr;
+    Sampler* sampler = nullptr;
 
     int selected = 0;
     int mode = GM_STEPS;
@@ -153,6 +161,20 @@ struct Control {
     bool patFull[kTracks][kPatterns] = {};
     int patScan = 0;
 
+    // SAMPLING view: PLAY held (loop after kShortPress), track of the take being saved, waveform
+    // columns (peak 0..6 pads), refreshed one per tick
+    bool playHeld = false;
+    double playAt = 0.0;
+    int saveTrack = 0;
+    // last take saved (take, region, slot): the same one is refused; pending until the result
+    int savedTake = -1, savedA = 0, savedB = 0, savedSlot = -1;
+    int pendTake = -1, pendA = 0, pendB = 0;
+    // SAMPLES: empty slot chosen as the target of the next load / SAVE (-1: none); also set and
+    // read by the menu (GUI thread)
+    std::atomic<int> targetSlot{-1};
+    uint8_t waveCol[8] = {};
+    int waveScan = 0;
+
     // PATTERN mode: copy (column 8 held, then source pad, then destination pad)
     int copyHeld = 0;
     int copySrc = -1;            // track * 8 + pattern
@@ -166,7 +188,9 @@ struct Control {
     bool clutch() const { return arrow[AR_DOWN]; }
     bool pagePad[kPads] = {};                 // page pads held
     bool lastKnobAll = false;
-    bool allTracks() const { return pagePad[page]; }
+    bool allTracks() const { return mode != GM_SAMPLING && pagePad[page]; }
+    // page of the knobs: the SAMPLING view has its own
+    int knobPage() const { return mode == GM_SAMPLING ? (int)PG_SAMPLING : page; }
 
     // requests for the module (audio thread)
     bool togglePlay = false;
@@ -292,6 +316,7 @@ struct Control {
 
     void padIn(int i, bool press) {
         if (press) anyPress();
+        if (mode == GM_SAMPLING) { samplingPad(i, press); return; }
         if (press && patternsShown()) {                    // 3 + pad: all tracks to that pattern
             const int c = i % 8;
             if (c < kPatterns) {
@@ -380,11 +405,26 @@ struct Control {
         if (!press) return;
         if (mode == GM_SAMPLES) {
             const int slot = samplesPage * 64 + i;
-            if (pool && pool->get(slot + 1)) {
+            char b[40];
+            if (!pool) return;
+            if (topHeld[TB_RANGE]) {                       // 1 + pad: removed from the pool
+                if (pool->get(slot + 1)) {
+                    pool->requestRemove(slot);
+                    std::snprintf(b, sizeof(b), "SLOT %03d REMOVED", slot + 1);
+                    message(b);
+                }
+            } else if (pool->get(slot + 1)) {
                 seq->set(P_SMPL, selected, slot + 1);
                 addPreview(selected, 0, 0);
+            } else if (pool->current.load() == slot) {
+                message("LOADING");
+            } else if (targetSlot.load() == slot) {
+                targetSlot.store(-1);
+                message("TARGET OFF");
             } else {
-                message("EMPTY SLOT");
+                targetSlot.store(slot);
+                std::snprintf(b, sizeof(b), "TARGET SLOT %03d", slot + 1);
+                message(b);
             }
         }
     }
@@ -491,6 +531,9 @@ struct Control {
                 }
                 message(m);
                 topUsed[0] = true;
+            } else if (b == TB_RANDOM && topHeld[TB_SAMPLES]) {   // 5 + 6: SAMPLING view (again: leave it)
+                setMode(mode == GM_SAMPLING ? GM_SAMPLES : GM_SAMPLING);
+                topUsed[TB_SAMPLES] = topUsed[b] = true;
             } else if ((b == 0 || b == 1) && topHeld[TB_PATTERN]) {   // 3 + 1: save, 3 + 2: recall
                 if (b == 0) { seq->saveSnapshot(); message("ALL TRACKS SAVED"); }
                 else message(seq->recallSnapshot() ? "ALL TRACKS RECALLED" : "NOTHING SAVED");
@@ -576,7 +619,11 @@ struct Control {
         if (p < 0) return;
         pagePad[p] = noteOn;
         if (noteOff) { resetAcc(); return; }
-        if (pageAvailable(p)) { page = p; resetAcc(); }
+        if (pageAvailable(p)) {
+            if (mode == GM_SAMPLING) setMode(GM_SAMPLES);   // a page pad leaves the SAMPLING view
+            page = p;
+            resetAcc();
+        }
         else {
             char b[32];
             std::snprintf(b, sizeof(b), "%s: NOT YET (V2)", pageName(p));
@@ -609,12 +656,13 @@ struct Control {
 
     // a knob moved from CC r0 to r1
     void knob(int k, int r0, int r1) {
-        const int p = knobParam(page, k);
+        const int pg = knobPage();
+        const int p = knobParam(pg, k);
         lastKnob = k;
         lastKnobAge = 0.f;
         if (p < 0 || r0 == r1) return;
         const int n = def(p).count;
-        const int t = knobTrack(page, k, selected);
+        const int t = knobTrack(pg, k, selected);
         const bool all = allTracks() && !isGlobalParam(p);
         lastKnobAll = all;
         if (!all && mode == GM_REC && seq->running && isLockable(p)) {   // REC: automation
@@ -654,6 +702,98 @@ struct Control {
         }
     }
 
+    // ------------------------------------------------------------ SAMPLING
+    bool saving() const { return pool && pool->saveState.load() != 0; }
+    // the take and region shown were saved, and the sample is still in its slot
+    bool alreadySaved() const {
+        return sampler && savedTake == sampler->takeId && savedA == sampler->regionA && savedB == sampler->regionB
+            && pool && savedSlot >= 0 && pool->get(savedSlot + 1);
+    }
+    void samplingPad(int i, bool press) {
+        if (!sampler) return;
+        if (i == SP_PLAY && !press) {                      // PLAY released: a loop stops
+            if (playHeld && sampler->loop) sampler->stop();
+            playHeld = false;
+            return;
+        }
+        if (!press || (i > SP_CLEAR && i != SP_SAVE)) return;
+        if (i == SP_PLAY) {
+            if (sampler->playing) { sampler->stop(); return; }
+            if (!sampler->hasTake()) { message("NO TAKE"); return; }
+            sampler->play(false);
+            playHeld = true;
+            playAt = now;
+            return;
+        }
+        if (saving()) { message("SAVING..."); return; }
+        if (i == SP_REC) {
+            const int was = sampler->state;
+            const int steps = rlenSteps(seq->get(P_SRLEN, 0));
+            const int frames = steps > 0 ? (int)std::lround(steps * 15.0 / seq->bpm * sampler->sr) : 0;
+            const int th = seq->get(P_STHR, 0);
+            sampler->recPress(th > 0 ? std::pow(10.f, thrDb(th) / 20.f) : 0.f, frames);
+            if (was == Sampler::IDLE || was == Sampler::READY) {   // new take: trim reset
+                seq->set(P_SSTRT, 0, 0); seq->set(P_SSFIN, 0, 0);
+                seq->set(P_SEND, 0, 127); seq->set(P_SEFIN, 0, 127);
+            }
+        } else if (i == SP_SAVE) {
+            if (!sampler->hasTake()) { message("NO TAKE"); return; }
+            if (!pool) return;
+            if (alreadySaved()) {
+                char b[32];
+                std::snprintf(b, sizeof(b), "ALREADY SAVED (%03d)", savedSlot + 1);
+                message(b);
+                return;
+            }
+            sampler->stop();
+            pool->saveReq = Pool::SaveReq{sampler->buf.data() + sampler->regionA, sampler->regionB - sampler->regionA,
+                                          sampler->sr, seq->get(P_SNORM, 0) != 0, targetSlot.load()};
+            saveTrack = selected;
+            pendTake = sampler->takeId; pendA = sampler->regionA; pendB = sampler->regionB;
+            pool->saveState.store(1, std::memory_order_release);
+            message("SAVING...");
+        } else if (i == SP_CLEAR) {
+            sampler->clear();
+            message("TAKE CLEARED");
+        }
+    }
+    // every tick: trim region, PLAY held = loop, result of a save
+    void samplingTick() {
+        if (sampler) {
+            const int a = seq->get(P_SSTRT, 0) * 128 + seq->get(P_SSFIN, 0);
+            const int b = seq->get(P_SEND, 0) * 128 + seq->get(P_SEFIN, 0);
+            sampler->setRegion(a, b);
+            if (playHeld && sampler->playing && !sampler->loop && now - playAt >= kShortPress) sampler->loop = true;
+            if (mode == GM_SAMPLING) {                    // one waveform column per tick
+                const int c = waveScan;
+                waveScan = (waveScan + 1) % 8;
+                const int span = sampler->state == Sampler::READY ? sampler->len
+                               : sampler->state == Sampler::REC ? sampler->stopAt : 0;
+                const int x0 = (int)((int64_t)c * span / 8), x1 = (int)((int64_t)(c + 1) * span / 8);
+                const int x1r = std::min(x1, sampler->len);
+                const float pk = x1r > x0 ? sampler->peak(x0, x1r) : 0.f;
+                waveCol[c] = (uint8_t)(pk <= 0.f ? 0 : std::min(6, 1 + (int)(pk * 6.f)));
+            }
+        }
+        {                                                  // a target filled meanwhile: dropped
+            const int ts = targetSlot.load();
+            if (ts >= 0 && pool && pool->get(ts + 1)) targetSlot.store(-1);
+        }
+        if (pool && pool->saveState.load(std::memory_order_acquire) == 2) {
+            char b[40];
+            if (pool->saveResult == Pool::SAVE_POOL_FULL) std::snprintf(b, sizeof(b), "POOL FULL");
+            else {
+                seq->set(P_SMPL, saveTrack, pool->saveSlot + 1);
+                savedTake = pendTake; savedA = pendA; savedB = pendB; savedSlot = pool->saveSlot;
+                if (targetSlot.load() == pool->saveSlot) targetSlot.store(-1);
+                if (pool->saveResult == Pool::SAVE_OK) std::snprintf(b, sizeof(b), "SAVED %03d %.20s", pool->saveSlot + 1, pool->saveName);
+                else std::snprintf(b, sizeof(b), "WRITE FAILED (SLOT %03d)", pool->saveSlot + 1);
+            }
+            message(b);
+            pool->saveState.store(0, std::memory_order_release);
+        }
+    }
+
     // ------------------------------------------------------------ time
     void tick(float dt) {
         now += dt;
@@ -664,6 +804,7 @@ struct Control {
         for (int t = 0; t < kTracks; t++) if (flash[t] > 0.f) flash[t] -= dt;
         refreshTimer += dt;
         recTick(dt);
+        samplingTick();
         computeLeds();
         sendLeds();
     }
@@ -727,10 +868,13 @@ struct Control {
                 const int d = keyDegree(i);
                 c = keyHeld[i] ? L_RED : seq->pitchOf(selected, d) == 0 ? L_AMBER
                   : posMod(d, seq->scaleSize()) == 0 ? L_AMBER_LOW : L_GREEN_LOW;
+            } else if (view == GM_SAMPLING) {
+                c = samplingLed(i, on);
             } else if (view == GM_SAMPLES) {
                 const int slot = samplesPage * 64 + i;
                 const int cur = seq->get(P_SMPL, selected);
                 if (pool && pool->current.load() == slot) c = on ? L_RED_LOW : L_OFF;
+                else if (targetSlot.load() == slot) c = on ? L_AMBER : L_OFF;
                 else if (pool && pool->get(slot + 1)) c = cur == slot + 1 ? L_AMBER : L_GREEN_LOW;
             }
             wantGrid[i] = c;
@@ -756,6 +900,7 @@ struct Control {
             const int m = buttonMode(b);
             uint8_t c = L_OFF;
             if (m >= 0) c = mode == m ? (mode == GM_SAMPLES && samplesPage ? L_RED : L_AMBER) : L_GREEN_LOW;
+            if (mode == GM_SAMPLING && (b == TB_SAMPLES || b == TB_RANDOM)) c = L_RED;
             if (m == GM_REC && mode == GM_REC) c = seq->running && !on ? L_OFF : L_RED;   // REC: red, blinks while recording
             if (topHeld[b]) c = L_AMBER;
             if (b == 1 && anyFill()) c = on ? L_AMBER : L_OFF;
@@ -766,12 +911,45 @@ struct Control {
             uint8_t c = pageAvailable(p) ? L_GREEN_LOW : L_OFF;
             if (nHeld > 0 && pageHasLocks(p)) c = L_RED_LOW;
             if (p == page) c = L_AMBER;
+            if (mode == GM_SAMPLING) c = L_OFF;
             wantKnob[p] = c;
         }
         wantKnob[kPads + AR_UP] = seq->running ? L_GREEN : L_OFF;
         wantKnob[kPads + AR_DOWN] = clutch() ? L_RED : L_OFF;
         wantKnob[kPads + AR_LEFT] = arrow[AR_LEFT] ? L_RED : L_OFF;
         wantKnob[kPads + AR_RIGHT] = arrow[AR_RIGHT] ? L_RED : L_OFF;
+    }
+
+    // SAMPLING view: LED of pad i
+    uint8_t samplingLed(int i, bool on) const {
+        if (!sampler) return L_OFF;
+        const Sampler& S = *sampler;
+        const int r = i / 8, c = i % 8;
+        const bool take = S.hasTake();
+        if (r == 0) {
+            switch (c) {
+                case SP_REC: return S.state == Sampler::REC ? L_RED : S.state == Sampler::ARMED ? (on ? L_RED : L_OFF) : L_RED_LOW;
+                case SP_PLAY: return S.playing ? L_GREEN : take ? L_GREEN_LOW : L_OFF;
+                case SP_SAVE: return saving() ? (on ? L_AMBER : L_OFF) : !take || alreadySaved() ? L_OFF : L_AMBER;
+                case SP_CLEAR: return take ? L_RED_LOW : L_OFF;
+                default: return L_OFF;
+            }
+        }
+        if (r == 7) {                                       // input meter, -48..0 dB
+            if (c == 7 && S.clipHold > 0) return L_RED;
+            const float db = S.meter > 1e-6f ? 20.f * std::log10(S.meter) : -120.f;
+            if (db < -48.f + 6.f * c) return L_OFF;
+            return c < 5 ? L_GREEN : c < 7 ? L_AMBER : L_RED;
+        }
+        // rows 2-7: waveform, bottom up
+        const int level = 7 - r;                            // 1..6
+        if (waveCol[c] < level) return L_OFF;
+        const int span = S.state == Sampler::READY ? S.len : S.state == Sampler::REC ? S.stopAt : 0;
+        if (span <= 0) return L_OFF;
+        const int x0 = (int)((int64_t)c * span / 8), x1 = (int)((int64_t)(c + 1) * span / 8);
+        if (S.playing && (int)S.playPos >= x0 && (int)S.playPos < x1) return L_RED;
+        if (S.state != Sampler::READY) return L_GREEN;
+        return (x1 > S.regionA && x0 < S.regionB) ? L_GREEN : L_GREEN_LOW;
     }
 
     bool pageHasLocks(int pg) const {

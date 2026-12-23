@@ -143,6 +143,7 @@ struct Seq {
     int bpm = 120, mainVol = 100, clk = 0;   // global values (BPM in beats per minute)
     int scale = 0;                           // index of scaleDef()
     int quant = 1;                           // REC: hits on the step (1) or with MICR (0)
+    uint8_t samp[kSampParams];               // SAMPLING view settings (index p - P_SSRC)
     TrackSnap snap[kTracks];
     bool snapValid = false;
     bool running = false;
@@ -153,6 +154,8 @@ struct Seq {
 
     Trig trigs[kMaxTrigs];
     int ntrigs = 0;
+
+    Seq() { for (int i = 0; i < kSampParams; i++) samp[i] = (uint8_t)def(P_SSRC + i).def; }
 
     // ------------------------------------------------------------ parameters
     // Value of parameter p for track tr; step s >= 0: value of that step (its own value for a
@@ -179,7 +182,7 @@ struct Seq {
             case P_CLK: return clk;
             case P_SCALE: return scale;
             case P_QUANT: return quant;
-            default: return 0;
+            default: return isSampParam(p) ? samp[p - P_SSRC] : 0;
         }
     }
     bool locked(int p, int tr, int s, int pt = -1) const {
@@ -215,7 +218,7 @@ struct Seq {
             case P_CLK: clk = v; break;
             case P_SCALE: scale = v; break;
             case P_QUANT: quant = v; break;
-            default: break;
+            default: if (isSampParam(p)) samp[p - P_SSRC] = (uint8_t)v; break;
         }
     }
 

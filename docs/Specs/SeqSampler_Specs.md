@@ -1,4 +1,4 @@
-# SeqSampler — Spécifications (v0.4 : V1 + retours d'essai — gestes de GridTrig, 7 patterns, potards à rattrapage, gammes, MUTA, TRSP, SOLO / MUTE de GridTrig, sauvegarde temporaire, mode REC, potards sur toutes les pistes, LFO ; conforme au code)
+# SeqSampler — Spécifications (v0.5 : V1 + retours d'essai — gestes de GridTrig, 7 patterns, potards à rattrapage, gammes, MUTA, TRSP, SOLO / MUTE de GridTrig, sauvegarde temporaire, mode REC, potards sur toutes les pistes, LFO ; V3 : pool mono, sampling ; conforme au code)
 
 # Contexte
 
@@ -122,7 +122,7 @@ Les **8 pads** du LaunchControl choisissent la page ; les **16 potards** règlen
 | 5 | **LFO** (§ 4.1) | LFO 1 : SPD, WAVE, DEST, DEPT, MODE, FADE, PHAS, SYNC | LFO 2 : mêmes paramètres |
 | 6 | **FX** (global) | DELAY : TIME, FDBK, PING, WIDTH, HPF, LPF, —, LEV | REVERB : PRE, SIZE, DAMP, HPF, LPF, —, —, LEV |
 | 7 | **MIX** | niveaux des pistes A–H dans le mix (MIX, distinct de VOL) | PAN des pistes A–H (le même que sur AMP) |
-| 8 | **SETUP** | BPM, MAIN (volume), CLK (résolution CLOCK OUT), SCAL (gamme, 4 lettres ; nom complet en pied d'écran), QUAN (quantification du mode REC, ON par défaut) | SAMPLING (V3, § 7) |
+| 8 | **SETUP** | BPM, MAIN (volume), CLK (résolution CLOCK OUT), SCAL (gamme, 4 lettres ; nom complet en pied d'écran), QUAN (quantification du mode REC, ON par défaut) | — (le sampling a sa propre vue, § 7.3) |
 
 - Sans pad de grille tenu, la page TRIG règle les **valeurs par défaut** des pas qu'on allume ensuite (comme le Digitakt), MUTA compris.
 - **LEN** (longueur de note) : durée pendant laquelle l'enveloppe d'amplitude reste au maximum quand HOLD = NOTE (défaut), divisée par le nombre de retrigs ; ensuite vient le déclin DEC. Avec DEC = INF (défaut) le son continue jusqu'à la fin du sample (ou indéfiniment en boucle) : LEN n'a alors d'effet que si DEC < INF. Si HOLD ≠ NOTE, LEN est ignorée. LEN = INF : maintien sans fin. Un nouveau déclenchement de la piste coupe toujours la note précédente (fondu de 1,3 ms). Même logique que le Digitakt.
@@ -176,7 +176,7 @@ Couche contrôleur écrite pour SeqSampler (`SeqSamplerControl.hpp`), avec les g
 | 2 | **FILL** | couche Fill : appui = met le bit F, relâchement = l'enlève ; maintien = verrous (un pas éteint devient FILL) | Fill de la piste **tant que le bouton est tenu** ; appui bref = sélection aussi |
 | 3 | **PATTERN** | ligne t = piste t, colonnes 1–7 = patterns 1–7 ; colonne 8 tenue = copie (§ 5.4) | sélection |
 | 4 | **CLAVIER** | **seulement les notes de la gamme** : colonne +1 degré, ligne ≈ une quarte (`round(5n/12)` degrés pour une gamme de n notes : 5 en Chromatic, 3 pour 7 notes, 2 ou 3 pour 5–6 notes), pad en bas à gauche une octave sous la hauteur du sample ; **pad(s) de la hauteur d'origine du sample** (avec TUNE = 0, TRSP comprise) orange plein, autres toniques orange faible ; HOLD = NOTE : le son ne dure que pendant l'appui (puis DEC ; DEC = INF : il continue, comme avec LEN) ; joue la piste sélectionnée (avec sa TRSP, vélocité = VEL par défaut de la piste) | sélection |
-| 5 | **SAMPLES** | 64 cases du pool (nouvel appui sur 5 : cases 65–128, bouton rouge) ; case chargée vert faible, sample de la piste orange ; appui = choisit le sample de la piste et le pré-écoute | sélection |
+| 5 | **SAMPLES** (5 + 6 : vue SAMPLING, § 7.3) | 64 cases du pool (nouvel appui sur 5 : cases 65–128, bouton rouge) ; case chargée vert faible, sample de la piste orange ; appui = choisit le sample de la piste et le pré-écoute ; appui sur une case **vide** = **case cible** (clignote orange ; nouvel appui = annulée) du prochain fichier chargé par le menu ou du prochain SAVE ; **1 maintenu + pad** = retire le sample du pool (le fichier reste sur le disque ; les autres cases ne bougent pas, les pistes qui l'utilisaient deviennent muettes) | sélection |
 | 6 | **REC** (§ 5.6) | clavier de la piste sélectionnée, comme CLAVIER ; joué en lecture = enregistré | **pads de batterie** : chaque bouton joue sa piste (note TRIG par défaut) et l'enregistre ; la piste se choisit par ◄ ► |
 | 7 | **SOLO** | comme PAS | pistes appuyées ensemble, solo basculé au relâchement de la dernière |
 | 8 | **MUTE** | comme PAS | pistes appuyées ensemble, mute basculé au relâchement de la dernière |
@@ -196,6 +196,8 @@ Couche contrôleur écrite pour SeqSampler (`SeqSamplerControl.hpp`), avec les g
 | 3 maintenu (grille : vue PATTERN) + pad de la colonne c ≤ 7 (n'importe quelle ligne) | **les 8 pistes** passent au pattern c (fin de boucle, immédiat à l'arrêt), dans tous les modes |
 | 3 maintenu + 1 | **sauvegarde temporaire** des 8 pistes : pattern joué de chaque piste (pas, verrous, plage) et réglages de la piste (valeurs TRIG par défaut, SPD, SWNG, TRSP, SRC, AMP, MIX) ; pas le tempo, la gamme, mute / solo ; non enregistrée dans le patch |
 | 3 maintenu + 2 | **rappel** : chaque piste retrouve son contenu sauvegardé et redemande le pattern sauvegardé (« NOTHING SAVED » sans sauvegarde). Comme le *temp save / reload* du Digitakt, pour toutes les pistes |
+| 5 maintenu + 6 | vue **SAMPLING** (entrée / sortie), § 7.3 (V3) |
+| 1 maintenu + pad (mode SAMPLES) | **retire le sample** de la case (pas du disque) |
 | 6 maintenu + A–H | **notes aléatoires** dans la gamme sur les pas allumés du pattern joué de ces pistes, à une octave au plus de la hauteur du sample (±n degrés) |
 | 7 / 8 maintenu + A–H | pistes **marquées** (orange ; nouvel appui = démarquée), solo / mute basculé au **relâchement** de 7 / 8, sans changer de mode ; A–H montrent la vue SOLO / MUTE tant que le bouton est tenu |
 
@@ -238,56 +240,127 @@ Disposition :
   - LFO : forme des deux LFO, phase courante, destination et vitesse (§ 4.1) ;
   - MIX : 8 vumètres ;
   - TRIG : les 64 pas **en 8 × 8 comme sur la grille**, cases de 7 unités, centrés en haut de l'écran (x 92–148, y 1–57, entre la page à gauche et le BPM à droite), mêmes couleurs que les LED (vue PAS ou FILL), début / fin soulignés ; à gauche le pas tenu et l'état du Fill, à droite le pattern, la plage et le pattern demandé ;
-  - SETUP / SAMPLING : vumètre d'entrée et forme d'onde en cours d'enregistrement (V3).
+  - SAMPLING (vue de la grille, § 7.3) : forme d'onde de la prise, zone, vumètre d'entrée.
 - **Grille 2 × 8 cases** calquée sur les potards (28 × 19 unités) : nom sur 4 caractères (gris), valeur (orange) ; **case pleine orange si le pas tenu a un verrou** sur ce paramètre. Une **croix** sépare les quatre groupes de 4 potards (comme sur le LaunchControl).
 - **Pied** : nom du sample de la piste, mode de la grille ou FILL ; 2e ligne à droite, toujours : **nom complet de la gamme** (orange, gris en Chromatic) ; à gauche, par priorité : message temporaire (1,2 s : « LOCKS CLEARED », « NOT YET (V2) »…), chargement (« LOADING 12/40 »), erreur (« POOL FULL », « BAD FILE: nom »), nom long du dernier paramètre tourné.
-- Zones FLTR et SAMPLING non écrites (pages V2 / V3) ; la page SETUP montre l'occupation du pool et les images par seconde.
+- Zone FLTR non écrite (page V2) ; la page SETUP montre l'occupation du pool et les images par seconde.
 - Le coût de dessin sur le MetaModule (forme d'onde de 240 colonnes en particulier) est mesuré dès le prototype.
 
 # 7. Samples
 
 ## 7.1 Pool
 
-- **128 cases**, samples **stéréo** (ou mono, deux fois moins de place), stockés en entiers 16 bits à leur fréquence d'origine, lus avec interpolation (rapport de fréquence + TUNE / NOTE).
-- **Mémoire totale du pool : 64 Mo** ≈ 5 min 50 s en stéréo 48 kHz (≈ 11 min en mono). Au-delà : « POOL FULL », les fichiers suivants ne sont pas chargés.
-- Formats : WAV 16 / 24 bits entiers et 32 bits flottants, mono ou stéréo, toute fréquence.
+- **128 cases**, samples **mono** (V3 ; V1–V2 : stéréo), stockés en entiers 16 bits à leur fréquence d'origine, lus avec interpolation (rapport de fréquence + TUNE / NOTE). Un fichier stéréo est mixé en mono au chargement ((L + R) / 2).
+- **Mémoire totale du pool : 64 Mo** ≈ 11 min 39 s à 48 kHz. Au-delà : « POOL FULL », les fichiers suivants ne sont pas chargés.
+- Formats lus : WAV 16 / 24 bits entiers et 32 bits flottants, mono ou stéréo, toute fréquence.
+- Chaque case garde le **chemin complet** de son fichier (et son nom pour l'écran) ; le dernier dossier chargé est retenu (`lastDir`, enregistré dans le patch). Les cases d'un pool peuvent venir de dossiers différents ; un fichier déplacé ou renommé laisse sa case vide (« BAD FILE »).
+- **Racine des samples** : un fichier situé sous la racine est enregistré (patch, fichier de pool, `lastDir`, dossier d'enregistrement) par son **chemin relatif à la racine** (`Samples/Kicks/k.wav`), les autres par leur chemin complet. Rack : menu « Sample root folder (SD card or its copy)… », réglage de la machine (fichier `SeqSampler.json` du dossier utilisateur Rack, pas dans le patch) ; sans racine, chemins complets. MetaModule : `sdc:/`, puis `usb:/`. Au chargement, un chemin relatif est cherché sous chaque racine, puis tel quel. Usage conseillé : les samples sur la carte SD (ou la clé USB), utilisés dans Rack depuis la carte ou une copie de même organisation, choisie comme racine : un patch fait sur PC retrouve ses samples sur le MetaModule.
+- **Fichiers de pool** (`.sspool`, texte : `SSPOOL 1` puis une ligne `case<TAB>chemin` par case) : menus « Save the pool… » et « Load a pool (replaces the pool)… » (MetaModule : `async_save_file` / `async_open_file`). Le chargement **remplace tout le pool** et remet chaque sample **dans sa case d'origine** : les pistes (SMPL = numéro de case) retrouvent leurs sons.
+- **Retirer un sample** : 1 maintenu + pad en mode SAMPLES (§ 5.2) ; demande sans verrou depuis le fil audio (`requestRemove`, un bit par case), exécutée par le fil de chargement. **Case cible** : un pad vide en mode SAMPLES ; le prochain « Load a sample for track… » ou SAVE la remplit (sans cible : première case libre, ou après le dernier sample pour SAVE).
 - **Chargement d'un dossier** (menu du module ; MetaModule : `async_open_dir`) : les WAV du dossier par ordre alphabétique remplissent les cases libres ; aussi « Load sample into slot » pour une case. Chargement dans un **thread** (Rack : `std::thread` ; MetaModule : tâches asynchrones du SDK, `docs/async-threads.md`) ; une piste dont le sample n'est pas encore chargé reste muette.
 - Le patch enregistre le **chemin de chaque case** (pas les données audio) ; au chargement du patch, le pool est rechargé en arrière-plan.
 
 ## 7.2 Voix (par piste)
 
-Lecture (mode, début, longueur, boucle, bit / sample-rate reduction) → filtre multimode 12 dB (SVF) avec enveloppe ADSR → enveloppe d'amplitude AHD (+ maintien pendant LEN) → overdrive → panoramique et volume → envois delay / reverb → mix. Deux LFO par piste (§ 4.1 ; destinations : paramètres des pages SRC, FLTR, AMP).
+Lecture **mono** (mode, début, longueur, boucle, bit / sample-rate reduction) → filtre multimode 12 dB (SVF) avec enveloppe ADSR → enveloppe d'amplitude AHD (+ maintien pendant LEN) → overdrive → panoramique (loi de balance actuelle : centre = plein des deux côtés) et volume → envois delay / reverb → mix stéréo. Deux LFO par piste (§ 4.1 ; destinations : paramètres des pages SRC, FLTR, AMP).
 
-## 7.3 Sampling (V3)
+## 7.3 Sampling (V3, fait)
 
-- Sources : IN L+R, IN L (mono), **resampling** (sortie principale du module), une piste.
-- Déclenchement : manuel (flèche ou pad de la page SAMPLING) ou au **seuil** ; durée max 30 s ; monitoring de l'entrée.
-- Rognage début / fin aux potards sur la forme d'onde, normalisation facultative, puis rangement dans une case libre et **écriture WAV** dans un dossier choisi (`SS_001.wav`…), par un thread (code de Recorder). Le patch référence le fichier écrit.
+Enregistrer un sample dans le module, comme le menu SAMPLING du Digitakt : écouter l'entrée, enregistrer, rogner début et fin, écouter le résultat, puis le ranger dans le pool et l'écrire en WAV à côté des autres samples.
+
+### Entrée, sortie
+- **5 maintenu + 6** (SAMPLES + REC) : vue **SAMPLING** de la grille ; même geste, ou appui bref sur un bouton de mode, pour en sortir. L'enregistrement et la prise en cours sont gardés en sortant (on peut aller écouter le pattern et revenir).
+- Le sampling marche **séquenceur arrêté ou en lecture** (pas plus compliqué à faire : la prise se fait dans un tampon à part) ; en lecture, il permet le *resampling* (source MAIN) et de caler une prise sur le tempo (RLEN).
+- Pendant la vue SAMPLING, les **16 potards règlent le sampling** quelle que soit la page ; les pads de page du LaunchControl sont éteints, un appui sur l'un d'eux quitte la vue (retour en SAMPLES) et choisit la page. ▲ reste PLAY / STOP, ◄ ► choisissent la piste qui recevra le sample.
+
+### Déroulé
+1. **Écoute** : l'entrée choisie (SRC) passe dans MAIN L / R au niveau MON ; vumètre à l'écran et sur la grille.
+2. **REC** (pad 1) : THR = OFF → la prise commence tout de suite ; THR réglé → **armé** (pad 1 clignote), la prise commence quand l'entrée dépasse le seuil, avec **10 ms gardées avant** (tampon circulaire) pour ne pas couper l'attaque.
+3. **Arrêt** : REC à nouveau, ou automatiquement à la durée RLEN (si réglée, comptée depuis le début de la prise, au tempo du moment), ou tampon plein : **30 s à 48 kHz** (15 s à 96 kHz : le tampon a une taille fixe).
+4. **Rognage** : STRT / END (grossier) et SFIN / EFIN (fin) sur la forme d'onde de la prise ; l'écran zoome autour du repère pendant qu'on tourne un potard fin.
+5. **Écoute du résultat** : PLAY (pad 2) joue la zone STRT–END une fois, à la hauteur d'origine, directement dans MAIN (voix d'écoute à part, hors pistes) ; nouvel appui = arrêt. Tant que PLAY est tenu plus de 0,4 s : lecture en boucle jusqu'au relâchement.
+6. **SAVE** (pad **8**, à l'écart des autres) : la zone est copiée dans le pool, avec fondus de 2 ms aux bords (pas de clic) et normalisation si NORM = ON, puis :
+   - rangée dans la **case cible** si une case vide a été choisie en mode SAMPLES, sinon dans la **case qui suit le dernier sample du pool** (case la plus haute occupée + 1 ; si c'est la 128, première case libre ; aucune : « POOL FULL ») ;
+   - donnée à la **piste sélectionnée** (SMPL), qui peut la jouer aussitôt ;
+   - **écrite en WAV** par le fil de chargement (§ ci-dessous) ; message « SAVED 043 SS_007 » ;
+   - la prise reste affichée (on peut en tirer un deuxième morceau) jusqu'à la suivante ou CLEAR ;
+   - **pas de doublon** : la même prise avec la même zone n'est pas sauvée deux fois (« ALREADY SAVED (043) », SAVE éteint) tant que son sample est dans le pool ; un nouveau rognage ou une nouvelle prise réactive SAVE.
+7. **CLEAR** (pad 3) : abandonne la prise.
+
+Pendant l'écriture (« SAVING… » à l'écran, SAVE clignote), REC et CLEAR sont refusés : le fil lit la prise dans le tampon. REC sur une prise existante en commence une nouvelle (STRT / SFIN remis à 0, END / EFIN à 127) ; REC pendant l'armement désarme.
+
+### Grille (vue SAMPLING)
+| Pads | Rôle, LED |
+|---|---|
+| ligne 1, pad 1 **REC** | rouge faible au repos, rouge clignotant armé, rouge plein en prise |
+| ligne 1, pad 2 **PLAY** | vert faible si une prise existe, vert plein en lecture |
+| ligne 1, pad 3 **CLEAR** | rouge faible si une prise existe |
+| ligne 1, pad 8 **SAVE** | orange si une prise existe et n'est pas déjà sauvée (même zone), clignotant pendant l'écriture, éteint sinon |
+| lignes 2–7 | forme d'onde grossière de la prise : 8 colonnes = 8 tranches, hauteur = crête de la tranche (6 pads) ; vert dans STRT–END, vert faible hors zone, tête de lecture (PLAY) rouge |
+| ligne 8 | **vumètre d'entrée** (après GAIN) : −48 à 0 dB sur 8 pads, vert / orange / rouge ; le dernier pad reste rouge 1 s après un écrêtage |
+
+### Potards (vue SAMPLING)
+| Potard | Nom | Valeurs | Rôle |
+|---|---|---|---|
+| 1 | **SRC** | 4 | source : L+R (moyenne des deux entrées ; IN L seule si IN R n'est pas branchée), L, R, MAIN (*resampling* : mix principal avant VOLUME ; écoute coupée, sinon boucle) |
+| 2 | **GAIN** | 49 | gain d'entrée −24 à +24 dB (défaut 0) ; ±5 V = pleine échelle |
+| 3 | **THR** | 62 | seuil : OFF (défaut), puis −60 à 0 dB |
+| 4 | **MON** | 128 | niveau d'écoute de l'entrée dans MAIN (100 = ×1, défaut 100 ; 0 = coupé) ; vue SAMPLING seulement |
+| 5 | **RLEN** | 8 | durée de prise : FREE (arrêt manuel, 30 s max, défaut), 1, 2, 4, 8, 16, 32, 64 pas au tempo (prise d'une mesure pile pour un *loop*) |
+| 6 | **NORM** | 2 | normalisation à −0,5 dBFS au SAVE : OFF (défaut) / ON |
+| 7–8 | — | | |
+| 9 | **STRT** | 128 | début, en 128es de la prise |
+| 10 | **SFIN** | 128 | début fin : 128 crans dans un cran de STRT (soit 16 384 positions : 1,8 ms pour 30 s) |
+| 11 | **END** | 128 | fin, en 128es de la prise (toujours après le début) |
+| 12 | **EFIN** | 128 | fin fine, comme SFIN |
+| 13–16 | — | | |
+
+### Écriture du fichier
+- **Dossier** : celui choisi par le menu « Sample recording folder… » (enregistré dans le patch ; le menu affiche le dossier courant, et « Record next to the loaded samples » annule le choix), sinon `lastDir` (dossier du dernier « Load a folder of samples » ou du dernier fichier chargé). Aucun dossier connu : Rack `<dossier utilisateur Rack>/SeqSampler/`, MetaModule `sdc:/SeqSampler/` (créé si besoin par `system::createDirectories`, à vérifier sur le MetaModule).
+- **Nom** : `SS_001.wav`, `SS_002.wav`… : plus grand numéro `SS_nnn` du dossier + 1 (même règle que `REC_nnn` de Recorder ; pas de date : le MetaModule n'a pas d'horloge fiable).
+- **Format** : WAV mono 16 bits à la fréquence d'échantillonnage du moteur (celle de la prise), comme le pool.
+- Écrit par le fil de chargement (Rack : `std::thread` ; MetaModule : `AsyncThread`), en-tête WAV mono propre à SeqSampler (`writeMonoWav`, celui de Recorder est stéréo). La conversion 16 bits est l'inverse exact de la lecture : un WAV relu redonne les mêmes échantillons. La case reçoit le chemin du fichier une fois écrit : le patch le retrouve à la réouverture. Échec d'écriture : le sample reste jouable dans la case, message « WRITE FAILED (SLOT 043) » (il ne sera pas dans le patch ; Rack efface le fichier partiel, le MetaModule n'a pas de fonction pour le faire).
+
+### Écran (vue SAMPLING)
+- En-tête : « SAMPLING », état (`MONITOR`, `ARMED -24dB`, `REC 3.2s`, `READY 2.41s` = durée de la zone, `SAVING`), piste de destination (« TO C »), BPM et lecture comme ailleurs.
+- Zone graphique : **vumètre d'entrée** sur toute la largeur (y 15–20, −48 à 0 dB, vert / orange au-dessus de −6 dB / rouge 1 s après un écrêtage), trait rouge = seuil THR ; dessous (y 22–56) la forme d'onde de la prise (en cours : elle se remplit de gauche à droite sur 30 s ou RLEN, en rouge), zone STRT–END (hors zone assombri, bords verts), tête d'écoute rouge ; quand SFIN / EFIN tournent (1,5 s) : **zoom** sur 2/128 de la prise autour du repère, échantillon par échantillon (« ZOOM »).
+- Cases : les 16 potards ci-dessus. Pied, ligne 1 : « SAVE: SLOT 043, TRACK C » (case qui suivra le dernier sample ; le nom du fichier n'est connu qu'à l'écriture) ; ligne 2 : messages ; ligne 3 : le dossier d'écriture (tronqué au début), ou le dernier potard tourné.
+
+### Mémoire, CPU
+- Tampon de prise : 1 440 000 échantillons mono 16 bits (2,9 Mo ; 30 s à 48 kHz), alloué une fois à la construction, jamais dans `process()` ; un changement de fréquence d'échantillonnage efface la prise. Crêtes par blocs de 256 échantillons, tenues pendant la prise (écran, grille). La copie vers le pool (allocation), les fondus, la normalisation, les crêtes du sample et l'écriture sont faites par le fil de chargement (`Pool::doSave`).
+- Lecture de samples hors sampling : **aucun coût ajouté** (un test par échantillon). Le passage en mono **allège** les voix (une lecture interpolée au lieu de deux) et double la durée du pool.
+- En sampling (vue ouverte, prise en cours ou écoute) : une écriture dans le tampon, une crête pour le vumètre et une voix d'écoute par échantillon : mesuré à 0,18 % du temps réel sur PC (moins qu'une voix) ; hors de ces cas, l'entrée n'est pas lue.
+
+### Code, tests
+`SeqSamplerSampling.hpp` (tampon, seuil, pré-roll, vumètre, écoute), `Pool::doSave` / `writeMonoWav` (`SeqSamplerPool.hpp`), vue et potards dans `SeqSamplerControl.hpp` (page `PG_SAMPLING`), réglages globaux `P_SSRC`…`P_SEFIN` enregistrés dans le patch (`sampling`), écran `drawSampling`.
+Tests (`testSampling`) : prise manuelle et au seuil (avec les 10 ms d'avant), arrêt à RLEN / tampon plein, rognage grossier + fin, écoute une fois / en boucle, vumètre, noms `SS_nnn`, vue SAMPLING (5 + 6, pads, LED, sortie par 5 + 6 ou un pad de page), sauvegarde (case après la dernière, première libre au bout, POOL FULL, nom suivant, normalisation, fondus, relecture identique du WAV, échec d'écriture), REC refusé pendant l'écriture, SAVE refusé sur la même zone, case cible, retrait d'une case (fichier gardé), chemins relatifs à une racine, écriture / relecture d'un fichier de pool et chargement sous une autre racine ; mixage stéréo → mono au chargement (`testPoolVoice`).
 
 # 8. Entrées, sorties, façade
 
-- Façade 28 HP générée par `tools/SeqSampler/make_panel.py` (`res/SeqSampler.svg/.png`, `src/SeqSamplerLayout.hpp`) : écran 120 × 70 mm en haut, rangée PLAY, BPM, VOLUME, RUN, CLOCK, RESET, RUN, MAIN L / R, puis rangée des 8 sorties A–H et LED GRID / KNOBS. BPM et VOLUME de la façade et ceux de la page SETUP restent liés : le dernier touché l'emporte.
+- Façade 28 HP générée par `tools/SeqSampler/make_panel.py` (`res/SeqSampler.svg/.png`, `src/SeqSamplerLayout.hpp`) : écran 120 × 70 mm en haut, rangée PLAY, BPM, VOLUME, RUN, CLOCK, RESET, RUN, MAIN L / R, puis rangée des 8 sorties A–H et des entrées IN L / R. BPM et VOLUME de la façade et ceux de la page SETUP restent liés : le dernier touché l'emporte.
 - Contrôles : PLAY / STOP (bouton à LED), BPM, VOLUME ; LED d'activité MIDI GRID et KNOBS. Sans contrôleur, le module joue les patterns enregistrés.
-- Entrées : RUN (gate), IN L, IN R (V3).
+- Entrées : RUN (gate), **IN L, IN R** (V3 : sampling ; IN L seule = source mono ; ±5 V = pleine échelle).
+- Façade V3 : prises IN L / IN R dans un cadre gris « SAMPLING IN » sous MAIN ; LED MIDI GRID / KNOBS en haut à droite, à côté du titre ; textes hors écran agrandis (libellés 2,5 mm, légendes et sous-titre 2,2 mm), titre inchangé.
 - Sorties : MAIN L, MAIN R (±5 V, saturation douce au-delà) ; **8 sorties individuelles** A–H ; CLOCK (impulsions de 5 ms au plus, cadence de la page SETUP : 1/16, 1/8, 1/4, 24 ou 48 PPQ), RESET (impulsion au PLAY), RUN (gate).
-- **Sortie individuelle** : mono (L+R)/2, après l'enveloppe d'amplitude, l'overdrive et le niveau MIX de la piste, avant le panoramique et les envois ; **branchée, la piste quitte le mix principal et les effets** (point ouvert : sorties individuelles stéréo, au prix de 8 prises de plus).
+- **Sortie individuelle** : mono, après l'enveloppe d'amplitude, l'overdrive et le niveau MIX de la piste, avant le panoramique et les envois ; **branchée, la piste quitte le mix principal et les effets**.
 - Pas de câbles polyphoniques (compatibilité MetaModule).
 
 # 9. Sauvegarde, menu
 
 - Patch : pas, verrous, paramètres des pistes, FX, tempo, chemins du pool, ports MIDI, piste / page sélectionnées.
-- Menu : ports MIDI (4), Load folder, Load sample into slot, Clear pool, résolution CLOCK OUT, dossier d'enregistrement (V3).
+- Menu : ports MIDI (4), Load folder, Load sample for track (case cible, sinon première libre), Clear pool, *Save the pool…*, *Load a pool…*, *Sample root folder…* (Rack ; MetaModule : `sdc:/` puis `usb:/`, affiché), *Sample recording folder…* (§ 7.1, 7.3), résolution CLOCK OUT.
+- Patch (V3) : le dossier d'enregistrement ; pas la prise en cours (seuls les samples sauvés, par leur fichier). Chemins relatifs à la racine des samples quand ils sont dessous (§ 7.1).
 
 # 10. Étapes
 
 0. **Prototype matériel** : H4MIDI sur le MetaModule, tri par canal, LED envoyées aux deux contrôleurs, messages du LaunchControl (§ 1.3) ; écran 240 × 140 avec une forme d'onde sur le MetaModule (coût CPU).
 1. **V1 lecture** : pool (chargement d'un dossier), 8 voix stéréo (pages TRIG, SRC, AMP), séquenceur à tempo interne, sorties d'horloge, verrous, pages MIX et SETUP, écran, sorties individuelles, tests et mesure CPU sur le MetaModule.
 2. **V2** : FLTR, FX (delay, reverb sur les briques `src/dsp/`), *sound locks* (mode REC et LFO : faits).
-3. **V3** : sampling (§ 7.3).
+3. **V3** : pool et voix en mono, entrées IN L / IN R, sampling (§ 7.3) : faits.
 
 ## 10.1 V1 (code actuel)
 
-Fichiers : `SeqSamplerParams.hpp` (paramètres, lois, pages), `SeqSamplerSeq.hpp` (séquenceur), `SeqSamplerLfo.hpp` (LFO), `SeqSamplerPool.hpp` (pool, chargement WAV en tranches dans un fil séparé, crêtes pour l'écran), `SeqSamplerVoice.hpp` (voix), `SeqSamplerControl.hpp` (contrôleurs, LED), `SeqSampler.cpp` (module, écran, menu, sauvegarde JSON : pistes, patterns, verrous, chemins des samples). Tests hors Rack : `tests/SeqSampler_test.cpp` (319 vérifications ; mesure CPU : 8 voix ≈ 0,8 % du temps réel sur PC).
+Fichiers : `SeqSamplerParams.hpp` (paramètres, lois, pages), `SeqSamplerSeq.hpp` (séquenceur), `SeqSamplerLfo.hpp` (LFO), `SeqSamplerPool.hpp` (pool, chargement WAV en tranches dans un fil séparé, crêtes pour l'écran), `SeqSamplerVoice.hpp` (voix), `SeqSamplerControl.hpp` (contrôleurs, LED), `SeqSampler.cpp` (module, écran, menu, sauvegarde JSON : pistes, patterns, verrous, chemins des samples). Tests hors Rack : `tests/SeqSampler_test.cpp` (414 vérifications ; mesure CPU : 8 voix mono ≈ 0,6 % du temps réel sur PC, 0,8 % en stéréo avant la V3).
 
 Menu : charger un dossier de samples (WAV triés par nom dans les cases libres), charger un sample pour la piste choisie, vider le pool, cadence de CLOCK, effacer la piste, ports MIDI, *Resync controller LEDs*, *Select knob template*.
 
@@ -299,6 +372,7 @@ Protocole :
 5. PATTERN (3) : 7 patterns, copie par la colonne 8, 3 + pad = toutes les pistes ; 3 + 1 / 3 + 2 = sauvegarde / rappel temporaire ; CLAVIER (4) dans la gamme ; SOLO (7), MUTE (8), 7 / 8 + A–H depuis un autre mode ; sorties CLOCK / individuelles.
 5b. SETUP : SCAL (nom complet en pied d'écran) ; TRIG : MUTA, TRSP ; 6 + A–H = notes aléatoires.
 5c. REC (6) : frappes A–H et clavier en lecture, QUAN ON / OFF, LEN = durée d'appui, automation SRC / AMP, 1 + A–H = effacement ; pad de page maintenu + potard = toutes les pistes ; A–H + 1 = trigs effacés.
+5d. SAMPLING (5 + 6) : écoute de IN L / R, REC (manuel, puis au seuil), RLEN, rognage et zoom, PLAY bref / tenu, SAVE (case, piste, fichier SS_nnn dans le dossier), source MAIN pendant la lecture d'un pattern ; patch rouvert : le sample sauvé revient.
 6. Potards : après un changement de page, la valeur rejoint le potard sans saut, alignés à la butée.
 7. Enregistrer le patch, le rouvrir : patterns, verrous et samples rechargés (patchs V1 relus : pas allumés → PAS, conditions FILL / !FILL → états FILL / SANS FILL).
 8. MetaModule (plus tard) : même protocole, images par seconde et CPU.
@@ -326,8 +400,7 @@ Résultats sur le simulateur MetaModule (PC, indicatif) : 39 images/s, 1,0 ms (l
 
 - Pas aléatoires de GridTrig non repris (6 + A–H = notes aléatoires).
 - Tonique de la gamme : aucune (degré 0 = hauteur du sample, accordée par TUNE).
-- Sorties individuelles stéréo (V1 : mono).
-- Budget CPU sur le MetaModule (8 voix stéréo + filtre + 2 LFO + reverb) : option « Eco » si nécessaire.
+- Budget CPU sur le MetaModule (8 voix + filtre + 2 LFO + reverb) : option « Eco » si nécessaire.
 
 # 12. Hors périmètre
 

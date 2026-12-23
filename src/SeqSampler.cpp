@@ -1,7 +1,9 @@
-// SeqSampler - eight-track stereo sample groovebox with parameter locks, played on an 8x8 MIDI
-// grid (Launchpad Mini MK1 protocol, channel 1) and a 16-knob controller (LaunchControl mk1,
-// factory template 1, channel 9). V1: playback of a sample pool, sequencer with internal tempo,
-// pages TRIG / SRC / AMP / LFO / MIX / SETUP, screen, track outputs, clock outputs.
+// SeqSampler - eight-track sample groovebox (mono samples, stereo mix) with parameter locks, played
+// on an 8x8 MIDI grid (Launchpad Mini MK1 protocol, channel 1) and a 16-knob controller
+// (LaunchControl mk1, factory template 1, channel 9): playback of a sample pool, sequencer with
+// internal tempo, pages TRIG / SRC / AMP / LFO / MIX / SETUP, two LFOs per track, screen, track
+// outputs, clock outputs, and a SAMPLING view that records takes from IN L / IN R (or the mix)
+// into the pool and to WAV files.
 //   - both controllers are sorted by MIDI channel, whatever the port they come from (VCV Rack: one
 //     port per controller, or the same merged device twice; MetaModule: one merged port)
 //   - VCV Rack: MIDI messages are sent by a separate thread (~1 ms blocking per message to a USB
@@ -9,7 +11,7 @@
 //   - samples are loaded by a thread (VCV Rack) or an AsyncThread (MetaModule), never in process()
 // Spec: docs/Specs/SeqSampler_Specs.md. Sequencer: SeqSamplerSeq.hpp, voices: SeqSamplerVoice.hpp,
 // pool: SeqSamplerPool.hpp, controllers: SeqSamplerControl.hpp, parameters: SeqSamplerParams.hpp,
-// LFOs: SeqSamplerLfo.hpp
+// LFOs: SeqSamplerLfo.hpp, take recorder: SeqSamplerSampling.hpp
 // (no Rack dependency, tests/SeqSampler_test.cpp).
 // VCV Rack SDK 2.6.x / MetaModule plugin SDK 2.x
 //
@@ -61,11 +63,41 @@ struct OutRing {
         return true;
     }
 };
+// ---- sample roots: files under a root are stored relative to it (patch, pool files), so that the
+// same patch finds its samples on the PC (root = the SD card, or a copy of it) and on the MetaModule
+#if defined(METAMODULE)
+std::vector<std::string> sampleRoots() { return {"sdc:/", "usb:/"}; }
+#else
+std::string gSampleRoot;
+bool gRootLoaded = false;
+std::string rootSettingsPath() { return asset::user("SeqSampler.json"); }
+void loadRootSetting() {
+    if (gRootLoaded) return;
+    gRootLoaded = true;
+    json_error_t e;
+    if (json_t* r = json_load_file(rootSettingsPath().c_str(), 0, &e)) {
+        if (const char* d = json_string_value(json_object_get(r, "sampleRoot"))) gSampleRoot = d;
+        json_decref(r);
+    }
+}
+void saveRootSetting() {
+    json_t* r = json_object();
+    json_object_set_new(r, "sampleRoot", json_string(gSampleRoot.c_str()));
+    json_dump_file(r, rootSettingsPath().c_str(), JSON_INDENT(2));
+    json_decref(r);
+}
+std::vector<std::string> sampleRoots() {
+    loadRootSetting();
+    std::vector<std::string> v;
+    if (!gSampleRoot.empty()) v.push_back(gSampleRoot);
+    return v;
+}
+#endif
 }  // namespace
 
 struct SeqSampler : Module {
     enum ParamId { PLAY_PARAM, BPM_PARAM, VOLUME_PARAM, PARAMS_LEN };
-    enum InputId { RUN_INPUT, INPUTS_LEN };
+    enum InputId { RUN_INPUT, IN_L_INPUT, IN_R_INPUT, INPUTS_LEN };
     enum OutputId { CLOCK_OUTPUT, RESET_OUTPUT, RUN_OUTPUT, MAIN_L_OUTPUT, MAIN_R_OUTPUT,
                     ENUMS(TRACK_OUTPUT, ss::kTracks), OUTPUTS_LEN };
     enum LightId { PLAY_LIGHT, GRID_LIGHT, KNOBS_LIGHT, LIGHTS_LEN };
@@ -77,6 +109,9 @@ struct SeqSampler : Module {
     ss::TrackVoice voice[ss::kTracks];
     ss::TrackLfos lfos[ss::kTracks];
     bool modWas[ss::kTracks] = {};       // the LFOs modulated the voice at the last tick
+    ss::Sampler sampler;
+    int gainSeen = -1;
+    float gainLin = 1.f;
 
     // Rack: one port per controller. MetaModule: only the GRID ports are used (both controllers
     // arrive merged), shown as "Controllers".
@@ -97,6 +132,7 @@ struct SeqSampler : Module {
     std::atomic<bool> reqResync{true}, reqTemplate{false}, reqStop{false};
     std::atomic<int> reqClearTrack{-1};
     std::string lastDir;
+    std::string recordDir;               // chosen folder of the takes (empty: lastDir, else the default)
 
 #if defined(METAMODULE)
     MetaModule::AsyncThread loader{this, [this]() { pool.step(); }};
@@ -115,6 +151,8 @@ struct SeqSampler : Module {
         configParam(VOLUME_PARAM, 0.f, 127.f, 100.f, "Main volume");
         paramQuantities[VOLUME_PARAM]->snapEnabled = true;
         configInput(RUN_INPUT, "Run (gate: high = play)");
+        configInput(IN_L_INPUT, "Sampling input left (or mono)");
+        configInput(IN_R_INPUT, "Sampling input right");
         configOutput(CLOCK_OUTPUT, "Clock (resolution: SETUP page or menu)");
         configOutput(RESET_OUTPUT, "Reset (pulse at play)");
         configOutput(RUN_OUTPUT, "Run (gate)");
@@ -128,6 +166,10 @@ struct SeqSampler : Module {
         for (int t = 0; t < ss::kTracks; t++) playPos[t].store(-1.f);
         ctrl.seq = &seq;
         ctrl.pool = &pool;
+        ctrl.sampler = &sampler;
+        pool.makeDir = [](const std::string& d) { return system::createDirectories(d); };
+        pool.setRoots(sampleRoots());
+        updateRecordDir();
         seq.rng.seed(random::u32());
         for (int t = 0; t < ss::kTracks; t++)
             for (int k = 0; k < ss::kLfos; k++) lfos[t].l[k].rng.seed(random::u32());
@@ -237,6 +279,7 @@ struct SeqSampler : Module {
 
     void process(const ProcessArgs& args) override {
         const float sr = args.sampleRate;
+        if (sampler.sr != sr) sampler.setRate(sr);
         // ---- transport
         bool toggle = playTrigger.process(params[PLAY_PARAM].getValue());
         if (inputs[RUN_INPUT].isConnected()) {
@@ -328,6 +371,25 @@ struct SeqSampler : Module {
                 outputs[TRACK_OUTPUT + t].setVoltage(0.f);
             }
         }
+        // ---- sampling: input (or the mix before VOLUME), monitoring in the SAMPLING view, audition
+        const bool view = ctrl.mode == ss::GM_SAMPLING;
+        if (view || sampler.state == ss::Sampler::ARMED || sampler.state == ss::Sampler::REC || sampler.playing) {
+            const int src = seq.get(ss::P_SSRC, 0);
+            float in;
+            if (src == ss::SS_MAIN) in = 0.5f * (mainL + mainR);
+            else {
+                const float l = inputs[IN_L_INPUT].getVoltage();
+                const float r = inputs[IN_R_INPUT].isConnected() ? inputs[IN_R_INPUT].getVoltage() : l;
+                in = (src == ss::SS_L ? l : src == ss::SS_R ? r : 0.5f * (l + r)) / kVolt;
+            }
+            const int gv = seq.get(ss::P_SGAIN, 0);
+            if (gv != gainSeen) { gainSeen = gv; gainLin = std::pow(10.f, (gv + ss::def(ss::P_SGAIN).offset) / 20.f); }
+            in *= gainLin;
+            const float aud = sampler.tick(in);
+            float mon = view && src != ss::SS_MAIN ? in * seq.get(ss::P_SMON, 0) / 100.f : 0.f;
+            mainL += mon + aud;
+            mainR += mon + aud;
+        }
         const float mv = seq.mainVol / 100.f;
         outputs[MAIN_L_OUTPUT].setVoltage(10.f * ss::softClip(mainL * mv * kVolt / 10.f));
         outputs[MAIN_R_OUTPUT].setVoltage(10.f * ss::softClip(mainR * mv * kVolt / 10.f));
@@ -410,6 +472,7 @@ struct SeqSampler : Module {
         seq.quant = 1;
         seq.snapValid = false;
         seq.fillAll = false;
+        for (int i = 0; i < ss::kSampParams; i++) seq.samp[i] = (uint8_t)ss::def(ss::P_SSRC + i).def;
         ctrl.selected = 0;
         ctrl.page = ss::PG_TRIG;
         ctrl.mode = ss::GM_STEPS;
@@ -441,12 +504,64 @@ struct SeqSampler : Module {
     // ------------------------------------------------------------ samples
     void loadFolder(const std::string& dir) {
         lastDir = dir;
+        updateRecordDir();
         pool.requestFolder(dir);
     }
+    // folder of the takes: the chosen one, else the last folder of samples, else the default
+    static std::string defaultRecordDir() {
+#if defined(METAMODULE)
+        return "sdc:/SeqSampler";
+#else
+        return asset::user("SeqSampler");
+#endif
+    }
+    std::string currentRecordDir() const {
+        return !recordDir.empty() ? recordDir : !lastDir.empty() ? lastDir : defaultRecordDir();
+    }
+    void updateRecordDir() { pool.setRecordDir(currentRecordDir()); }
+    // a folder as the dialogs need it (a stored relative path: under the first root)
+    std::string shownDir(const std::string& d) {
+        if (!ss::isRelativePath(d)) return d;
+        const std::vector<std::string> c = ss::pathCandidates(d, pool.getRoots());
+        return c.empty() ? std::string() : c[0];
+    }
+    std::string dialogDir() { return shownDir(lastDir.empty() ? currentRecordDir() : lastDir); }
+    void setRoots(const std::vector<std::string>& r) { pool.setRoots(r); }
+
+    // ---- pool files: the path of each slot (relative to the sample root if under it)
+    void savePoolFile(std::string path) {
+        if (path.size() < 7 || path.compare(path.size() - 7, 7, ".sspool") != 0) path += ".sspool";
+        const std::vector<std::string> roots = pool.getRoots();
+        std::vector<std::pair<int, std::string>> e;
+        pool.uiEnter();
+        for (int i = 0; i < ss::kSlots; i++) {
+            const ss::Sample* smp = pool.get(i + 1);
+            if (smp && !smp->path.empty()) e.push_back(std::make_pair(i + 1, ss::toStoredPath(smp->path, roots)));
+        }
+        pool.uiLeave();
+        char b[40];
+        if (ss::writePoolFile(path, e)) std::snprintf(b, sizeof(b), "POOL SAVED (%d SAMPLES)", (int)e.size());
+        else std::snprintf(b, sizeof(b), "POOL NOT SAVED");
+        ctrl.message(b);
+    }
+    // replaces the whole pool; each sample goes back to its slot
+    void loadPoolFile(const std::string& path) {
+        std::vector<std::pair<int, std::string>> e;
+        if (!ss::readPoolFile(path, e)) { ctrl.message("BAD POOL FILE"); return; }
+        pool.requestClear();
+        for (const auto& x : e) pool.requestFile(x.first - 1, x.second);
+        ctrl.targetSlot.store(-1);
+        char b[40];
+        std::snprintf(b, sizeof(b), "POOL LOADED (%d SAMPLES)", (int)e.size());
+        ctrl.message(b);
+    }
+    void setRecordFolder(const std::string& d) { recordDir = d; updateRecordDir(); }
     // a file into a free slot, given to the selected track
     void loadFileForTrack(const std::string& path, int track) {
         lastDir = rec::dirName(path);
-        const int slot = pool.firstFree();
+        updateRecordDir();
+        const int ts = ctrl.targetSlot.exchange(-1);         // the target slot (SAMPLES), else the first free one
+        const int slot = ts >= 0 && !pool.get(ts + 1) ? ts : pool.firstFree();
         if (slot < 0) { ctrl.message("POOL FULL (128 SLOTS)"); return; }
         pool.requestFile(slot, path);
         seq.set(ss::P_SMPL, track, slot + 1);
@@ -476,7 +591,10 @@ struct SeqSampler : Module {
         json_object_set_new(root, "selected", json_integer(ctrl.selected));
         json_object_set_new(root, "page", json_integer(ctrl.page));
         json_object_set_new(root, "mode", json_integer(ctrl.mode));
-        json_object_set_new(root, "lastDir", json_string(lastDir.c_str()));
+        const std::vector<std::string> roots = pool.getRoots();
+        json_object_set_new(root, "lastDir", json_string(ss::toStoredPath(lastDir, roots).c_str()));
+        json_object_set_new(root, "recordDir", json_string(ss::toStoredPath(recordDir, roots).c_str()));
+        json_object_set_new(root, "sampling", intArray(seq.samp, ss::kSampParams));
         json_t* tracks = json_array();
         for (int t = 0; t < ss::kTracks; t++) {
             const ss::Track& T = seq.track[t];
@@ -525,10 +643,10 @@ struct SeqSampler : Module {
         pool.uiEnter();
         for (int i = 0; i < ss::kSlots; i++) {
             const ss::Sample* s = pool.get(i + 1);
-            if (!s) continue;
+            if (!s || s->path.empty()) continue;   // a take whose file could not be written
             json_t* e = json_array();
             json_array_append_new(e, json_integer(i));
-            json_array_append_new(e, json_string(s->path.c_str()));
+            json_array_append_new(e, json_string(ss::toStoredPath(s->path, roots).c_str()));
             json_array_append_new(samples, e);
         }
         pool.uiLeave();
@@ -556,8 +674,12 @@ struct SeqSampler : Module {
         ctrl.page = ss::pageAvailable(pg) ? pg : ss::PG_TRIG;
         ctrl.mode = clamp((int)json_integer_value(json_object_get(root, "mode")), 0, (int)ss::kGridModes - 1);
         if (json_integer_value(json_object_get(root, "version")) < 2) ctrl.mode = ss::GM_STEPS;   // modes renumbered
+        if (ctrl.mode == ss::GM_SAMPLING) ctrl.mode = ss::GM_SAMPLES;
         ctrl.releaseAllSteps();
         if (const char* d = json_string_value(json_object_get(root, "lastDir"))) lastDir = d;
+        if (const char* d = json_string_value(json_object_get(root, "recordDir"))) recordDir = d;
+        updateRecordDir();
+        if (json_t* a = json_object_get(root, "sampling")) readInts(a, seq.samp, ss::kSampParams, ss::P_SSRC);
         json_t* tracks = json_object_get(root, "tracks");
         for (int t = 0; t < ss::kTracks; t++) {
             ss::Track& T = seq.track[t];
@@ -896,23 +1018,88 @@ struct SeqSamplerDisplay : Widget {
         text(2.f, 50.f, DIM, NVG_ALIGN_LEFT, b);
     }
 
+    // SAMPLING view: input meter (with the threshold), waveform of the take, region, audition head;
+    // zoom around a marker while its fine knob turns
+    void drawSampling(SeqSampler* m) {
+        const ss::Sampler& smp = m->sampler;
+        const ss::Control& c = m->ctrl;
+        // meter: -48..0 dB over x 2..238, y 15..19
+        const float mx = 2.f, mw = 236.f;
+        auto dbX = [&](float db) { return mx + mw * clamp((db + 48.f) / 48.f, 0.f, 1.f); };
+        const float db = smp.meter > 1e-6f ? 20.f * std::log10(smp.meter) : -120.f;
+        strokeRect(mx, 15.f, mw, 5.f, FAINT);
+        fillRect(mx, 15.f, dbX(db) - mx, 5.f, smp.clipHold > 0 ? RED : db > -6.f ? AMBER : GREEN);
+        const int th = m->seq.get(ss::P_STHR, 0);
+        if (th > 0) line(dbX(ss::thrDb(th)), 13.5f, dbX(ss::thrDb(th)), 21.5f, RED, 1.2f);
+        // waveform, y 22..56
+        const float x0 = 1.f, w = 238.f, mid = 39.f, amp = 16.5f;
+        strokeRect(0.5f, 22.f, 239.f, 34.f, FAINT);
+        const int span = smp.state == ss::Sampler::READY ? smp.len : smp.state == ss::Sampler::REC ? smp.stopAt : 0;
+        if (span <= 0 || smp.len <= 0) {
+            text(120.f, 43.f, DIM, NVG_ALIGN_CENTER, smp.state == ss::Sampler::ARMED ? "WAITING FOR THE THRESHOLD" : "NO TAKE: PAD 1 = REC");
+            return;
+        }
+        // zoom: SFIN (knob 10) / EFIN (knob 12) turned in the last 1.5 s, a window of 2/128 of the take
+        const bool zs = c.lastKnob == 9 && c.lastKnobAge < 1.5f, ze = c.lastKnob == 11 && c.lastKnobAge < 1.5f;
+        double a0 = 0.0, a1 = span;
+        if ((zs || ze) && smp.state == ss::Sampler::READY) {
+            const double centre = zs ? smp.regionA : smp.regionB, half = span / 128.0;
+            a0 = std::max(0.0, centre - half);
+            a1 = std::min((double)span, centre + half);
+            if (a1 - a0 < 2.0) { a0 = 0.0; a1 = span; }
+        }
+        const double fpc = (a1 - a0) / 240.0;      // frames per column
+        nvgBeginPath(vg);
+        for (int col = 0; col < 240; col++) {
+            const int f0 = (int)(a0 + col * fpc), f1 = std::min((int)(a0 + (col + 1) * fpc), smp.len);
+            if (f0 >= smp.len) break;
+            float pk;
+            if (fpc < 4.0 * ss::kTakeBlock) {             // zoomed: samples
+                int hi = 0;
+                for (int i = f0; i < std::max(f1, f0 + 1); i++) hi = std::max(hi, std::abs((int)smp.buf[i]));
+                pk = hi / 32768.f;
+            } else {
+                pk = smp.peak(f0, std::max(f1, f0 + 1));
+            }
+            const float px = (x0 + (col + 0.5f) * w / 240.f) * S;
+            nvgMoveTo(vg, px, (mid - pk * amp - 0.5f) * S);
+            nvgLineTo(vg, px, (mid + pk * amp + 0.5f) * S);
+        }
+        nvgStrokeColor(vg, smp.state == ss::Sampler::REC ? RED : WAVE);
+        nvgStrokeWidth(vg, w / 240.f * S);
+        nvgStroke(vg);
+        if (smp.state != ss::Sampler::READY) return;
+        auto fx = [&](double f) { return x0 + w * (float)((f - a0) / (a1 - a0)); };
+        const float xa = fx(smp.regionA), xb = fx(smp.regionB);
+        if (xa > x0) fillRect(x0, 23.f, std::min(xa, x0 + w) - x0, 32.f, nvgRGBA(0, 0, 0, 170));
+        if (xb < x0 + w) fillRect(std::max(xb, x0), 23.f, x0 + w - std::max(xb, x0), 32.f, nvgRGBA(0, 0, 0, 170));
+        if (xa >= x0 && xa <= x0 + w) line(xa, 22.f, xa, 56.f, GREEN);
+        if (xb >= x0 && xb <= x0 + w) line(xb, 22.f, xb, 56.f, GREEN);
+        if (smp.playing) {
+            const float xp = fx(smp.playPos);
+            if (xp >= x0 && xp <= x0 + w) line(xp, 22.f, xp, 56.f, RED);
+        }
+        if (zs || ze) text(238.f, 33.f, DIM, NVG_ALIGN_RIGHT, "ZOOM");
+    }
+
     void drawCells(SeqSampler* m) {
         const ss::Control& c = m->ctrl;
         const int s0 = stepViewHeld(m);
+        const int pg = c.knobPage();
         char name[8], val[12];
         for (int k = 0; k < ss::kKnobs; k++) {
             const float x = cellX(k), y = cellY(k);
-            const int p = ss::knobParam(c.page, k);
-            const int t = ss::knobTrack(c.page, k, c.selected);
+            const int p = ss::knobParam(pg, k);
+            const int t = ss::knobTrack(pg, k, c.selected);
             const bool last = c.lastKnob == k && c.lastKnobAge < 2.f;
             if (p < 0) {
                 strokeRect(x + 0.5f, y, 27.f, 19.f, FAINT);
                 continue;
             }
-            const bool onStep = s0 >= 0 && c.page != ss::PG_MIX && (ss::isStepParam(p) || ss::isLockable(p));
+            const bool onStep = s0 >= 0 && pg != ss::PG_MIX && (ss::isStepParam(p) || ss::isLockable(p));
             const int v = m->seq.get(p, t, onStep ? s0 : -1);
             const bool lock = onStep && m->seq.locked(p, t, s0);
-            if (c.page == ss::PG_MIX) std::snprintf(name, sizeof(name), k < 8 ? "LV %c" : "PN %c", 'A' + t);
+            if (pg == ss::PG_MIX) std::snprintf(name, sizeof(name), k < 8 ? "LV %c" : "PN %c", 'A' + t);
             else std::snprintf(name, sizeof(name), "%s", ss::def(p).name);
             ss::formatValue(p, v, val, sizeof(val), m->seq.scale, syncFor(m, p, t, onStep ? s0 : -1));
             if (lock) fillRect(x + 1.f, y + 0.5f, 26.f, 18.f, AMBER);
@@ -920,7 +1107,7 @@ struct SeqSamplerDisplay : Widget {
             text(x + 14.f, y + 8.5f, lock ? BLACK : GREY, NVG_ALIGN_CENTER, name);
             text(x + 14.f, y + 18.f, lock ? BLACK : AMBER, NVG_ALIGN_CENTER, val);
             // LFO modulation of this parameter: a line under the cell up to the modulated value
-            if (ss::isLockable(p) && c.page != ss::PG_MIX) {
+            if (ss::isLockable(p) && pg != ss::PG_MIX) {
                 const float md = m->lfos[t].mod[p - ss::kFirstLockable];
                 if (std::fabs(md) > 0.01f) {
                     const float f = clamp((v + md) / (float)(ss::def(p).count - 1), 0.f, 1.f);
@@ -947,10 +1134,20 @@ struct SeqSamplerDisplay : Widget {
         char b[64];
         // line 1: sample of the track, grid mode, fill
         const int t = c.selected;
-        const int smpl = m->seq.get(ss::P_SMPL, t, stepViewHeld(m));
-        const ss::Sample* s = m->pool.get(smpl);
-        if (s) std::snprintf(b, sizeof(b), "%03d %.20s", smpl, s->name.c_str());
-        else std::snprintf(b, sizeof(b), smpl ? "%03d ..." : "NO SAMPLE", smpl);
+        const bool sampling = c.mode == ss::GM_SAMPLING;
+        if (sampling) {                                    // where SAVE will put the take
+            int hi = -1;
+            for (int i = 0; i < ss::kSlots; i++) if (m->pool.get(i + 1)) hi = i;
+            const int ts = c.targetSlot.load();
+            if (ts >= 0) std::snprintf(b, sizeof(b), "SAVE: SLOT %03d (TARGET), TRACK %c", ts + 1, 'A' + t);
+            else if (hi + 1 < ss::kSlots) std::snprintf(b, sizeof(b), "SAVE: SLOT %03d, TRACK %c", hi + 2, 'A' + t);
+            else std::snprintf(b, sizeof(b), "SAVE: FIRST FREE SLOT, TRACK %c", 'A' + t);
+        } else {
+            const int smpl = m->seq.get(ss::P_SMPL, t, stepViewHeld(m));
+            const ss::Sample* s = m->pool.get(smpl);
+            if (s) std::snprintf(b, sizeof(b), "%03d %.20s", smpl, s->name.c_str());
+            else std::snprintf(b, sizeof(b), smpl ? "%03d ..." : "NO SAMPLE", smpl);
+        }
         text(2.f, 111.f, DIM, NVG_ALIGN_LEFT, b);
         std::snprintf(b, sizeof(b), "%s%s", ss::gridModeName(c.mode), c.mode == ss::GM_SAMPLES && c.samplesPage ? " 2" : "");
         const bool fill = m->seq.inFill(t);
@@ -966,14 +1163,22 @@ struct SeqSamplerDisplay : Widget {
             std::snprintf(b, sizeof(b), "%s: %.14s", e == 1 ? "POOL FULL" : "BAD FILE", m->pool.lastErrorName);
             text(2.f, 122.f, RED, NVG_ALIGN_LEFT, b);
         }
-        // line 3: long name and value of the last knob turned
+        // line 3: long name and value of the last knob turned (SAMPLING: else the folder of the takes)
+        const int pg = c.knobPage();
+        const int lp = c.lastKnob >= 0 && c.lastKnobAge < 4.f ? ss::knobParam(pg, c.lastKnob) : -1;
+        if (sampling && lp < 0) {
+            const std::string d = m->pool.getRecordDir();
+            const size_t keep = 44;
+            std::snprintf(b, sizeof(b), "%s%s", d.size() > keep ? "..." : "", d.size() > keep ? d.c_str() + d.size() - (keep - 3) : d.c_str());
+            text(2.f, 133.f, GREY, NVG_ALIGN_LEFT, b);
+        }
         if (c.lastKnob >= 0 && c.lastKnobAge < 4.f) {
-            const int p = ss::knobParam(c.page, c.lastKnob);
+            const int p = lp;
             if (p >= 0) {
                 char v[12];
-                const int tt = ss::knobTrack(c.page, c.lastKnob, c.selected);
+                const int tt = ss::knobTrack(pg, c.lastKnob, c.selected);
                 const int s0 = stepViewHeld(m);
-                const bool onStep = s0 >= 0 && c.page != ss::PG_MIX && (ss::isStepParam(p) || ss::isLockable(p));
+                const bool onStep = s0 >= 0 && pg != ss::PG_MIX && (ss::isStepParam(p) || ss::isLockable(p));
                 ss::formatValue(p, m->seq.get(p, tt, onStep ? s0 : -1), v, sizeof(v), m->seq.scale, syncFor(m, p, tt, onStep ? s0 : -1));
                 if (c.lastKnobAll) std::snprintf(b, sizeof(b), "ALL %s: %s", ss::def(p).longName, v);
                 else std::snprintf(b, sizeof(b), "%c %s: %s", 'A' + tt, ss::def(p).longName, v);
@@ -986,9 +1191,31 @@ struct SeqSamplerDisplay : Widget {
         const ss::Control& c = m->ctrl;
         char b[48];
         const ss::Track& T = m->seq.track[c.selected];
-        std::snprintf(b, sizeof(b), "%c%d %s", 'A' + c.selected, T.cur + 1, ss::pageName(c.page));
-        text(2.f, 10.f, AMBER, NVG_ALIGN_LEFT, b);
-        if (c.mode == ss::GM_REC) text(52.f, 10.f, RED, NVG_ALIGN_LEFT, m->seq.quant ? "REC Q" : "REC");
+        if (c.mode == ss::GM_SAMPLING) {
+            const ss::Sampler& smp = m->sampler;
+            text(2.f, 10.f, AMBER, NVG_ALIGN_LEFT, "SAMPLING");
+            NVGcolor col = DIM;
+            switch (smp.state) {
+                case ss::Sampler::ARMED: {
+                    const int th = m->seq.get(ss::P_STHR, 0);
+                    std::snprintf(b, sizeof(b), "ARMED %ddB", (int)ss::thrDb(th));
+                    col = RED;
+                    break;
+                }
+                case ss::Sampler::REC: std::snprintf(b, sizeof(b), "REC %.1fs", smp.seconds()); col = RED; break;
+                case ss::Sampler::READY: std::snprintf(b, sizeof(b), "READY %.2fs", (smp.regionB - smp.regionA) / smp.sr); col = GREEN; break;
+                default: std::snprintf(b, sizeof(b), "MONITOR"); break;
+            }
+            if (m->ctrl.saving()) { std::snprintf(b, sizeof(b), "SAVING"); col = AMBER; }
+            text(52.f, 10.f, col, NVG_ALIGN_LEFT, b);
+            std::snprintf(b, sizeof(b), "TO %c", 'A' + c.selected);
+            text(150.f, 10.f, AMBER, NVG_ALIGN_LEFT, b);
+        } else {
+            std::snprintf(b, sizeof(b), "%c%d %s", 'A' + c.selected, T.cur + 1, ss::pageName(c.page));
+            text(2.f, 10.f, AMBER, NVG_ALIGN_LEFT, b);
+        }
+        if (c.mode == ss::GM_SAMPLING) {
+        } else if (c.mode == ss::GM_REC) text(52.f, 10.f, RED, NVG_ALIGN_LEFT, m->seq.quant ? "REC Q" : "REC");
         else if (c.allTracks()) text(52.f, 10.f, RED, NVG_ALIGN_LEFT, "ALL");
         const int s0 = stepViewHeld(m);
         if (s0 >= 0 && c.page != ss::PG_TRIG) {    // TRIG: shown beside the steps
@@ -1033,7 +1260,8 @@ struct SeqSamplerDisplay : Widget {
         }
         m->pool.uiEnter();
         drawHeader(m);
-        switch (m->ctrl.page) {
+        switch (m->ctrl.mode == ss::GM_SAMPLING ? (int)ss::PG_SAMPLING : m->ctrl.page) {
+            case ss::PG_SAMPLING: drawSampling(m); break;
             case ss::PG_TRIG: drawSteps(m); break;
             case ss::PG_SRC: drawWave(m); break;
             case ss::PG_AMP: drawEnvelope(m); break;
@@ -1085,29 +1313,83 @@ static void appendPortMenu(Menu* menu, SeqSampler* m, midi::Port* port, bool isI
 }
 
 static void openFolderDialog(SeqSampler* m) {
+    const std::string dir = m->dialogDir();
 #if defined(METAMODULE)
-    async_open_dir(m->lastDir.empty() ? "sdc:/" : m->lastDir, "Folder of WAV samples", [m](char* path) {
+    async_open_dir(dir.empty() ? "sdc:/" : dir, "Folder of WAV samples", [m](char* path) {
         if (path) { m->loadFolder(path); free(path); }
     });
 #else
-    char* path = osdialog_file(OSDIALOG_OPEN_DIR, m->lastDir.empty() ? NULL : m->lastDir.c_str(), NULL, NULL);
+    char* path = osdialog_file(OSDIALOG_OPEN_DIR, dir.empty() ? NULL : dir.c_str(), NULL, NULL);
     if (path) { m->loadFolder(path); free(path); }
+#endif
+}
+
+static void openRecordFolderDialog(SeqSampler* m) {
+    const std::string cur = m->shownDir(m->currentRecordDir());
+#if defined(METAMODULE)
+    async_open_dir(cur.empty() ? "sdc:/" : cur, "Folder of the recorded samples", [m](char* path) {
+        if (path) { m->setRecordFolder(path); free(path); }
+    });
+#else
+    char* path = osdialog_file(OSDIALOG_OPEN_DIR, cur.empty() ? NULL : cur.c_str(), NULL, NULL);
+    if (path) { m->setRecordFolder(path); free(path); }
 #endif
 }
 
 static void openFileDialog(SeqSampler* m) {
     const int t = m->ctrl.selected;
+    const std::string dir = m->dialogDir();
 #if defined(METAMODULE)
-    async_open_file(m->lastDir.empty() ? "sdc:/" : m->lastDir, "wav,WAV,Wav", "WAV sample for the selected track", [m, t](char* path) {
+    async_open_file(dir.empty() ? "sdc:/" : dir, "wav,WAV,Wav", "WAV sample for the selected track", [m, t](char* path) {
         if (path) { m->loadFileForTrack(path, t); free(path); }
     });
 #else
     osdialog_filters* filters = osdialog_filters_parse("WAV file:wav,WAV");
-    char* path = osdialog_file(OSDIALOG_OPEN, m->lastDir.empty() ? NULL : m->lastDir.c_str(), NULL, filters);
+    char* path = osdialog_file(OSDIALOG_OPEN, dir.empty() ? NULL : dir.c_str(), NULL, filters);
     osdialog_filters_free(filters);
     if (path) { m->loadFileForTrack(path, t); free(path); }
 #endif
 }
+
+static void savePoolDialog(SeqSampler* m) {
+    const std::string dir = m->dialogDir();
+#if defined(METAMODULE)
+    async_save_file(dir.empty() ? "sdc:/" : dir, "pool", "sspool", [m](char* path) {
+        if (path) { m->savePoolFile(path); free(path); }
+    });
+#else
+    osdialog_filters* filters = osdialog_filters_parse("SeqSampler pool:sspool");
+    char* path = osdialog_file(OSDIALOG_SAVE, dir.empty() ? NULL : dir.c_str(), "pool.sspool", filters);
+    osdialog_filters_free(filters);
+    if (path) { m->savePoolFile(path); free(path); }
+#endif
+}
+
+static void loadPoolDialog(SeqSampler* m) {
+    const std::string dir = m->dialogDir();
+#if defined(METAMODULE)
+    async_open_file(dir.empty() ? "sdc:/" : dir, "sspool", "SeqSampler pool (replaces the pool)", [m](char* path) {
+        if (path) { m->loadPoolFile(path); free(path); }
+    });
+#else
+    osdialog_filters* filters = osdialog_filters_parse("SeqSampler pool:sspool");
+    char* path = osdialog_file(OSDIALOG_OPEN, dir.empty() ? NULL : dir.c_str(), NULL, filters);
+    osdialog_filters_free(filters);
+    if (path) { m->loadPoolFile(path); free(path); }
+#endif
+}
+
+#if !defined(METAMODULE)
+static void sampleRootDialog(SeqSampler* m) {
+    loadRootSetting();
+    char* path = osdialog_file(OSDIALOG_OPEN_DIR, gSampleRoot.empty() ? NULL : gSampleRoot.c_str(), NULL, NULL);
+    if (!path) return;
+    gSampleRoot = path;
+    free(path);
+    saveRootSetting();
+    m->setRoots(sampleRoots());
+}
+#endif
 
 struct SeqSamplerWidget : ModuleWidget {
     SeqSamplerWidget(SeqSampler* module) {
@@ -1127,6 +1409,8 @@ struct SeqSamplerWidget : ModuleWidget {
         addParam(createParamCentered<RoundBlackKnob>(mm(L::BPM), module, SeqSampler::BPM_PARAM));
         addParam(createParamCentered<RoundBlackKnob>(mm(L::VOLUME), module, SeqSampler::VOLUME_PARAM));
         addInput(createInputCentered<PJ301MPort>(mm(L::RUN_IN), module, SeqSampler::RUN_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm(L::IN_L), module, SeqSampler::IN_L_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm(L::IN_R), module, SeqSampler::IN_R_INPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::CLOCK_OUT), module, SeqSampler::CLOCK_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::RESET_OUT), module, SeqSampler::RESET_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::RUN_OUT), module, SeqSampler::RUN_OUTPUT));
@@ -1148,6 +1432,22 @@ struct SeqSamplerWidget : ModuleWidget {
         menu->addChild(createMenuItem(std::string("Load a sample for track ") + (char)('A' + m->ctrl.selected) + "…", "",
             [=]() { openFileDialog(m); }));
         menu->addChild(createMenuItem("Clear the sample pool", "", [=]() { m->pool.requestClear(); }));
+        menu->addChild(createMenuItem("Save the pool…", "", [=]() { savePoolDialog(m); }));
+        menu->addChild(createMenuItem("Load a pool (replaces the pool)…", "", [=]() { loadPoolDialog(m); }));
+        menu->addChild(new MenuSeparator);
+#if defined(METAMODULE)
+        menu->addChild(createMenuLabel("Sample root: sdc:/, then usb:/"));
+#else
+        loadRootSetting();
+        menu->addChild(createMenuItem("Sample root folder (SD card or its copy)…", "", [=]() { sampleRootDialog(m); }));
+        menu->addChild(createMenuLabel("  " + (gSampleRoot.empty() ? std::string("none: full paths") : gSampleRoot)));
+        if (!gSampleRoot.empty())
+            menu->addChild(createMenuItem("No sample root", "", [=]() { gSampleRoot.clear(); saveRootSetting(); m->setRoots(sampleRoots()); }));
+#endif
+        menu->addChild(createMenuItem("Sample recording folder…", "", [=]() { openRecordFolderDialog(m); }));
+        menu->addChild(createMenuLabel("  " + m->shownDir(m->currentRecordDir())));
+        if (!m->recordDir.empty())
+            menu->addChild(createMenuItem("Record next to the loaded samples", "", [=]() { m->setRecordFolder(""); }));
         menu->addChild(new MenuSeparator);
         menu->addChild(createIndexSubmenuItem("Clock output", {"1/16 (one pulse per step)", "1/8", "1/4", "24 PPQN", "48 PPQN"},
             [=]() { return m->seq.clk; },

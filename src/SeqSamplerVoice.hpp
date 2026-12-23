@@ -48,7 +48,7 @@ struct Voice {
     // colour
     float bitsQ = 0.f;                  // 0 = off
     int srrHold = 1, srrCount = 0;
-    float heldL = 0.f, heldR = 0.f;
+    float held = 0.f;
     float lev = 1.f, drive = 0.f, driveComp = 1.f, gain = 1.f, panL = 1.f, panR = 1.f;
 
     void start(const Sample* smp, const VoiceSetup& vs, float sampleRate) {
@@ -125,21 +125,20 @@ struct Voice {
         if (!active) return;
         if (pool.get(smpl) != s) { active = false; return; }    // sample replaced: stop
         // read
-        float l, r;
+        float x;   // mono
         if (--srrCount < 0) {
             srrCount = srrHold - 1;
             const int i = (int)pos;
             const float fr = (float)(pos - i);
             const int j = i + 1 < s->frames ? i + 1 : i;
-            l = s->at(i, 0) + fr * (s->at(j, 0) - s->at(i, 0));
-            r = s->at(i, 1) + fr * (s->at(j, 1) - s->at(i, 1));
-            if (bitsQ > 0.f) { l = std::round(l * bitsQ) / bitsQ; r = std::round(r * bitsQ) / bitsQ; }
-            heldL = l; heldR = r;
+            x = s->at(i) + fr * (s->at(j) - s->at(i));
+            if (bitsQ > 0.f) x = std::round(x * bitsQ) / bitsQ;
+            held = x;
         } else {
-            l = heldL; r = heldR;
+            x = held;
         }
-        l *= lev; r *= lev;
-        if (drive > 0.f) { l = softClip(l * drive) * driveComp; r = softClip(r * drive) * driveComp; }
+        x *= lev;
+        if (drive > 0.f) x = softClip(x * drive) * driveComp;
         // envelope
         switch (stage) {
             case ATTACK:
@@ -163,9 +162,9 @@ struct Voice {
             g *= (float)fade / kFadeSamples;
             if (--fade == 0) { active = false; return; }
         }
-        l *= g; r *= g;
-        mL += l; mR += r;
-        pL += l * panL; pR += r * panR;
+        x *= g;
+        mL += x; mR += x;
+        pL += x * panL; pR += x * panR;
         // advance
         pos += dir * inc;
         if (dir > 0 && pos >= endF) {

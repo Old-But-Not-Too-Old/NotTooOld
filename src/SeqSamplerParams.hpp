@@ -24,6 +24,8 @@ enum ParamId {
     P_MIX,
     // SETUP page (global)
     P_BPM, P_MAIN, P_CLK, P_SCALE, P_QUANT,
+    // SAMPLING view (global, not on a page pad): source, take, trim (SeqSamplerSampling.hpp)
+    P_SSRC, P_SGAIN, P_STHR, P_SMON, P_SRLEN, P_SNORM, P_SSTRT, P_SSFIN, P_SEND, P_SEFIN,
     P_COUNT
 };
 
@@ -38,7 +40,16 @@ inline bool isGlobalParam(int p) { return p >= P_BPM && p < P_COUNT; }
 
 enum Fmt { F_INT, F_BIP, F_PCT, F_LEN, F_COND, F_RATE, F_PLAY, F_SWING, F_MICRO, F_STEP, F_BITS, F_OFFINT,
            F_SLOT, F_TIME, F_HOLD, F_DEC, F_PAN, F_BPM, F_CLK, F_NOTE, F_SCALE, F_ONOFF,
-           F_LSPD, F_LWAVE, F_LDEST, F_LMODE, F_PHASE, F_LSYNC };
+           F_LSPD, F_LWAVE, F_LDEST, F_LMODE, F_PHASE, F_LSYNC,
+           F_SSRC, F_THR, F_RLEN };
+constexpr int kSampParams = P_SEFIN - P_SSRC + 1;
+inline bool isSampParam(int p) { return p >= P_SSRC && p <= P_SEFIN; }
+enum { SS_LR, SS_L, SS_R, SS_MAIN, kSampSources };
+// THR: 0 = OFF, then -60..0 dB
+inline float thrDb(int v) { return v <= 0 ? -1e9f : (float)(v - 61); }
+// RLEN: take length in steps, 0 = free (manual stop, 30 s at most)
+constexpr int kRlens = 8;
+inline int rlenSteps(int v) { static const int8_t t[kRlens] = {0, 1, 2, 4, 8, 16, 32, 64}; return t[v < 0 ? 0 : v >= kRlens ? kRlens - 1 : v]; }
 
 struct ParamDef {
     const char* name;     // 4 characters at most (screen cells)
@@ -213,6 +224,16 @@ inline const ParamDef& def(int p) {
         {"CLK",  "Clock output",           kClks, 0, F_CLK, 0},
         {"SCAL", "Scale",                  kScales, 0, F_SCALE, 0},
         {"QUAN", "Record quantize",          2, 1, F_ONOFF, 0},
+        {"SRC",  "Sampling source",  kSampSources, 0, F_SSRC, 0},
+        {"GAIN", "Input gain (dB)",         49, 24, F_BIP, -24},
+        {"THR",  "Threshold (dB)",          62, 0, F_THR, 0},
+        {"MON",  "Input monitoring",       128, 100, F_INT, 0},
+        {"RLEN", "Take length (steps)",  kRlens, 0, F_RLEN, 0},
+        {"NORM", "Normalize at save",        2, 0, F_ONOFF, 0},
+        {"STRT", "Take start",             128, 0, F_INT, 0},
+        {"SFIN", "Take start, fine",       128, 0, F_INT, 0},
+        {"END",  "Take end",               128, 127, F_INT, 0},
+        {"EFIN", "Take end, fine",         128, 127, F_INT, 0},
     };
     return d[p < 0 ? 0 : p >= P_COUNT ? P_COUNT - 1 : p];
 }
@@ -262,6 +283,15 @@ inline void formatValue(int p, int v, char* buf, int n, int scale = 0, int sync 
         case F_LMODE: { static const char* t[kLfoModes] = {"FREE", "TRIG", "ONE", "HOLD"}; std::snprintf(buf, n, "%s", t[clampValue(p, v)]); break; }
         case F_PHASE: std::snprintf(buf, n, "%d", (v * 360 + 64) / 128); break;
         case F_LSYNC: std::snprintf(buf, n, "%s", v ? "BPM" : "FREE"); break;
+        case F_SSRC: { static const char* t[kSampSources] = {"L+R", "L", "R", "MAIN"}; std::snprintf(buf, n, "%s", t[clampValue(p, v)]); break; }
+        case F_THR:
+            if (v <= 0) std::snprintf(buf, n, "OFF");
+            else std::snprintf(buf, n, "%d", (int)thrDb(v));
+            break;
+        case F_RLEN:
+            if (v <= 0) std::snprintf(buf, n, "FREE");
+            else std::snprintf(buf, n, "%d", rlenSteps(v));
+            break;
         case F_NOTE: {
             const int x = degreeToSemis(scale, v + d.offset);
             if (x > 0) std::snprintf(buf, n, "+%d", x);
@@ -340,18 +370,19 @@ inline void formatValue(int p, int v, char* buf, int n, int scale = 0, int sync 
 }
 
 // ------------------------------------------------------------------ pages of the knob controller
-enum Page { PG_TRIG, PG_SRC, PG_FLTR, PG_AMP, PG_LFO, PG_FX, PG_MIX, PG_SETUP, kPages };
+enum Page { PG_TRIG, PG_SRC, PG_FLTR, PG_AMP, PG_LFO, PG_FX, PG_MIX, PG_SETUP, kPages,
+            PG_SAMPLING = kPages };   // knobs of the SAMPLING view (no page pad)
 constexpr int kKnobs = 16;
 inline const char* pageName(int pg) {
-    static const char* t[kPages] = {"TRIG", "SRC", "FLTR", "AMP", "LFO", "FX", "MIX", "SETUP"};
-    return t[pg < 0 ? 0 : pg >= kPages ? kPages - 1 : pg];
+    static const char* t[kPages + 1] = {"TRIG", "SRC", "FLTR", "AMP", "LFO", "FX", "MIX", "SETUP", "SAMPLING"};
+    return t[pg < 0 ? 0 : pg > kPages ? kPages : pg];
 }
 // pages not written yet (V2)
 inline bool pageAvailable(int pg) { return pg == PG_TRIG || pg == PG_SRC || pg == PG_AMP || pg == PG_LFO || pg == PG_MIX || pg == PG_SETUP; }
 
 // Knob k of page pg: parameter id, -1 if none. On MIX, knob k targets track k % 8 (see knobTrack).
 inline int knobParam(int pg, int k) {
-    static const int8_t t[kPages][kKnobs] = {
+    static const int8_t t[kPages + 1][kKnobs] = {
         {P_NOTE, P_VEL, P_LEN, P_PROB, P_COND, P_RTRG, P_MICR, P_MUTA,   P_SPD, P_SWNG, P_FIRST, P_LAST, P_TRSP, -1, -1, -1},
         {P_TUNE, P_FINE, P_PLAY, P_STRT, P_SLEN, P_LOOP, P_BITS, P_SRR,   P_SMPL, P_LEV, -1, -1, -1, -1, -1, -1},
         {-1, -1, -1, -1, -1, -1, -1, -1,   -1, -1, -1, -1, -1, -1, -1, -1},
@@ -361,8 +392,9 @@ inline int knobParam(int pg, int k) {
         {-1, -1, -1, -1, -1, -1, -1, -1,   -1, -1, -1, -1, -1, -1, -1, -1},
         {P_MIX, P_MIX, P_MIX, P_MIX, P_MIX, P_MIX, P_MIX, P_MIX,   P_PAN, P_PAN, P_PAN, P_PAN, P_PAN, P_PAN, P_PAN, P_PAN},
         {P_BPM, P_MAIN, P_CLK, P_SCALE, P_QUANT, -1, -1, -1,   -1, -1, -1, -1, -1, -1, -1, -1},
+        {P_SSRC, P_SGAIN, P_STHR, P_SMON, P_SRLEN, P_SNORM, -1, -1,   P_SSTRT, P_SSFIN, P_SEND, P_SEFIN, -1, -1, -1, -1},
     };
-    if (pg < 0 || pg >= kPages || k < 0 || k >= kKnobs) return -1;
+    if (pg < 0 || pg > kPages || k < 0 || k >= kKnobs) return -1;
     return t[pg][k];
 }
 // track a knob acts on: the selected one, except on MIX (one column per track)

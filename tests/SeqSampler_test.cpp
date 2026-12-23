@@ -25,6 +25,7 @@ static bool verbose = false;
 #define CHECK(c) do { checks++; if (!(c)) { failures++; std::printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #c); } } while (0)
 
 static const float SR = 48000.f;
+static const int kCtrlDivTest = 32;   // control block of the module
 
 // runs the sequencer for n samples, returns the sample index of each trigger of track tr
 static std::vector<long> run(Seq& s, long n, int tr = 0, std::vector<Trig>* all = nullptr) {
@@ -554,7 +555,7 @@ static bool writeWav(const std::string& path, int channels, int bits, int frames
     std::fclose(fp);
     return true;
 }
-static float ramp(int i, int c) { return c == 0 ? (i % 1000) / 1000.f : -0.5f; }
+static float ramp(int i, int c) { return (i % 1000) / 1000.f - (c == 0 ? 0.f : 0.2f); }   // mono: ramp - 0.1
 static float half(int, int) { return 0.5f; }
 
 static void testPoolVoice() {
@@ -573,10 +574,10 @@ static void testPoolVoice() {
     CHECK(a && b && !pool.get(3));                 // sorted by name; the bad file is refused
     CHECK(pool.lastError.load() == 2);
     if (a && b) {
-        CHECK(a->name == "a_half" && a->channels == 1 && a->frames == 48000 && a->rate == 24000.f);
-        CHECK(b->channels == 2 && b->frames == 1000);
-        CHECK(std::fabs(b->at(500, 0) - 0.5f) < 1e-3f && std::fabs(b->at(500, 1) + 0.5f) < 1e-3f);
-        CHECK(std::fabs(a->at(100, 1) - 0.5f) < 1e-3f);   // mono: right = left
+        CHECK(a->name == "a_half" && a->frames == 48000 && a->rate == 24000.f);
+        CHECK(b->frames == 1000 && b->data.size() == 1000);   // stereo file: mono in the pool
+        CHECK(std::fabs(b->at(500) - 0.4f) < 1e-3f);       // (L + R) / 2 = (0.5 + 0.3) / 2
+        CHECK(std::fabs(a->at(100) - 0.5f) < 1e-3f);
         CHECK(std::fabs(a->peakMax[10] - 0.5f) < 1e-3f);
         CHECK(pool.used.load() == a->bytes() + b->bytes());
     }
@@ -591,14 +592,14 @@ static void testPoolVoice() {
     CHECK(v.active);
     float mL = 0, mR = 0, pL = 0, pR = 0;
     for (int i = 0; i < 600; i++) { mL = mR = pL = pR = 0; v.render(pool, SR, mL, mR, pL, pR); }
-    CHECK(std::fabs(mL - 0.599f) < 0.01f && std::fabs(mR + 0.5f) < 0.01f);   // after the 32-sample attack
+    CHECK(std::fabs(mL - 0.499f) < 0.01f && mR == mL);   // after the 32-sample attack; mono
     for (int i = 0; i < 500; i++) v.render(pool, SR, mL, mR, pL, pR);
     CHECK(!v.active);                                 // end of sample
     // reverse
     vs.v[P_PLAY - kFirstLockable] = PLAY_REV;
     v.start(pool.get(2), vs, SR);
     for (int i = 0; i < 100; i++) { mL = mR = pL = pR = 0; v.render(pool, SR, mL, mR, pL, pR); }
-    CHECK(mL > 0.85f && mL < 0.92f);
+    CHECK(mL > 0.75f && mL < 0.82f);
     // loop: still playing long after the end
     vs.v[P_PLAY - kFirstLockable] = PLAY_LOOP;
     v.start(pool.get(2), vs, SR);
@@ -1024,7 +1025,7 @@ static void testLfo() {
     // voice: TUNE +12 doubles the speed, VOL -50 halves the gain, back without modulation
     {
         Sample* smp = new Sample();
-        smp->channels = 1; smp->frames = 48000; smp->rate = 48000.f;
+        smp->frames = 48000; smp->rate = 48000.f;
         smp->data.assign(48000, 1000);
         Voice v;
         VoiceSetup w;
@@ -1053,7 +1054,7 @@ static void testLfo() {
         }
         Voice v[kTracks];
         Sample smp;
-        smp.channels = 1; smp.frames = 1000; smp.rate = 48000.f; smp.data.assign(1000, 0);
+        smp.frames = 1000; smp.rate = 48000.f; smp.data.assign(1000, 0);
         VoiceSetup w;
         for (int i = 0; i < kLockables; i++) w.v[i] = (uint8_t)def(kFirstLockable + i).def;
         for (int t = 0; t < kTracks; t++) v[t].start(&smp, w, SR);
@@ -1062,6 +1063,278 @@ static void testLfo() {
             for (int t = 0; t < kTracks; t++) { all[t].tick(s, t, dt); v[t].modulate(all[t].mod); }
         const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
         std::printf("CPU: 16 LFOs + modulation of 8 voices, 1 s in %.2f ms (%.3f %% of real time on this PC)\n", ms, ms / 10.0);
+    }
+}
+
+
+// ------------------------------------------------------------------ SAMPLING (V3)
+static void testSampling() {
+    // take recorder: manual start / stop
+    Sampler S;
+    S.setRate(SR);
+    CHECK(S.capacity() == kTakeFrames && S.preLen == 480);
+    S.recPress(0.f, 0);
+    CHECK(S.state == Sampler::REC);
+    for (int i = 0; i < 4800; i++) S.tick(0.5f);
+    S.recPress(0.f, 0);
+    CHECK(S.state == Sampler::READY && S.len == 4800 && S.hasTake());
+    CHECK(std::abs(S.buf[100] - 16384) < 2 && std::fabs(S.peak(0, 4800) - 0.5f) < 0.01f);
+    // threshold: armed, starts above it, with the 10 ms before
+    S.recPress(0.1f, 0);
+    CHECK(S.state == Sampler::ARMED && S.len == 0 && !S.hasTake());
+    for (int i = 0; i < 2000; i++) S.tick(0.01f);
+    CHECK(S.state == Sampler::ARMED && S.len == 0);
+    S.tick(0.5f);
+    CHECK(S.state == Sampler::REC && S.len == 481);
+    CHECK(std::abs(S.buf[0] - 328) < 2 && std::abs(S.buf[480] - 16384) < 2);
+    S.recPress(0.f, 0);
+    CHECK(S.state == Sampler::READY);
+    // armed, REC again: back to idle
+    S.recPress(0.5f, 0); S.recPress(0.f, 0);
+    CHECK(S.state == Sampler::IDLE && !S.hasTake());
+    // length in frames (RLEN), buffer full
+    S.recPress(0.f, 1000);
+    for (int i = 0; i < 1500; i++) S.tick(0.2f);
+    CHECK(S.state == Sampler::READY && S.len == 1000);
+    S.recPress(0.f, 0);
+    for (int i = 0; i < kTakeFrames + 10; i++) S.tick(0.2f);
+    CHECK(S.state == Sampler::READY && S.len == kTakeFrames);
+    // trim: 16384 positions, the end after the start
+    S.clear();
+    S.recPress(0.f, 0);
+    for (int i = 0; i < 16384; i++) S.tick(i < 8192 ? 0.25f : -0.25f);
+    S.recPress(0.f, 0);
+    S.setRegion(0, kTrimSteps - 1);
+    CHECK(S.regionA == 0 && S.regionB == 16384);
+    S.setRegion(64 * 128, 64 * 128 + 1);
+    CHECK(S.regionA == 8192 && S.regionB > S.regionA && S.regionB <= 8194);
+    S.setRegion(100 * 128, 10 * 128);
+    CHECK(S.regionB == S.regionA + 1);
+    // audition: the region once, then silent; loop: still playing
+    S.setRegion(64 * 128, kTrimSteps - 1);
+    S.play(false);
+    float o = S.tick(0.f);
+    CHECK(S.playing && std::fabs(o + 0.25f) < 0.001f);
+    for (int i = 0; i < 8300; i++) S.tick(0.f);
+    CHECK(!S.playing && S.playHead() < 0.f);
+    S.play(true);
+    for (int i = 0; i < 30000; i++) S.tick(0.f);
+    CHECK(S.playing);
+    S.stop();
+    // meter, clip hold 1 s
+    S.tick(1.f);
+    CHECK(S.clipHold > 0 && S.meter >= 0.999f);
+    for (int i = 0; i < 48000; i++) S.tick(0.f);
+    CHECK(S.clipHold == 0 && S.meter < 0.05f);   // 0.3 s decay
+
+    // file names
+    CHECK(parseTakeNumber("SS_007.wav") == 7 && parseTakeNumber("SS_12.WAV") == 12);
+    CHECK(parseTakeNumber("SS_x.wav") == 0 && parseTakeNumber("REC_003.wav") == 0 && parseTakeNumber("SS_003.wav.bak") == 0);
+
+    // control: 5 held + 6, pads, LEDs, save
+    const std::string dir = "seqsampler_test_takes";
+    MKDIR(dir.c_str());
+    for (int n = 1; n <= 9; n++) { char b[64]; std::snprintf(b, sizeof(b), "%s/SS_%03d.wav", dir.c_str(), n); std::remove(b); }
+    { FILE* f = std::fopen((dir + "/SS_004.wav").c_str(), "wb"); if (f) { std::fputs("x", f); std::fclose(f); } }
+    CHECK(writeWav(dir + "/half.wav", 1, 16, 100, 48000.f, half));
+    Seq seq;
+    Pool pool;
+    Sampler sm;
+    sm.setRate(SR);
+    Control c;
+    c.seq = &seq; c.pool = &pool; c.sampler = &sm;
+    pool.requestFile(4, dir + "/half.wav");            // slot 005
+    pool.runAll();
+    pool.setRecordDir(dir);
+    const float dt = kCtrlDivTest / SR;
+    top(c, TB_SAMPLES, true); top(c, TB_RANDOM, true); top(c, TB_RANDOM, false); top(c, TB_SAMPLES, false);
+    CHECK(c.mode == GM_SAMPLING && c.knobPage() == PG_SAMPLING);
+    knob(c, 1, 64); knob(c, 1, 70);                    // GAIN
+    CHECK(seq.get(P_SGAIN, 0) > 24);
+    knob(c, 4, 64); knob(c, 4, 80);                    // RLEN
+    CHECK(seq.get(P_SRLEN, 0) > 0);
+    knob(c, 4, 0);
+    CHECK(seq.get(P_SRLEN, 0) == 0);
+    knob(c, 5, 64); knob(c, 5, 127);                   // NORM
+    CHECK(seq.get(P_SNORM, 0) == 1);
+    seq.set(P_SEND, 0, 30);
+    c.tick(dt);
+    CHECK(c.wantGrid[0] == L_RED_LOW && c.wantGrid[1] == L_OFF && c.wantGrid[2] == L_OFF);
+    CHECK(c.wantKnob[0] == L_OFF && c.wantGrid[72 + TB_SAMPLES] == L_RED);
+    gridPad(c, SP_REC, true); gridPad(c, SP_REC, false);
+    CHECK(sm.state == Sampler::REC && seq.get(P_SEND, 0) == 127);   // new take: trim reset
+    for (int i = 0; i < 9600; i++) sm.tick(0.4f * std::sin(i * 0.05f));
+    for (int k = 0; k < 8; k++) c.tick(dt);
+    CHECK(c.wantGrid[0] == L_RED);
+    CHECK(c.wantGrid[56] == L_GREEN && c.wantGrid[63] == L_OFF);   // meter: -8 dB
+    gridPad(c, SP_REC, true); gridPad(c, SP_REC, false);
+    for (int k = 0; k < 8; k++) c.tick(dt);
+    CHECK(sm.state == Sampler::READY && sm.len == 9600);
+    CHECK(c.wantGrid[1] == L_GREEN_LOW && c.wantGrid[2] == L_RED_LOW && c.wantGrid[3] == L_OFF && c.wantGrid[7] == L_AMBER);
+    CHECK(c.wantGrid[6 * 8] == L_GREEN && c.wantGrid[8] == L_OFF);   // waveform: bottom lit, top not (0.4)
+    // PLAY: once; held: loop until released
+    gridPad(c, SP_PLAY, true); gridPad(c, SP_PLAY, false);
+    CHECK(sm.playing && !sm.loop);
+    c.tick(dt);
+    CHECK(c.wantGrid[1] == L_GREEN);
+    gridPad(c, SP_PLAY, true);                         // second press: stop
+    gridPad(c, SP_PLAY, false);
+    CHECK(!sm.playing);
+    gridPad(c, SP_PLAY, true);
+    for (int k = 0; k < 1000; k++) c.tick(dt);
+    CHECK(sm.playing && sm.loop);
+    gridPad(c, SP_PLAY, false);
+    CHECK(!sm.playing);
+    // SAVE to track C: slot after the last one (006), SS_005 (SS_004 exists), normalized, fades
+    letter(c, 2);
+    seq.set(P_SSTRT, 0, 0); seq.set(P_SSFIN, 0, 0); seq.set(P_SEND, 0, 127); seq.set(P_SEFIN, 0, 127);
+    c.tick(dt);
+    gridPad(c, SP_SAVE, true); gridPad(c, SP_SAVE, false);
+    CHECK(pool.saveState.load() == 1);
+    gridPad(c, SP_REC, true); gridPad(c, SP_REC, false);   // blocked while saving
+    CHECK(sm.state == Sampler::READY && !std::strcmp(c.msg, "SAVING..."));
+    pool.runAll();
+    CHECK(pool.saveState.load() == 2);
+    c.tick(dt);
+    CHECK(pool.saveState.load() == 0 && seq.get(P_SMPL, 2) == 6);
+    CHECK(!std::strcmp(c.msg, "SAVED 006 SS_005"));
+    const Sample* t = pool.get(6);
+    CHECK(t && t->frames == 9600 && t->rate == SR && t->path == dir + "/SS_005.wav");
+    if (t) {
+        int pk = 0;
+        for (int16_t v : t->data) pk = std::max(pk, std::abs((int)v));
+        CHECK(std::abs(pk - 30935) < 3);              // -0.5 dBFS
+        CHECK(t->data[0] == 0 && std::abs((int)t->data[9599]) < 200);   // fades
+        // the file, read back
+        pool.requestFile(9, t->path);
+        pool.runAll();
+        const Sample* r = pool.get(10);
+        CHECK(r && r->frames == 9600 && r->rate == SR);
+        if (r) CHECK(r->data == t->data);
+    }
+    // the same take and region again: refused, SAVE dark
+    CHECK(c.wantGrid[7] == L_OFF);
+    gridPad(c, SP_SAVE, true); gridPad(c, SP_SAVE, false);
+    CHECK(pool.saveState.load() == 0 && !std::strcmp(c.msg, "ALREADY SAVED (006)"));
+    // another region: 011 (after the copy just loaded in 010), SS_006
+    seq.set(P_SEND, 0, 100);
+    c.tick(dt);
+    CHECK(c.wantGrid[7] == L_AMBER);
+    gridPad(c, SP_SAVE, true); gridPad(c, SP_SAVE, false);
+    pool.runAll();
+    c.tick(dt);
+    CHECK(!std::strcmp(c.msg, "SAVED 011 SS_006"));
+    // write failure: the sample is kept, without a file
+    seq.set(P_SEND, 0, 90);
+    c.tick(dt);
+    pool.setRecordDir(dir + "/missing/folder");
+    gridPad(c, SP_SAVE, true); gridPad(c, SP_SAVE, false);
+    pool.runAll();
+    c.tick(dt);
+    CHECK(!std::strcmp(c.msg, "WRITE FAILED (SLOT 012)") && pool.get(12) && pool.get(12)->path.empty());
+    // slot choice: after the last one; at the end, the first free one; none: POOL FULL
+    {
+        Pool p;
+        CHECK(p.saveSlotFor() == 0);
+        p.replace(127, new Sample());
+        CHECK(p.saveSlotFor() == 0);
+        p.replace(0, new Sample());
+        CHECK(p.saveSlotFor() == 1);
+        for (int i = 0; i < kSlots; i++) if (!p.get(i + 1)) p.replace(i, new Sample());
+        CHECK(p.saveSlotFor() == -1);
+        Sample tk; tk.data.assign(100, 1000);
+        p.saveReq = Pool::SaveReq{tk.data.data(), 100, SR, false};
+        p.saveState = 1;
+        p.runAll();
+        CHECK(p.saveState.load() == 2 && p.saveResult == Pool::SAVE_POOL_FULL);
+    }
+    // SAMPLES: an empty pad = target slot (blinks), used by the next SAVE; 1 + pad = removed
+    pool.setRecordDir(dir);
+    top(c, TB_SAMPLES, true); top(c, TB_RANDOM, true); top(c, TB_RANDOM, false); top(c, TB_SAMPLES, false);
+    CHECK(c.mode == GM_SAMPLES);
+    gridPad(c, 2, true); gridPad(c, 2, false);         // slot 003, empty
+    CHECK(c.targetSlot.load() == 2 && !std::strcmp(c.msg, "TARGET SLOT 003"));
+    c.blink = 0.f; c.tick(0.001f);
+    CHECK(c.wantGrid[2] == L_AMBER);
+    gridPad(c, 2, true); gridPad(c, 2, false);
+    CHECK(c.targetSlot.load() == -1);
+    gridPad(c, 2, true); gridPad(c, 2, false);
+    top(c, TB_SAMPLES, true); top(c, TB_RANDOM, true); top(c, TB_RANDOM, false); top(c, TB_SAMPLES, false);
+    seq.set(P_SEND, 0, 80);
+    c.tick(dt);
+    gridPad(c, SP_SAVE, true); gridPad(c, SP_SAVE, false);
+    pool.runAll();
+    c.tick(dt);
+    CHECK(!std::strcmp(c.msg, "SAVED 003 SS_007") && c.targetSlot.load() == -1 && seq.get(P_SMPL, 2) == 3);
+    top(c, TB_SAMPLES, true); top(c, TB_RANDOM, true); top(c, TB_RANDOM, false); top(c, TB_SAMPLES, false);
+    top(c, TB_RANGE, true);
+    gridPad(c, 2, true); gridPad(c, 2, false);         // 1 + pad: slot 003 removed
+    top(c, TB_RANGE, false);
+    CHECK(c.mode == GM_SAMPLES && !std::strcmp(c.msg, "SLOT 003 REMOVED"));
+    pool.runAll();
+    CHECK(!pool.get(3) && pool.get(6));
+    {   // the file is still on the disk
+        FILE* ff = std::fopen((dir + "/SS_007.wav").c_str(), "rb");
+        CHECK(ff != nullptr);
+        if (ff) std::fclose(ff);
+    }
+    top(c, TB_SAMPLES, true); top(c, TB_RANDOM, true); top(c, TB_RANDOM, false); top(c, TB_SAMPLES, false);
+    // CLEAR, then leave: 5 + 6 again
+    gridPad(c, SP_CLEAR, true); gridPad(c, SP_CLEAR, false);
+    CHECK(!sm.hasTake());
+    top(c, TB_SAMPLES, true); top(c, TB_RANDOM, true); top(c, TB_RANDOM, false); top(c, TB_SAMPLES, false);
+    CHECK(c.mode == GM_SAMPLES && c.knobPage() == c.page);
+    // a page pad leaves the view too
+    top(c, TB_SAMPLES, true); top(c, TB_RANDOM, true); top(c, TB_RANDOM, false); top(c, TB_SAMPLES, false);
+    CHECK(c.mode == GM_SAMPLING);
+    kpad(c, PG_AMP);
+    CHECK(c.mode == GM_SAMPLES && c.page == PG_AMP);
+    // paths relative to a sample root, pool files
+    {
+        std::vector<std::string> roots;
+        roots.push_back("E:\\");
+        roots.push_back("usb:/");
+        CHECK(toStoredPath("E:\\Samples\\Kicks\\k.wav", roots) == "Samples/Kicks/k.wav");
+        CHECK(toStoredPath("e:/Samples/k.wav", roots) == "Samples/k.wav");
+        CHECK(toStoredPath("usb:/Drums/s.wav", roots) == "Drums/s.wav");
+        CHECK(toStoredPath("C:/Other/x.wav", roots) == "C:/Other/x.wav");
+        CHECK(toStoredPath("E:", roots) == "." && toStoredPath("Samples/a.wav", roots) == "Samples/a.wav");
+        CHECK(isRelativePath("Samples/a.wav") && !isRelativePath("sdc:/a.wav") && !isRelativePath("/home/a.wav"));
+        std::vector<std::string> mm;
+        mm.push_back("sdc:/"); mm.push_back("usb:/");
+        std::vector<std::string> cand = pathCandidates("Samples/k.wav", mm);
+        CHECK(cand.size() == 3 && cand[0] == "sdc:/Samples/k.wav" && cand[1] == "usb:/Samples/k.wav" && cand[2] == "Samples/k.wav");
+        CHECK(pathCandidates("C:/x.wav", mm).size() == 1 && pathCandidates("a.wav", std::vector<std::string>()).size() == 1);
+        // a patch made on the PC, read where the root is another folder: same relative paths
+        std::vector<std::pair<int, std::string>> e, r;
+        e.push_back(std::make_pair(5, std::string("half.wav")));
+        e.push_back(std::make_pair(12, std::string("SS_005.wav")));
+        CHECK(writePoolFile(dir + "/kit.sspool", e));
+        CHECK(readPoolFile(dir + "/kit.sspool", r) && r == e);
+        CHECK(!readPoolFile(dir + "/half.wav", r));
+        Pool p;
+        std::vector<std::string> here;
+        here.push_back("nowhere/");
+        here.push_back(dir);
+        p.setRoots(here);
+        for (const auto& x : e) p.requestFile(x.first - 1, x.second);
+        p.runAll();
+        CHECK(p.get(5) && p.get(12) && p.get(5)->path == dir + "/half.wav" && p.get(12)->frames == 9600);
+    }
+    // CPU: the take recorder (record + meter + audition), 1 s
+    {
+        Sampler q;
+        q.setRate(SR);
+        q.recPress(0.f, 0);
+        float acc = 0.f;
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int i = 0; i < 48000; i++) acc += q.tick(0.3f * std::sin(i * 0.01f));
+        q.recPress(0.f, 0);
+        q.play(true);
+        for (int i = 0; i < 48000; i++) acc += q.tick(0.f);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        std::printf("CPU: sampling, 2 s (record, then audition) in %.2f ms (%.3f %% of real time on this PC)%s\n",
+                    ms, ms / 20.0, acc == 12345.f ? " " : "");
     }
 }
 
@@ -1074,6 +1347,7 @@ int main(int argc, char** argv) {
     testRec();
     testLfo();
     testPoolVoice();
+    testSampling();
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }
