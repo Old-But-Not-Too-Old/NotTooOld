@@ -20,7 +20,7 @@
 namespace fmlab {
 
 constexpr float TWO_PI = 6.28318530717959f;
-constexpr int CTRL = 8; // control period, in samples
+constexpr int CTRL = 8; // control period, in samples (default; see Engine::setControlPeriod)
 
 // ---------------------------------------------------------------------------
 // Calibration constants
@@ -238,7 +238,7 @@ public:
 
 	void setSampleRate(float sr) {
 		sampleRate = sr;
-		smooth = 1.f - std::exp(-(float) CTRL / (cal::SMOOTH_S * sr));
+		smooth = 1.f - std::exp(-(float) ctrl / (cal::SMOOTH_S * sr));
 		declick = 1.f - std::exp(-1.f / (cal::DECLICK_S * sr));
 		first = true;
 	}
@@ -259,7 +259,7 @@ public:
 	Output process(const Params& p) {
 		gates(p);
 		if (counter == 0) control(p);
-		if (++counter >= CTRL) counter = 0;
+		if (++counter >= ctrl) counter = 0;
 
 		Output o;
 		o.out = o.x = o.y = 0.f;
@@ -335,6 +335,20 @@ public:
 		return o;
 	}
 
+	// The next control period takes the parameters at once, without smoothing nor algorithm
+	// crossfade (SeqFM: a note that starts from silence, possibly with another sound).
+	void jump() { first = true; }
+
+	// Control period in samples (CTRL by default). SeqFM: 16 in Eco mode, eight voices at once.
+	void setControlPeriod(int n) {
+		n = n < 1 ? 1 : n;
+		if (n == ctrl) return;
+		ctrl = n;
+		counter = 0;
+		times = Times(); // envelope coefficients of the filter depend on the control rate
+		setSampleRate(sampleRate);
+	}
+
 	float ampLevel() const { return envAmp.v; }
 	float envALevel() const { return envA.v; }
 	float envBLevel() const { return envB.v; }
@@ -343,6 +357,7 @@ private:
 	const Tables& tab;
 	const float* deci;
 	float sampleRate, smooth;
+	int ctrl = CTRL;
 	int os, counter;
 	bool first, silent, lastGate;
 
@@ -429,7 +444,7 @@ private:
 	void control(const Params& p) {
 		os = (p.hq && sampleRate < 80000.f) ? 2 : 1;
 		const float osr = sampleRate * (float) os;
-		const float invN = first ? 1.f : 1.f / (float) CTRL;
+		const float invN = first ? 1.f : 1.f / (float) ctrl;
 		if (first) sHarm = sDet = sFb = sMix = sLa = sLb = sBright = sDrive = sRes = sCut = sFenv = sVel
 			= sW[0] = sW[1] = sW[2] = 0.f;
 
@@ -564,7 +579,7 @@ private:
 	}
 	void envelopes(const Params& p) {
 		if (timesRate != sampleRate) { times = Times(); timesRate = sampleRate; }
-		const float ctl = sampleRate / (float) CTRL;
+		const float ctl = sampleRate / (float) ctrl;
 		if (changed(0, p.aAtk)) envA.ka = Envelope::attackCoef(p.aAtk, sampleRate);
 		if (changed(1, p.aDec)) envA.kd = Envelope::decayCoef(p.aDec, sampleRate);
 		if (changed(2, p.bAtk)) envB.ka = Envelope::attackCoef(p.bAtk, sampleRate);

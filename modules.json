@@ -223,6 +223,14 @@
              "fr": "Groovebox à 8 pistes de samples avec parameter locks et sampling intégré, jouée sur une grille 8×8 et un contrôleur à 16 potards",
              "en": "Eight-track sample groovebox with parameter locks and in-module sampling, played on an 8×8 grid and a 16-knob controller"}},
 
+    {"slug": "SeqFM", "status": "dev", "name": "SeqFM",
+     "description": "Eight-track FM groovebox: one four-operator FM voice per track, parameter locks, two LFOs per track, a pool of 128 sounds, played on an 8x8 grid and a 16-knob MIDI controller",
+     "tags": ["Synth voice", "Sequencer", "MIDI"],
+     "sources": ["src/SeqFM.cpp"],
+     "doc": {"category": "sources", "hp": 28, "guide": false,
+             "fr": "Groovebox FM à 8 pistes (une voix FM à quatre opérateurs par piste) avec parameter locks et pool de 128 sons, jouée sur une grille 8×8 et un contrôleur à 16 potards",
+             "en": "Eight-track FM groovebox (one four-operator FM voice per track) with parameter locks and a pool of 128 sounds, played on an 8×8 grid and a 16-knob controller"}},
+
     {"slug": "Duet", "status": "dev", "name": "Duet",
      "description": "Two digital oscillators: 20 synthesis algorithms with one key parameter each, cross-modulation by normalling",
      "tags": ["Oscillator", "Dual"],

@@ -85,6 +85,7 @@ FM-LAB → `g++ -std=c++11 -O2 -I src tests/FMLab_test.cpp -o fmlab_test && ./fm
 Ambre → `g++ -std=c++11 -O2 -I src tests/Ambre_test.cpp -o ambre_test && ./ambre_test` (`-v` : mesures ; groupes lançables séparément, donc en parallèle : `pitch wave alias interact filter env robust`, et `cpu` seul ; `render <dossier> [nom…]` : sons à écouter).
 GridTrig → `g++ -std=c++11 -O2 -I src tests/GridTrig_test.cpp -o gridtrig_test && ./gridtrig_test` (séquenceur, gestes du contrôleur et envoi des LED, MIDI simulé ; `-v` : grille affichée, vitesses, motifs euclidiens).
 SeqSampler → `g++ -std=c++11 -O2 -I src tests/SeqSampler_test.cpp -o seqsampler_test && ./seqsampler_test` (séquenceur, paramètres, verrous, gestes des deux contrôleurs et LED, mode REC, LFO, pool et chargement WAV, voix, sampling et écriture WAV ; MIDI simulé ; mesures CPU). Module propre au matériel de l'auteur : reste en `dev`, jamais publié.
+SeqFM → `g++ -std=c++11 -O2 -I src tests/SeqFM_test.cpp -o seqfm_test && ./seqfm_test` (paramètres, sons d'usine, verrous de son, couche contrôleur, voix : justesse, retrig sans clic, glide, legato, LFO ; mesures CPU ; `render <dossier>` : un WAV par son d'usine et un pattern de démonstration). Groovebox FM de SeqSampler (même matériel) : reste en `dev`, jamais publiée ; sons d'usine générés par `tools/SeqFM/make_sounds.py` (→ `src/SeqFMFactory.hpp`).
 
 ## Ajouter / renommer un module
 

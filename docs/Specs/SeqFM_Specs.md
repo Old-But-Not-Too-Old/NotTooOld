@@ -1,0 +1,96 @@
+# SeqFM — Spécifications (v0.1 : première version, conforme au code)
+
+# Contexte
+
+Groovebox FM 8 pistes, sur le modèle du Digitone d'Elektron : une voix FM à 4 opérateurs par piste (le moteur de FM-LAB, `src/FMLabEngine.hpp`), séquenceur, verrous et contrôleurs **repris de SeqSampler** (`SeqSampler_Specs.md`). Pas de samples : le pool contient **128 sons** (réglages de voix nommés), qu'on charge sur une piste ou qu'on verrouille sur un pas (*sound lock*).
+
+Comme SeqSampler, le module est taillé pour le matériel de l'auteur (Launchpad Mini MK1 + LaunchControl mk1 via H4MIDI) : il **reste en `dev`**, jamais publié. Réalisation indépendante, sans lien avec Elektron.
+
+Ce document ne décrit que ce qui diffère de SeqSampler ; tout le reste (contrôleurs § 1, séquenceur § 2, verrous § 3, gestes de grille § 5, mode REC § 5.6, règles d'écran § 6) est identique.
+
+**Fichiers**
+
+| Fichier | Rôle |
+|---|---|
+| `src/SeqFM.cpp` | module, thread MIDI, pool (JSON, fichiers `.sfmpool`), écran, menu |
+| `src/SeqFMParams.hpp` | identifiants, plages, formats, pages des potards, lois (temps, coupure, ratios), dessins des algorithmes |
+| `src/SeqFMSeq.hpp` | séquenceur (copie adaptée de `SeqSamplerSeq.hpp`) ; `Seq::value()` = verrou du pas, sinon son verrouillé, sinon valeur de la piste |
+| `src/SeqFMControl.hpp` | couche contrôleur (copie adaptée de `SeqSamplerControl.hpp`, sans sampling) |
+| `src/SeqFMPool.hpp` | `Sound` (nom + 52 valeurs), `SoundPool` (128 cases) |
+| `src/SeqFMVoice.hpp` | voix : `fmlab::Engine` + résolution des valeurs (verrous, LFO, vélocité) |
+| `src/SeqFMLfo.hpp` | 2 LFO par piste (copie adaptée de `SeqSamplerLfo.hpp`) |
+| `src/SeqFMFactory.hpp` | sons d'usine, **généré** par `tools/SeqFM/make_sounds.py` |
+| `src/SeqFMLayout.hpp`, `res/SeqFM.svg/.png` | **générés** par `tools/SeqFM/make_panel.py` |
+| `tests/SeqFM_test.cpp` | tests hors Rack |
+
+# 1. Voix
+
+- Une voix par piste (8 voix, monophoniques). Moteur FM-LAB inchangé pour FM-LAB lui-même ; deux ajouts : `jump()` (prochain contrôle sans lissage, pour une note qui part du silence) et `setControlPeriod(n)`.
+- **Qualité** (menu) : HQ = suréchantillonnage ×2 et contrôle toutes les 8 frames (comme FM-LAB) ; **Eco** = sans suréchantillonnage, contrôle toutes les 16 frames. Défaut : HQ sur Rack, Eco sur MetaModule.
+- **Silence** : quand l'enveloppe d'amplitude est finie et 512 échantillons écoulés (extinction du déclic), la voix ne calcule plus rien (ni moteur, ni contrôle, ni LFO).
+- **Déclenchement** : retrig propre (gate bas pendant un échantillon si la note précédente tenait encore) ; **SLID** (page TRIG) sur un pas : legato, l'enveloppe ne redémarre pas si la note précédente tient encore ; **GLID** (page AMP) : temps de portamento (exponentiel).
+- **Vélocité** : jusqu'à 100, agit sur la brillance (indices de modulation) et le niveau ; au-dessus, seulement sur le niveau.
+- Sortie : saturation douce, panoramique à puissance constante, VOL, MIX.
+
+# 2. Paramètres (52 verrouillables par piste)
+
+Toutes les valeurs sont des entiers 0–127 (sauf mention), verrouillables par pas, enregistrées dans un son.
+
+| Page | Potards 1–8 | Potards 9–16 |
+|---|---|---|
+| **TRIG** | NOTE VEL LEN PROB COND RTRG MICR MUTA (valeurs de pas) | SPD SWNG FRST LAST TRSP **SLID** |
+| **SYN1** | ALGO (1–8) RATC RATA RATB1 RATB2 HARM DTUN FDBK | OMIX BRIG TUNE (±36 demi-tons) FINE (±50 cents) **SND** |
+| **SYN2** | enveloppe de modulation A : ATK DEC END LEV ; B : ATK DEC END LEV | — |
+| **FLTR** | CUT RES TYPE (LP24 / LP12 / HP12) FENV (±) FATK FDEC KTRK DRIV | — |
+| **AMP** | ATK DEC SUS REL (127 = INF) PAN VOL GLID | — |
+| **LFO** | LFO 1 : SPD WAVE DEST DEPT MODE FADE PHAS SYNC | LFO 2 : idem |
+| **MIX** | MIX des pistes 1–8 | PAN des pistes 1–8 |
+| **SETUP** | BPM MAIN CLK SCALE QUANT CLIK | — |
+
+- Temps (`fmTime`) : 0 → 0,5 ms ; 1–127 → 2 ms à 30 s, loi exponentielle. Coupure : 20 Hz à 20 kHz, logarithmique. Ratios : tables de FM-LAB.
+- **SND** sans pas tenu : parcourt le pool (charge le son de la case sur la piste). Avec un pas tenu : **verrou de son** — le pas joue avec les valeurs du son (les verrous du pas restent prioritaires). « LOCK nnn » dans le pied de l'écran.
+- **Destinations LFO** (16, toutes continues) : ---, TUNE, FINE, RATA, HARM, DTUN, FDBK, MIX (OMIX), BRIG, ALEV, BLEV, CUT, RES, DRIV, PAN, VOL. Formes, modes, fondu, phase, synchro : SeqSampler § 4.1.
+- Les entrées CV de FM-LAB sont remplacées par les LFO.
+
+# 3. Pool de sons
+
+- 128 cases ; un son = nom (16 caractères, majuscules) + 52 valeurs. SND d'un son enregistré = 0.
+- Au démarrage d'un nouveau module : pool par défaut de l'utilisateur (`SeqFM_default.sfmpool` dans le dossier utilisateur de Rack, menu « Save the pool as the default of new modules »), sinon **25 sons d'usine** : 13 sons conçus (FM BASS, ACID FM, E-PIANO, BELL, PLUCK, SOFT PAD, ORGAN, BRASS, DIGI LEAD, FM KICK, FM SNARE, METAL HAT, WOOD TOM) et les 12 presets de FM-LAB convertis.
+- Le pool est enregistré dans le patch ; fichiers `.sfmpool` (JSON `{"seqfmPool":1, "sounds":[[case, nom, [valeurs…]], …]}`) par le menu (« Save the sound pool… », « Load a sound pool… », « Factory sounds »).
+- **Mode SOUNDS** (bouton 5 de la grille ; nouvel appui : cases 65–128, bouton rouge) :
+  - pad d'une case pleine : charge le son sur la piste sélectionnée (copie dans les valeurs de la piste, SND = la case) et le pré-écoute 0,3 s ;
+  - pad d'une case vide, ou **6 maintenu + pad** : enregistre le son de la piste dans la case (nom du son d'origine, sinon « USER nnn ») ;
+  - **1 maintenu + pad** : vide la case ;
+  - LED : son de la piste orange, autres cases pleines vert faible ; 6 tenu : cases vides rouge faible.
+- Renommer : champ du menu (Rack), appliqué au son de la case chargée sur la piste.
+- Pied de l'écran : nom du son de la piste, « * » si ses valeurs diffèrent de la case.
+
+# 4. Écran
+
+Toile 240 × 140, règles de SeqSampler § 6. Zone graphique selon la page :
+
+- **TRIG** : pas du pattern ; **SYN1** : schéma de l'algorithme (opérateurs, liaisons, feedback), ratios, barre de mix X/Y, niveau de sortie ; **SYN2** : enveloppes A et B avec leur niveau en direct ; **FLTR** : courbe de réponse, coupure, enveloppe du filtre ; **AMP** : ADSR avec la durée de gate (LEN), niveau en direct ; **LFO** : formes et valeurs ; **MIX** : niveaux et panoramiques ; **SETUP** : nombre de sons, qualité, voix actives, images/s.
+- Cases des potards en bas, comme SeqSampler.
+
+# 5. Entrées, sorties, façade
+
+28 HP. Rangée A : PLAY, BPM, VOLUME, entrée RUN, sorties CLOCK / RESET / RUN. Rangée B : sorties des pistes A–H, MAIN L / R. Écran 120 × 70 mm.
+
+# 6. Sauvegarde
+
+JSON du patch : par piste les valeurs de trig par défaut, les 52 paramètres, SPD, swing, TRSP, MIX, mute / solo, pattern et 7 patterns (pas, verrous) ; le pool ; la qualité (seulement si elle diffère du défaut de la plateforme) ; CLIK ; dernier dossier.
+
+# 7. CPU (mesures PC, tests hors Rack)
+
+| Cas | Eco | HQ |
+|---|---|---|
+| 8 voix réglages durs (HARM, DRIV, filtre) | 4,5 % | 7,9 % |
+| 8 voix silencieuses | 0,25 % | |
+
+Soit ~0,5 % par voix en Eco sur PC. Sur MetaModule, à mesurer : si besoin, réduire le nombre de voix actives ou allonger encore la période de contrôle en Eco.
+
+# 8. Points ouverts
+
+- Mesure CPU et essai sur le MetaModule.
+- Guide utilisateur (FR + EN) une fois l'ergonomie validée.
+- Presets d'usine (patchs de démonstration).
