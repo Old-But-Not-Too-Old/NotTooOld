@@ -145,4 +145,32 @@ struct Sampler {
     }
 };
 
+// Metronome of the takes: a short sine click on each beat (accent on the first beat of the bar),
+// mixed into MAIN after the sampling input (never recorded, even from MAIN).
+// Beats follow the sequencer while it plays, else a count started with the take (beat() is told
+// the beat index by the module).
+struct Metronome {
+    float phase = 0.f, inc = 0.f, env = 0.f, decay = 0.f;
+    long last = -1;
+    void reset() { last = -1; }
+    // beat index (beats since a start); a new index sounds the click
+    void beat(long idx, float sr) {
+        if (idx == last) return;
+        last = idx;
+        const bool accent = idx % 4 == 0;
+        inc = (accent ? 1600.f : 1000.f) / sr;
+        phase = 0.f;
+        env = 1.f;
+        decay = std::exp(-1.f / (0.012f * sr));   // ~ 50 ms audible
+    }
+    float tick() {
+        if (env < 1e-4f) return 0.f;
+        const float s = std::sin(6.2831853f * phase) * env;
+        phase += inc;
+        if (phase >= 1.f) phase -= 1.f;
+        env *= decay;
+        return s;
+    }
+};
+
 }  // namespace ss

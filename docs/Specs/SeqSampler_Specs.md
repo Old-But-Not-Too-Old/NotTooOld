@@ -2,14 +2,14 @@
 
 # Contexte
 
-Groovebox à **8 pistes de samples stéréo** avec séquenceur 64 pas et *parameter locks*, pour VCV Rack 2 et le 4ms MetaModule (même code source, cf. `CLAUDE.md`). Ligne directrice : se rapprocher des possibilités du Digitakt (mk1) d'Elektron, adaptées à deux contrôleurs MIDI pilotés **en dur** par le module (comme GridTrig) :
+Groovebox à **8 pistes de samples** (mono depuis la V3) avec séquenceur 64 pas et *parameter locks*, pour VCV Rack 2 et le 4ms MetaModule (même code source, cf. `CLAUDE.md`). Ligne directrice : se rapprocher des possibilités du Digitakt (mk1) d'Elektron, adaptées à deux contrôleurs MIDI pilotés **en dur** par le module (comme GridTrig) :
 
 - **grille** : Novation Launchpad Mini MK1 (64 pads + 16 boutons ronds, LED bicolores) — séquence, pistes, modes ;
 - **potards** : Novation LaunchControl mk1 (16 potards, 8 pads à LED, 4 flèches) — pages de paramètres, *parameter locks* ;
 - un **écran** sur la façade : forme d'onde, paramètres, verrous.
 
-- Slug et nom : **`SeqSampler`** / **SeqSampler**. Statut **`dev` définitivement** : module propre au matériel de l'auteur, **jamais publié** (pas de passage en release, pas de guide sur le site ; un guide brouillon reste possible).
-- Description : *« Eight-track stereo sample groovebox with parameter locks, played on an 8x8 grid and a 16-knob MIDI controller »*. Tags : `Sampler`, `Sequencer`, `Drum`, `MIDI`. Catégorie `sources`.
+- Slug et nom : **`SeqSampler`** / **SeqSampler**. Statut **`dev` définitivement** : module propre au matériel de l'auteur, **jamais publié** (pas de passage en release, pas de guide sur le site). Guide brouillon `docs/SeqSampler.md` / `.en.md` (visible avec `mkdocs serve`), figures générées par `tools/SeqSampler/make_doc_figures.py` (grilles, contrôleur de potards, maquettes d'écran fidèles à `SeqSamplerDisplay`) : à régénérer et à mettre à jour quand les gestes, les LED ou l'écran changent.
+- Description : *« Eight-track sample groovebox with parameter locks and in-module sampling, played on an 8x8 grid and a 16-knob MIDI controller »*. Tags : `Sampler`, `Sequencer`, `Drum`, `MIDI`. Catégorie `sources`.
 - Aucun nom de marque dans le nom, le slug ou sur la façade (le code peut chercher « Launchpad » / « Launch Control » dans le nom des périphériques).
 - Organisation prévue :
   - `src/SeqSampler.cpp` : module, widget, écran, ports MIDI, threads de chargement / écriture ;
@@ -122,7 +122,7 @@ Les **8 pads** du LaunchControl choisissent la page ; les **16 potards** règlen
 | 5 | **LFO** (§ 4.1) | LFO 1 : SPD, WAVE, DEST, DEPT, MODE, FADE, PHAS, SYNC | LFO 2 : mêmes paramètres |
 | 6 | **FX** (global) | DELAY : TIME, FDBK, PING, WIDTH, HPF, LPF, —, LEV | REVERB : PRE, SIZE, DAMP, HPF, LPF, —, —, LEV |
 | 7 | **MIX** | niveaux des pistes A–H dans le mix (MIX, distinct de VOL) | PAN des pistes A–H (le même que sur AMP) |
-| 8 | **SETUP** | BPM, MAIN (volume), CLK (résolution CLOCK OUT), SCAL (gamme, 4 lettres ; nom complet en pied d'écran), QUAN (quantification du mode REC, ON par défaut) | — (le sampling a sa propre vue, § 7.3) |
+| 8 | **SETUP** | BPM, MAIN (volume), CLK (résolution CLOCK OUT), SCAL (gamme, 4 lettres ; nom complet en pied d'écran), QUAN (quantification du mode REC, ON par défaut), CLIK (niveau du métronome, OFF par défaut ; même réglage que dans la vue SAMPLING) | — (le sampling a sa propre vue, § 7.3) |
 
 - Sans pad de grille tenu, la page TRIG règle les **valeurs par défaut** des pas qu'on allume ensuite (comme le Digitakt), MUTA compris.
 - **LEN** (longueur de note) : durée pendant laquelle l'enveloppe d'amplitude reste au maximum quand HOLD = NOTE (défaut), divisée par le nombre de retrigs ; ensuite vient le déclin DEC. Avec DEC = INF (défaut) le son continue jusqu'à la fin du sample (ou indéfiniment en boucle) : LEN n'a alors d'effet que si DEC < INF. Si HOLD ≠ NOTE, LEN est ignorée. LEN = INF : maintien sans fin. Un nouveau déclenchement de la piste coupe toujours la note précédente (fondu de 1,3 ms). Même logique que le Digitakt.
@@ -222,6 +222,7 @@ Les gestes 1 / 2 + pads valent dans les vues de pas (PAS, FILL, SOLO, MUTE). Att
 - Appui bref sur 6 : mode REC (bouton 6 rouge, clignotant pendant la lecture ; écran : « REC » en rouge dans l'en-tête, « REC Q » si QUAN = ON). 6 maintenu + A–H reste « notes aléatoires ».
 - Séquence arrêtée : REC armé, les pads jouent sans rien écrire ; l'enregistrement commence au PLAY.
 - **Grille** : clavier de la piste sélectionnée (mêmes notes et LED que CLAVIER, NOTE limitée à ±24 degrés). **A–H** : pads de batterie, note TRIG par défaut de la piste ; pas de sélection (◄ ► choisissent la piste). VEL = VEL par défaut de la piste (le Launchpad Mini MK1 n'envoie pas de vélocité).
+- **Métronome** : CLIK (page SETUP, ou vue SAMPLING) > 0 → clic sur chaque temps pendant la lecture en mode REC (1,6 kHz sur le 1er temps de 4, 1 kHz sinon), dans MAIN, jamais enregistré.
 - **Placement** : chaque piste suit sa tête de lecture (SPD, plage). La frappe va sur le pas le plus proche — le dernier pas évalué, puisque les pas sont évalués un demi-pas à l'avance. QUAN = ON (défaut) : sur le pas ; OFF : l'écart va dans MICR (±23/48, swing compris).
 - Le pas écrit prend les valeurs TRIG par défaut de la piste (état PAS, même en Fill), la note jouée ; ses verrous sont gardés. Ses déclenchements déjà planifiés pour ce passage sont annulés : une frappe juste avant un pas ne le fait pas rejouer, il rejoue à la boucle suivante.
 - **LEN** = durée d'appui du pad, arrondie à la valeur de LEN la plus proche (hors INF). Le son joué en direct suit aussi l'appui quand HOLD = NOTE (comme en CLAVIER).
@@ -285,16 +286,17 @@ Enregistrer un sample dans le module, comme le menu SAMPLING du Digitakt : écou
    - **écrite en WAV** par le fil de chargement (§ ci-dessous) ; message « SAVED 043 SS_007 » ;
    - la prise reste affichée (on peut en tirer un deuxième morceau) jusqu'à la suivante ou CLEAR ;
    - **pas de doublon** : la même prise avec la même zone n'est pas sauvée deux fois (« ALREADY SAVED (043) », SAVE éteint) tant que son sample est dans le pool ; un nouveau rognage ou une nouvelle prise réactive SAVE.
-7. **CLEAR** (pad 3) : abandonne la prise.
+7. **CLEAR** (pad **6**, près de SAVE, loin de REC / PLAY) : abandonne la prise.
 
-Pendant l'écriture (« SAVING… » à l'écran, SAVE clignote), REC et CLEAR sont refusés : le fil lit la prise dans le tampon. REC sur une prise existante en commence une nouvelle (STRT / SFIN remis à 0, END / EFIN à 127) ; REC pendant l'armement désarme.
+La sauvegarde est faite **par tranches courtes** par le fil de chargement (une tâche asynchrone longue peut figer le MetaModule) : COPY (16 384 trames par tranche), NORM, PEAKS (16 colonnes), FILE (dossier, nom, en-tête), WRITE (4096 trames par `fwrite`, tranche refaite plus tard si la carte n'écrit pas tout, abandon après ~2 s), puis la case est remplie (rechoisie si elle a été prise entre-temps). L'en-tête de l'écran montre l'étape (« SAVE WRITE 40% »), SAVE clignote. REC et CLEAR ne sont refusés que pendant COPY (le fil lit alors la prise) ; un second SAVE attend la fin du premier. REC sur une prise existante en commence une nouvelle (STRT / SFIN remis à 0, END / EFIN à 127) ; REC pendant l'armement désarme.
 
 ### Grille (vue SAMPLING)
 | Pads | Rôle, LED |
 |---|---|
 | ligne 1, pad 1 **REC** | rouge faible au repos, rouge clignotant armé, rouge plein en prise |
 | ligne 1, pad 2 **PLAY** | vert faible si une prise existe, vert plein en lecture |
-| ligne 1, pad 3 **CLEAR** | rouge faible si une prise existe |
+| ligne 1, pad 6 **CLEAR** | rouge faible si une prise existe |
+| ligne 1, pads 3–5, 7 | sans effet, éteints |
 | ligne 1, pad 8 **SAVE** | orange si une prise existe et n'est pas déjà sauvée (même zone), clignotant pendant l'écriture, éteint sinon |
 | lignes 2–7 | forme d'onde grossière de la prise : 8 colonnes = 8 tranches, hauteur = crête de la tranche (6 pads) ; vert dans STRT–END, vert faible hors zone, tête de lecture (PLAY) rouge |
 | ligne 8 | **vumètre d'entrée** (après GAIN) : −48 à 0 dB sur 8 pads, vert / orange / rouge ; le dernier pad reste rouge 1 s après un écrêtage |
@@ -308,7 +310,8 @@ Pendant l'écriture (« SAVING… » à l'écran, SAVE clignote), REC et CLEAR s
 | 4 | **MON** | 128 | niveau d'écoute de l'entrée dans MAIN (100 = ×1, défaut 100 ; 0 = coupé) ; vue SAMPLING seulement |
 | 5 | **RLEN** | 8 | durée de prise : FREE (arrêt manuel, 30 s max, défaut), 1, 2, 4, 8, 16, 32, 64 pas au tempo (prise d'une mesure pile pour un *loop*) |
 | 6 | **NORM** | 2 | normalisation à −0,5 dBFS au SAVE : OFF (défaut) / ON |
-| 7–8 | — | | |
+| 7 | **CLIK** | 128 | **métronome** pendant la prise (armée ou en cours), et en mode REC pendant la lecture (§ 5.6 ; aussi sur la page SETUP) : niveau, OFF (0, défaut) à 127. Clic court sinus (1 kHz, 1,6 kHz sur le 1er temps de 4) dans MAIN, ajouté après l'entrée : jamais enregistré, même en source MAIN. Séquenceur en lecture : sur ses temps ; arrêté : compté depuis le début de la prise (ou de l'armement), au BPM |
+| 8 | — | | |
 | 9 | **STRT** | 128 | début, en 128es de la prise |
 | 10 | **SFIN** | 128 | début fin : 128 crans dans un cran de STRT (soit 16 384 positions : 1,8 ms pour 30 s) |
 | 11 | **END** | 128 | fin, en 128es de la prise (toujours après le début) |
@@ -360,7 +363,7 @@ Tests (`testSampling`) : prise manuelle et au seuil (avec les 10 ms d'avant), ar
 
 ## 10.1 V1 (code actuel)
 
-Fichiers : `SeqSamplerParams.hpp` (paramètres, lois, pages), `SeqSamplerSeq.hpp` (séquenceur), `SeqSamplerLfo.hpp` (LFO), `SeqSamplerPool.hpp` (pool, chargement WAV en tranches dans un fil séparé, crêtes pour l'écran), `SeqSamplerVoice.hpp` (voix), `SeqSamplerControl.hpp` (contrôleurs, LED), `SeqSampler.cpp` (module, écran, menu, sauvegarde JSON : pistes, patterns, verrous, chemins des samples). Tests hors Rack : `tests/SeqSampler_test.cpp` (414 vérifications ; mesure CPU : 8 voix mono ≈ 0,6 % du temps réel sur PC, 0,8 % en stéréo avant la V3).
+Fichiers : `SeqSamplerParams.hpp` (paramètres, lois, pages), `SeqSamplerSeq.hpp` (séquenceur), `SeqSamplerLfo.hpp` (LFO), `SeqSamplerPool.hpp` (pool, chargement WAV en tranches dans un fil séparé, crêtes pour l'écran), `SeqSamplerVoice.hpp` (voix), `SeqSamplerControl.hpp` (contrôleurs, LED), `SeqSampler.cpp` (module, écran, menu, sauvegarde JSON : pistes, patterns, verrous, chemins des samples). Tests hors Rack : `tests/SeqSampler_test.cpp` (426 vérifications ; mesure CPU : 8 voix mono ≈ 0,6 % du temps réel sur PC, 0,8 % en stéréo avant la V3).
 
 Menu : charger un dossier de samples (WAV triés par nom dans les cases libres), charger un sample pour la piste choisie, vider le pool, cadence de CLOCK, effacer la piste, ports MIDI, *Resync controller LEDs*, *Select knob template*.
 

@@ -89,7 +89,7 @@ struct OutQueue {
 // Knob controller: a page pad held + a knob = the same change on all tracks.
 // SAMPLES: 1 held + pad = removes the sample from the pool (not the file); empty pad = target slot
 // of the next file loaded from the menu or the next SAVE.
-// 5 held + 6: SAMPLING view (take recorder): pads 1-3 of row 1 REC, PLAY, CLEAR, pad 8 SAVE, rows 2-7 the
+// 5 held + 6: SAMPLING view (take recorder): row 1 pads 1 REC, 2 PLAY, 6 CLEAR, 8 SAVE, rows 2-7 the
 // waveform of the take, row 8 the input meter; the 16 knobs set the sampling (page PG_SAMPLING).
 enum GridMode { GM_STEPS, GM_FILL, GM_PATTERN, GM_KEYS, GM_SAMPLES, GM_SOLO, GM_MUTE, GM_REC, GM_SAMPLING, kGridModes };
 inline const char* gridModeName(int m) {
@@ -110,7 +110,7 @@ constexpr int kMaxLedsPerTick = 6;
 constexpr int kCopyCol = 7;               // PATTERN mode: column 8 held = copy
 constexpr float kKnobMoving = 0.15f;      // REC: a knob moved less than this ago is still turning
 enum { TB_RANGE = 0, TB_FILL = 1, TB_PATTERN = 2, TB_SAMPLES = 4, TB_RANDOM = 5, TB_SOLO = 6, TB_MUTE = 7 };
-enum { SP_REC = 0, SP_PLAY = 1, SP_CLEAR = 2, SP_SAVE = 7 };   // SAMPLING view: pads of row 1 (SAVE apart)
+enum { SP_REC = 0, SP_PLAY = 1, SP_CLEAR = 5, SP_SAVE = 7 };   // SAMPLING view: pads of row 1 (CLEAR, SAVE apart)
 
 // what the module has to do after a MIDI message
 // smpl 0 = track sample; key: pad (1..72) whose release ends the note (HOLD = NOTE), 0 = none;
@@ -716,7 +716,7 @@ struct Control {
             playHeld = false;
             return;
         }
-        if (!press || (i > SP_CLEAR && i != SP_SAVE)) return;
+        if (!press || (i != SP_REC && i != SP_PLAY && i != SP_CLEAR && i != SP_SAVE)) return;
         if (i == SP_PLAY) {
             if (sampler->playing) { sampler->stop(); return; }
             if (!sampler->hasTake()) { message("NO TAKE"); return; }
@@ -725,7 +725,8 @@ struct Control {
             playAt = now;
             return;
         }
-        if (saving()) { message("SAVING..."); return; }
+        // the save reads the take until its COPY stage is over; a second SAVE waits for the first
+        if (i == SP_SAVE ? saving() : (pool && pool->takeInUse())) { message("SAVING..."); return; }
         if (i == SP_REC) {
             const int was = sampler->state;
             const int steps = rlenSteps(seq->get(P_SRLEN, 0));

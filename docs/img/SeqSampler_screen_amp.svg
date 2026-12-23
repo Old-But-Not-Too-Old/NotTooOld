@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="350" viewBox="0 0 600 350">
+<rect x="-6.0" y="-6.0" width="612.0" height="362.0" rx="8.0" fill="#3a3b40"/>
+<rect x="0.0" y="0.0" width="600.0" height="350.0" rx="0.0" fill="#050506"/>
+<text x="5.0" y="25.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="start">C1 AMP</text>
+<text x="555.0" y="25.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#6a4a10" text-anchor="end">120 BPM</text>
+<path d="M570.0 5.0 L592.5 16.2 L570.0 27.5 z" fill="#50e070"/>
+<rect x="1.2" y="35.0" width="597.5" height="105.0" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<path d="M7.5 135.0 L16.0 45.0 L72.7 45.0 L78.0 67.5 L83.2 84.4 L88.5 97.0 L93.7 106.5 L99.0 113.6 L104.3 119.0 L109.5 123.0 L114.8 126.0 L120.0 128.2 L125.3 129.9 L130.6 131.2 L135.8 132.1 L141.1 132.9 L146.3 133.4 L151.6 133.8 L156.9 134.1 L162.1 134.3 L167.4 134.5 L172.7 134.6 L177.9 134.7 L183.2 134.8 L188.4 134.8 L193.7 134.9 L199.0 134.9" stroke="#40c8d0" stroke-width="3.8" fill="none"/>
+<path d="M16.0 135.0 L16.0 127.5" stroke="#6a4a10" stroke-width="2.5" fill="none"/>
+<path d="M72.7 135.0 L72.7 127.5" stroke="#6a4a10" stroke-width="2.5" fill="none"/>
+<text x="595.0" y="130.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#6a4a10" text-anchor="end">HOLD = NOTE LENGTH</text>
+<rect x="1.2" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="35.0" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">ATK</text>
+<text x="35.0" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">3m</text>
+<rect x="73.8" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="107.5" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">HOLD</text>
+<text x="107.5" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">NOTE</text>
+<rect x="146.2" y="146.2" width="67.5" height="47.5" fill="none" stroke="#ffb020" stroke-width="2.5"/>
+<text x="180.0" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">DEC</text>
+<text x="180.0" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">0.4s</text>
+<rect x="218.8" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="252.5" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">OVER</text>
+<text x="252.5" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">20</text>
+<rect x="311.2" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="345.0" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">PAN</text>
+<text x="345.0" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">L12</text>
+<path d="M312.5 197.8 L352.8 197.8" stroke="#40c8d0" stroke-width="3.5" fill="none"/>
+<rect x="383.8" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="417.5" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">VOL</text>
+<text x="417.5" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">100</text>
+<rect x="456.2" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="528.8" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="1.2" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="73.8" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="146.2" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="218.8" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="311.2" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="383.8" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="456.2" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="528.8" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<path d="M298.8 142.5 L298.8 255.0" stroke="#6a4a10" stroke-width="3.75" fill="none"/>
+<path d="M0.0 198.8 L600.0 198.8" stroke="#6a4a10" stroke-width="3.75" fill="none"/>
+<text x="5.0" y="277.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#6a4a10" text-anchor="start">014 SNARE_02</text>
+<text x="595.0" y="277.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#6a4a10" text-anchor="end">STEPS</text>
+<text x="595.0" y="305.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#6a4a10" text-anchor="end">Chromatic</text>
+<text x="5.0" y="332.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="start">C Decay: 0.4s</text>
+</svg>

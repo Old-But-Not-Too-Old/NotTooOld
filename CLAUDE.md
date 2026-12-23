@@ -100,6 +100,15 @@ SeqSampler → `g++ -std=c++11 -O2 -I src tests/SeqSampler_test.cpp -o seqsample
 - `tools/<Module>/` : archives de travail (zips de versions, notes `INTEGRATION.md`, scripts). Non compilé.
 - `docs/` : guides utilisateur (FR + EN) et spécifications (`docs/Specs/`, en français, hors site).
 
+### Écrans de module (référence : SeqSampler, validé net sur le MetaModule)
+Pour un écran dessiné par le module (`Widget::draw`, NanoVG), suivre `SeqSamplerDisplay` (`src/SeqSampler.cpp`) et les règles commentées dans `src/SequencerLab.cpp` :
+- **toile virtuelle de 240 px de large = pixels de l'écran MetaModule** quand il affiche l'écran du module (SeqSampler : écran 120 × 70 mm → 240 × 140 ; SequencerLab : 240 × 86). Le générateur de façade donne à `DISPLAY_SIZE` le rapport de la toile ;
+- **pas de `nvgScale()`** : les fonctions de dessin (`fillRect`, `line`, `text`…) multiplient elles-mêmes les coordonnées par `S = largeur du widget / 240`. Le MetaModule ignore la transformation pour placer le texte (dessiné par des labels LVGL) ;
+- **police `ShareTechMono`, texte d'au moins 10 px** (`fsz()`) : en dessous de 12 px Rack, le MetaModule l'agrandit de 1,5× ;
+- **texte toujours au-dessus des formes** sur le MetaModule : ne rien compter cacher sous un aplat ;
+- **couleurs de texte franches sur le MetaModule** (`tcol()`) : un texte coloré y est affiché à pleine luminosité, donc orange atténué → orange pur, ambre → jaune, noir → noir pur ; les nuances sombres sont réservées aux formes ;
+- dessin en zones fixes (en-tête, zone graphique, cases des potards, pied), sans calcul lourd par image : les formes d'onde sont précalculées (crêtes par colonne ou par bloc), jamais lues échantillon par échantillon hors zoom.
+
 ### Site de documentation (GitHub Pages)
 - **Bilingue** (plugin `mkdocs-static-i18n`, structure par suffixe) : `docs/<Slug>.md` = français (langue par défaut, à la racine du site), `docs/<Slug>.en.md` = anglais (servi sous `/en/`). Toute modification d'un guide se fait **dans les deux fichiers**. Les ancres des sommaires suivent les titres de chaque langue.
 - Un guide par module, nommé d'après le slug ; en-tête commun (titre `# NOM — Guide utilisateur` / `# NAME — User Guide`, ligne `**Module : X** · N HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · …` (EN : `also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule))`), capture `img/<Slug>_panel.png` centrée en HTML brut, largeur = 0,6 × la largeur du PNG). Nouveau guide : créer les deux langues et mettre `"guide": true` dans `modules.json` ; `scripts/modules.py` s'occupe de la navigation, de l'accueil et du `manualUrl` (`https://old-but-not-too-old.github.io/NotTooOld/<Slug>/`, seulement pour les modules publiés ; les autres héritent du `manualUrl` du plugin). Les guides et captures des modules `dev` sont dans `draft_docs` : visibles avec `mkdocs serve`, absents du site publié. Chaque module publié a une capture `docs/img/<Slug>_panel.png` (vignette de l'accueil), même sans guide.

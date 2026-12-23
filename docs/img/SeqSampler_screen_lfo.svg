@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="350" viewBox="0 0 600 350">
+<rect x="-6.0" y="-6.0" width="612.0" height="362.0" rx="8.0" fill="#3a3b40"/>
+<rect x="0.0" y="0.0" width="600.0" height="350.0" rx="0.0" fill="#050506"/>
+<text x="5.0" y="25.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="start">C1 LFO</text>
+<text x="555.0" y="25.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#6a4a10" text-anchor="end">120 BPM</text>
+<path d="M570.0 5.0 L592.5 16.2 L570.0 27.5 z" fill="#50e070"/>
+<rect x="1.2" y="36.2" width="312.5" height="50.0" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<path d="M5.0 61.2 L310.0 61.2" stroke="#2c220a" stroke-width="1.75" fill="none"/>
+<path d="M5.0 61.2 L10.1 59.8 L15.2 58.3 L20.2 56.9 L25.3 55.5 L30.4 54.2 L35.5 53.0 L40.6 51.8 L45.7 50.8 L50.8 49.9 L55.8 49.1 L60.9 48.4 L66.0 47.9 L71.1 47.5 L76.2 47.3 L81.2 47.2 L86.3 47.3 L91.4 47.5 L96.5 47.9 L101.6 48.4 L106.7 49.1 L111.8 49.9 L116.8 50.8 L121.9 51.8 L127.0 53.0 L132.1 54.2 L137.2 55.5 L142.2 56.9 L147.3 58.3 L152.4 59.8 L157.5 61.2 L162.6 62.7 L167.7 64.2 L172.8 65.6 L177.8 67.0 L182.9 68.3 L188.0 69.5 L193.1 70.7 L198.2 71.7 L203.2 72.6 L208.3 73.4 L213.4 74.1 L218.5 74.6 L223.6 75.0 L228.7 75.2 L233.8 75.3 L238.8 75.2 L243.9 75.0 L249.0 74.6 L254.1 74.1 L259.2 73.4 L264.2 72.6 L269.3 71.7 L274.4 70.7 L279.5 69.5 L284.6 68.3 L289.7 67.0 L294.8 65.6 L299.8 64.2 L304.9 62.7 L310.0 61.2" stroke="#40c8d0" stroke-width="3.0" fill="none"/>
+<circle cx="96.5" cy="47.9" r="5.0" fill="#ff4030"/>
+<text x="325.0" y="58.8" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="start">LFO1 PAN +40</text>
+<text x="325.0" y="83.8" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#6a4a10" text-anchor="start">0.50Hz FREE</text>
+<rect x="1.2" y="88.8" width="312.5" height="50.0" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<path d="M5.0 113.8 L310.0 113.8" stroke="#2c220a" stroke-width="1.75" fill="none"/>
+<path d="M5.0 105.3 L10.1 105.9 L15.2 106.4 L20.2 107.0 L25.3 107.6 L30.4 108.1 L35.5 108.7 L40.6 109.2 L45.7 109.8 L50.8 110.4 L55.8 110.9 L60.9 111.5 L66.0 112.1 L71.1 112.6 L76.2 113.2 L81.2 113.8 L86.3 114.3 L91.4 114.9 L96.5 115.4 L101.6 116.0 L106.7 116.6 L111.8 117.1 L116.8 117.7 L121.9 118.2 L127.0 118.8 L132.1 119.4 L137.2 119.9 L142.2 120.5 L147.3 121.1 L152.4 121.6 L157.5 122.2 L162.6 121.6 L167.7 121.1 L172.8 120.5 L177.8 119.9 L182.9 119.4 L188.0 118.8 L193.1 118.2 L198.2 117.7 L203.2 117.1 L208.3 116.6 L213.4 116.0 L218.5 115.4 L223.6 114.9 L228.7 114.3 L233.8 113.8 L238.8 113.2 L243.9 112.6 L249.0 112.1 L254.1 111.5 L259.2 110.9 L264.2 110.4 L269.3 109.8 L274.4 109.2 L279.5 108.7 L284.6 108.1 L289.7 107.6 L294.8 107.0 L299.8 106.4 L304.9 105.9 L310.0 105.3" stroke="#40c8d0" stroke-width="3.0" fill="none"/>
+<circle cx="218.5" cy="115.4" r="5.0" fill="#ff4030"/>
+<text x="325.0" y="111.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="start">LFO2 SRR -24</text>
+<text x="325.0" y="136.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#6a4a10" text-anchor="start">1B TRIG</text>
+<rect x="1.2" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="35.0" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">SPD</text>
+<text x="35.0" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">0.50</text>
+<rect x="73.8" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="107.5" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">WAVE</text>
+<text x="107.5" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">SIN</text>
+<rect x="146.2" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="180.0" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">DEST</text>
+<text x="180.0" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">PAN</text>
+<rect x="218.8" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="252.5" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">DEPT</text>
+<text x="252.5" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">+40</text>
+<rect x="311.2" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="345.0" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">MODE</text>
+<text x="345.0" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">FREE</text>
+<rect x="383.8" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="417.5" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">FADE</text>
+<text x="417.5" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">0</text>
+<rect x="456.2" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="490.0" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">PHAS</text>
+<text x="490.0" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">0</text>
+<rect x="528.8" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="562.5" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">SYNC</text>
+<text x="562.5" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">FREE</text>
+<rect x="1.2" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="35.0" y="225.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">SPD</text>
+<text x="35.0" y="248.8" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">1B</text>
+<rect x="73.8" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="107.5" y="225.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">WAVE</text>
+<text x="107.5" y="248.8" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">TRI</text>
+<rect x="146.2" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="180.0" y="225.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">DEST</text>
+<text x="180.0" y="248.8" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">SRR</text>
+<rect x="218.8" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="252.5" y="225.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">DEPT</text>
+<text x="252.5" y="248.8" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">-24</text>
+<rect x="311.2" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="345.0" y="225.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">MODE</text>
+<text x="345.0" y="248.8" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">TRIG</text>
+<rect x="383.8" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="417.5" y="225.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">FADE</text>
+<text x="417.5" y="248.8" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">0</text>
+<rect x="456.2" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="490.0" y="225.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">PHAS</text>
+<text x="490.0" y="248.8" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">90</text>
+<rect x="528.8" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="562.5" y="225.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">SYNC</text>
+<text x="562.5" y="248.8" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">BPM</text>
+<path d="M298.8 142.5 L298.8 255.0" stroke="#6a4a10" stroke-width="3.75" fill="none"/>
+<path d="M0.0 198.8 L600.0 198.8" stroke="#6a4a10" stroke-width="3.75" fill="none"/>
+<text x="5.0" y="277.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#6a4a10" text-anchor="start">014 SNARE_02</text>
+<text x="595.0" y="277.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#6a4a10" text-anchor="end">STEPS</text>
+<text x="595.0" y="305.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#6a4a10" text-anchor="end">Chromatic</text>
+</svg>

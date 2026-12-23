@@ -1127,6 +1127,23 @@ static void testSampling() {
     for (int i = 0; i < 48000; i++) S.tick(0.f);
     CHECK(S.clipHold == 0 && S.meter < 0.05f);   // 0.3 s decay
 
+    // metronome: a click per new beat, accent (higher) on the first of 4, short
+    {
+        Metronome mt;
+        mt.beat(0, SR);
+        const float accInc = mt.inc;
+        float pk = 0.f;
+        for (int i = 0; i < 4800; i++) pk = std::max(pk, std::fabs(mt.tick()));
+        CHECK(pk > 0.5f && std::fabs(mt.tick()) < 0.01f);       // gone after 100 ms
+        mt.beat(0, SR);
+        CHECK(std::fabs(mt.tick()) < 0.01f);                     // same beat: no new click
+        mt.beat(1, SR);
+        CHECK(mt.inc < accInc && mt.env == 1.f);
+        CHECK(knobParam(PG_SAMPLING, 6) == P_SCLIK && knobParam(PG_SETUP, 5) == P_SCLIK && def(P_SCLIK).def == 0 && isSampParam(P_SCLIK));
+        char b[8];
+        formatValue(P_SCLIK, 0, b, sizeof(b)); CHECK(!std::strcmp(b, "OFF"));
+    }
+
     // file names
     CHECK(parseTakeNumber("SS_007.wav") == 7 && parseTakeNumber("SS_12.WAV") == 12);
     CHECK(parseTakeNumber("SS_x.wav") == 0 && parseTakeNumber("REC_003.wav") == 0 && parseTakeNumber("SS_003.wav.bak") == 0);
@@ -1170,7 +1187,10 @@ static void testSampling() {
     gridPad(c, SP_REC, true); gridPad(c, SP_REC, false);
     for (int k = 0; k < 8; k++) c.tick(dt);
     CHECK(sm.state == Sampler::READY && sm.len == 9600);
-    CHECK(c.wantGrid[1] == L_GREEN_LOW && c.wantGrid[2] == L_RED_LOW && c.wantGrid[3] == L_OFF && c.wantGrid[7] == L_AMBER);
+    CHECK(c.wantGrid[1] == L_GREEN_LOW && c.wantGrid[2] == L_OFF && c.wantGrid[5] == L_RED_LOW && c.wantGrid[7] == L_AMBER);
+    gridPad(c, 2, true); gridPad(c, 2, false);         // pads 3-5, 7: nothing
+    gridPad(c, 6, true); gridPad(c, 6, false);
+    CHECK(sm.hasTake());
     CHECK(c.wantGrid[6 * 8] == L_GREEN && c.wantGrid[8] == L_OFF);   // waveform: bottom lit, top not (0.4)
     // PLAY: once; held: loop until released
     gridPad(c, SP_PLAY, true); gridPad(c, SP_PLAY, false);
@@ -1289,6 +1309,53 @@ static void testSampling() {
     CHECK(c.mode == GM_SAMPLING);
     kpad(c, PG_AMP);
     CHECK(c.mode == GM_SAMPLES && c.page == PG_AMP);
+    // save in slices: stages in order, short slices, the take free again after COPY, the slot
+    // re-chosen if taken meanwhile, the file complete
+    {
+        Seq q;
+        Pool p;
+        Sampler t2;
+        t2.setRate(SR);
+        Control k;
+        k.seq = &q; k.pool = &p; k.sampler = &t2;
+        p.setRecordDir(dir);
+        top(k, TB_SAMPLES, true); top(k, TB_RANDOM, true); top(k, TB_RANDOM, false); top(k, TB_SAMPLES, false);
+        gridPad(k, SP_REC, true); gridPad(k, SP_REC, false);
+        for (int i = 0; i < 100000; i++) t2.tick(0.25f * std::sin(i * 0.01f));
+        gridPad(k, SP_REC, true); gridPad(k, SP_REC, false);
+        k.tick(1e-3f);
+        q.set(P_SNORM, 0, 1);
+        gridPad(k, SP_SAVE, true); gridPad(k, SP_SAVE, false);
+        int steps = 0, lastStage = 0, maxSlice = 0;
+        bool ordered = true, recFreed = false;
+        while (p.saveState.load() == 1 && steps < 100000) {
+            const auto t0 = std::chrono::steady_clock::now();
+            p.step();
+            const int us = (int)std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count();
+            if (p.saveStage.load() == Pool::SS_PEAKS) maxSlice = std::max(maxSlice, us);
+            steps++;
+            const int sg = p.saveStage.load();
+            if (sg != Pool::SS_IDLE && sg < lastStage) ordered = false;
+            if (sg != Pool::SS_IDLE) lastStage = sg;
+            if (sg == Pool::SS_PEAKS && !recFreed) recFreed = !p.takeInUse();   // after COPY: REC accepted
+            if (steps == 3) p.replace(0, new Sample());    // slot 001 taken meanwhile (it was the choice)
+        }
+        CHECK(ordered && recFreed && steps > 25);          // 100000 frames: 7 copy, 7 norm, 15 peaks, 25 writes...
+        CHECK(p.saveState.load() == 2 && p.saveResult == Pool::SAVE_OK && p.saveSlot == 1);
+        k.tick(1e-3f);
+        CHECK(!std::strcmp(k.msg, "SAVED 002 SS_008") && q.get(P_SMPL, 0) == 2);
+        const Sample* sv = p.get(2);
+        if (sv) {
+            int pk = 0;
+            for (int16_t v : sv->data) pk = std::max(pk, std::abs((int)v));
+            CHECK(sv->frames == 100000 && std::abs(pk - 30935) < 3 && std::fabs(sv->peakMax[120]) > 0.5f);
+            Pool r;
+            r.requestFile(0, sv->path);
+            r.runAll();
+            CHECK(r.get(1) && r.get(1)->data == sv->data);
+        }
+        if (verbose) std::printf("  save of 100000 frames: %d slices, longest peak slice %d us\n", steps, maxSlice);
+    }
     // paths relative to a sample root, pool files
     {
         std::vector<std::string> roots;

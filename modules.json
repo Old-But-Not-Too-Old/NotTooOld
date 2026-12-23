@@ -219,7 +219,7 @@
      "description": "Eight-track sample groovebox with parameter locks and in-module sampling, played on an 8x8 grid and a 16-knob MIDI controller",
      "tags": ["Sampler", "Sequencer", "Drum", "MIDI"],
      "sources": ["src/SeqSampler.cpp"],
-     "doc": {"category": "sources", "hp": 28, "guide": false,
+     "doc": {"category": "sources", "hp": 28, "guide": true,
              "fr": "Groovebox à 8 pistes de samples avec parameter locks et sampling intégré, jouée sur une grille 8×8 et un contrôleur à 16 potards",
              "en": "Eight-track sample groovebox with parameter locks and in-module sampling, played on an 8×8 grid and a 16-knob controller"}},
 

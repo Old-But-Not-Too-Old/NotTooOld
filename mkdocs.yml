@@ -98,6 +98,44 @@ draft_docs: |
   img/GridTrig_fr_view_ratchet.svg
   img/GridTrig_fr_view_steps.svg
   img/GridTrig_panel.png
+  SeqSampler.md
+  SeqSampler.en.md
+  img/SeqSampler_en_controllers.svg
+  img/SeqSampler_en_gestures_held.svg
+  img/SeqSampler_en_gestures_held2.svg
+  img/SeqSampler_en_knob_gestures.svg
+  img/SeqSampler_en_launchcontrol.svg
+  img/SeqSampler_en_modes.svg
+  img/SeqSampler_en_screen_zones.svg
+  img/SeqSampler_en_view_fill.svg
+  img/SeqSampler_en_view_keys.svg
+  img/SeqSampler_en_view_pattern.svg
+  img/SeqSampler_en_view_rec.svg
+  img/SeqSampler_en_view_samples.svg
+  img/SeqSampler_en_view_sampling.svg
+  img/SeqSampler_en_view_steps.svg
+  img/SeqSampler_fr_controllers.svg
+  img/SeqSampler_fr_gestures_held.svg
+  img/SeqSampler_fr_gestures_held2.svg
+  img/SeqSampler_fr_knob_gestures.svg
+  img/SeqSampler_fr_launchcontrol.svg
+  img/SeqSampler_fr_modes.svg
+  img/SeqSampler_fr_screen_zones.svg
+  img/SeqSampler_fr_view_fill.svg
+  img/SeqSampler_fr_view_keys.svg
+  img/SeqSampler_fr_view_pattern.svg
+  img/SeqSampler_fr_view_rec.svg
+  img/SeqSampler_fr_view_samples.svg
+  img/SeqSampler_fr_view_sampling.svg
+  img/SeqSampler_fr_view_steps.svg
+  img/SeqSampler_panel.png
+  img/SeqSampler_screen_amp.svg
+  img/SeqSampler_screen_lfo.svg
+  img/SeqSampler_screen_mix.svg
+  img/SeqSampler_screen_sampling.svg
+  img/SeqSampler_screen_setup.svg
+  img/SeqSampler_screen_src.svg
+  img/SeqSampler_screen_trig.svg
   Duet.md
   Duet.en.md
   img/Duet_panel.png

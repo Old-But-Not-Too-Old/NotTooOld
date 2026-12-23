@@ -110,6 +110,9 @@ struct SeqSampler : Module {
     ss::TrackLfos lfos[ss::kTracks];
     bool modWas[ss::kTracks] = {};       // the LFOs modulated the voice at the last tick
     ss::Sampler sampler;
+    ss::Metronome metro;
+    bool clickOn = false;                // metronome running (take armed / recording, or REC mode playing)
+    double clickSteps = 0.0;             // metronome count when the sequencer is stopped
     int gainSeen = -1;
     float gainLin = 1.f;
 
@@ -389,6 +392,32 @@ struct SeqSampler : Module {
             float mon = view && src != ss::SS_MAIN ? in * seq.get(ss::P_SMON, 0) / 100.f : 0.f;
             mainL += mon + aud;
             mainR += mon + aud;
+        }
+        // ---- metronome (CLIK): while a take is armed or recording, and in REC mode while playing.
+        // Beats of the sequencer if it plays, else counted from the start of the take. Added after
+        // the sampling input: never recorded.
+        const int clik = seq.get(ss::P_SCLIK, 0);
+        if (clik > 0) {
+            const bool take = sampler.state == ss::Sampler::ARMED || sampler.state == ss::Sampler::REC;
+            const bool on = take || (ctrl.mode == ss::GM_REC && seq.running);
+            if (on && !clickOn) {
+                clickSteps = 0.0;
+                metro.reset();
+                if (seq.running && std::fmod(seq.t, 4.0) > 0.1)   // mid-beat: wait for the next one
+                    metro.last = (long)std::floor(seq.t / 4.0);
+            }
+            clickOn = on;
+            if (on) {
+                long beat;
+                if (seq.running) beat = (long)std::floor(seq.t / 4.0);
+                else { beat = (long)std::floor(clickSteps / 4.0); clickSteps += seq.stepsPerSample(sr); }
+                metro.beat(beat, sr);
+            }
+            const float click = metro.tick() * 0.6f * clik / 127.f;   // the last click rings out
+            mainL += click;
+            mainR += click;
+        } else {
+            clickOn = false;
         }
         const float mv = seq.mainVol / 100.f;
         outputs[MAIN_L_OUTPUT].setVoltage(10.f * ss::softClip(mainL * mv * kVolt / 10.f));
@@ -1206,7 +1235,12 @@ struct SeqSamplerDisplay : Widget {
                 case ss::Sampler::READY: std::snprintf(b, sizeof(b), "READY %.2fs", (smp.regionB - smp.regionA) / smp.sr); col = GREEN; break;
                 default: std::snprintf(b, sizeof(b), "MONITOR"); break;
             }
-            if (m->ctrl.saving()) { std::snprintf(b, sizeof(b), "SAVING"); col = AMBER; }
+            if (m->ctrl.saving()) {
+                const int sg = m->pool.saveStage.load();
+                if (sg == ss::Pool::SS_IDLE || sg == ss::Pool::SS_DONE) std::snprintf(b, sizeof(b), "SAVING");
+                else std::snprintf(b, sizeof(b), "SAVE %s %d%%", ss::Pool::saveStageName(sg), m->pool.saveProgress.load());
+                col = AMBER;
+            }
             text(52.f, 10.f, col, NVG_ALIGN_LEFT, b);
             std::snprintf(b, sizeof(b), "TO %c", 'A' + c.selected);
             text(150.f, 10.f, AMBER, NVG_ALIGN_LEFT, b);

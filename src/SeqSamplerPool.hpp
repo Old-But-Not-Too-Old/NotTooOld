@@ -264,6 +264,8 @@ struct Pool {
     }
     ~Pool() {
         if (f) std::fclose(f);
+        if (saveFile) std::fclose(saveFile);
+        delete saving;
         delete loading;
         for (int i = 0; i < kSlots; i++) delete slot[i].load();
         for (auto& r : retired) delete r.s;
@@ -342,7 +344,7 @@ struct Pool {
         int next = 0;
         for (const std::string& n : names) {
             // free slots, skipping the ones already promised to earlier files
-            while (next < kSlots && (slot[next].load() || promised(next))) next++;
+            while (next < kSlots && (slot[next].load() || promised(next) || (saving && next == saveSl))) next++;
             if (next >= kSlots) { fail(1, n); break; }
             local.push_back(Job{0, next++, rec::joinPath(dir, n)});
         }
@@ -458,69 +460,190 @@ struct Pool {
         return b;
     }
 
-    // stores the requested take; false if the folder is locked (retry at the next step)
+    // ---- save job, in short slices like the loading (an AsyncThread must not run long on the
+    // MetaModule): COPY (the take is free again after it), NORM, PEAKS, FILE, WRITE (4096 frames
+    // per fwrite, retried like Recorder when the card is slow), then the sample is published.
+    enum SaveStage { SS_IDLE, SS_COPY, SS_NORM, SS_PEAKS, SS_FILE, SS_WRITE, SS_DONE };
+    static const char* saveStageName(int st) {
+        static const char* t[] = {"", "COPY", "NORM", "PEAKS", "FILE", "WRITE", "DONE"};
+        return t[st < 0 || st > SS_DONE ? 0 : st];
+    }
+    static constexpr int kSaveChunk = 16384;      // frames per slice (copy, gain)
+    static constexpr int kWriteChunk = 4096;      // frames per fwrite
+    static constexpr int kPeakColsPerStep = 16;
+    static constexpr int kWriteRetries = 4000;    // slices (about 2 s on the MetaModule)
+    std::atomic<int> saveStage{SS_IDLE};          // read by the screen and the control layer
+    std::atomic<int> saveProgress{0};             // 0..100 within the stage
+    SaveReq sr_{nullptr, 0, 48000.f, false, -1};
+    Sample* saving = nullptr;
+    int savePos = 0, savePk = 0, saveSl = -1, saveRetries = 0;
+    float saveGain = 1.f;
+    std::string saveDir, savePath;
+    FILE* saveFile = nullptr;
+    int saveRes = SAVE_OK;
+
+    void saveFinish(int res, int sl) {
+        saveResult = res;
+        saveSlot = sl;
+        saveStage.store(SS_IDLE);
+        saveState.store(2, std::memory_order_release);
+    }
+    void setStage(int st) { saveStage.store(st); saveProgress.store(0); savePos = 0; }
+    int pct(int pos, int n) const { return n > 0 ? (int)((int64_t)pos * 100 / n) : 100; }
+
+    // one slice of the save; false if it could not start (folder locked: retry later)
     bool doSave() {
+        if (saveStage.load() == SS_IDLE) return saveStart();
+        Sample& S = *saving;
+        switch (saveStage.load()) {
+            case SS_COPY: {
+                const int n = std::min(kSaveChunk, sr_.frames - savePos);
+                for (int i = 0; i < n; i++) {
+                    const int16_t v = sr_.src[savePos + i];
+                    S.data[savePos + i] = v;
+                    savePk = std::max(savePk, std::abs((int)v));
+                }
+                savePos += n;
+                saveProgress.store(pct(savePos, sr_.frames));
+                if (savePos < sr_.frames) return true;
+                // 2 ms fades (a few dozen frames)
+                const int fade = std::min(S.frames / 2, std::max(1, (int)(0.002f * S.rate)));
+                for (int i = 0; i < fade; i++) {
+                    const float g = (float)i / fade;
+                    S.data[i] = (int16_t)std::lround(S.data[i] * g);
+                    S.data[S.frames - 1 - i] = (int16_t)std::lround(S.data[S.frames - 1 - i] * g);
+                }
+                saveGain = sr_.norm && savePk > 0 ? 0.944061f * 32768.f / savePk : 1.f;   // -0.5 dBFS
+                setStage(saveGain != 1.f ? SS_NORM : SS_PEAKS);
+                return true;
+            }
+            case SS_NORM: {
+                const int n = std::min(kSaveChunk, S.frames - savePos);
+                for (int i = 0; i < n; i++) {
+                    int16_t& v = S.data[savePos + i];
+                    v = toInt16(v * saveGain * (1.f / 32768.f));
+                }
+                savePos += n;
+                saveProgress.store(pct(savePos, S.frames));
+                if (savePos >= S.frames) setStage(SS_PEAKS);
+                return true;
+            }
+            case SS_PEAKS: {
+                for (int k = 0; k < kPeakColsPerStep && savePos < kPeakCols; k++, savePos++) {
+                    const int c = savePos;
+                    const int a = (int)((int64_t)c * S.frames / kPeakCols);
+                    int b = (int)((int64_t)(c + 1) * S.frames / kPeakCols);
+                    if (b <= a) b = a + 1;
+                    int lo = 0, hi = 0;
+                    for (int i = a; i < b && i < S.frames; i++) { lo = std::min(lo, (int)S.data[i]); hi = std::max(hi, (int)S.data[i]); }
+                    S.peakMin[c] = lo * (1.f / 32768.f);
+                    S.peakMax[c] = hi * (1.f / 32768.f);
+                }
+                saveProgress.store(pct(savePos, kPeakCols));
+                if (savePos >= kPeakCols) setStage(SS_FILE);
+                return true;
+            }
+            case SS_FILE: {
+                saveRes = SAVE_WRITE_FAILED;
+                S.name = "TAKE";
+                if (!saveDir.empty()) {
+                    if (makeDir) makeDir(saveDir);
+                    const std::string name = nextTakeName(saveDir);
+                    savePath = rec::joinPath(saveDir, name);
+                    S.name = baseNameOf(name);
+                    if ((saveFile = std::fopen(savePath.c_str(), "wb"))) {
+                        uint8_t h[44];
+                        makeMonoWavHeader(h, (uint32_t)std::lround(S.rate), (uint32_t)S.frames * 2u);
+                        if (std::fwrite(h, 1, 44, saveFile) == 44) { setStage(SS_WRITE); saveRetries = 0; return true; }
+                        std::fclose(saveFile);
+                        saveFile = nullptr;
+                        removeFile(savePath);
+                    }
+                }
+                setStage(SS_DONE);
+                return true;
+            }
+            case SS_WRITE: {
+                const int n = std::min(kWriteChunk, S.frames - savePos);
+                const size_t k = std::fwrite(S.data.data() + savePos, sizeof(int16_t), (size_t)n, saveFile);
+                savePos += (int)k;
+                saveProgress.store(pct(savePos, S.frames));
+                if ((int)k < n) {                      // slow or failing card: retry this slice later
+                    std::clearerr(saveFile);
+                    if (++saveRetries > kWriteRetries) {
+                        std::fclose(saveFile);
+                        saveFile = nullptr;
+                        removeFile(savePath);
+                        setStage(SS_DONE);
+                    }
+                    return true;
+                }
+                if (savePos < S.frames) return true;
+                const bool ok = std::fclose(saveFile) == 0;
+                saveFile = nullptr;
+                if (ok) { S.path = savePath; saveRes = SAVE_OK; }
+                else removeFile(savePath);
+                setStage(SS_DONE);
+                return true;
+            }
+            default: {                                 // DONE: publish (the slot may have been taken meanwhile)
+                int sl = saveSl;
+                if (sl < 0 || slot[sl].load() || (loading && loadSlot == sl) || promised(sl)) sl = saveSlotFor();
+                std::snprintf(saveName, sizeof(saveName), "%s", S.name.c_str());
+                Sample* sp = saving;
+                saving = nullptr;
+                if (sl < 0) { delete sp; saveFinish(SAVE_POOL_FULL, -1); return true; }
+                replace(sl, sp);
+                saveFinish(saveRes, sl);
+                return true;
+            }
+        }
+    }
+
+    bool saveStart() {
         if (!dirLock.tryLock()) return false;
         const std::string dir = recordDir;
         dirLock.unlock();
-        const SaveReq r = saveReq;
-        std::string where = dir;      // relative to a root: the first root where the folder exists
+        sr_ = saveReq;
+        // folder relative to a root: the first root where it exists
+        saveDir = dir;
         const std::vector<std::string> cands = pathCandidates(dir, rootsL);
-        if (!cands.empty()) where = cands[0];
+        if (!cands.empty()) saveDir = cands[0];
         for (const std::string& c : cands)
-            if (DIR* d = opendir(c.c_str())) { closedir(d); where = c; break; }
-        auto finish = [this](int res, int sl) {
-            saveResult = res;
-            saveSlot = sl;
-            saveState.store(2, std::memory_order_release);
-            return true;
-        };
+            if (DIR* d = opendir(c.c_str())) { closedir(d); saveDir = c; break; }
         saveName[0] = 0;
-        const bool targetFree = r.slot >= 0 && r.slot < kSlots && !slot[r.slot].load()
-                             && !(loading && loadSlot == r.slot) && !promised(r.slot);
-        const int sl = targetFree ? r.slot : saveSlotFor();
-        const size_t bytes = (size_t)std::max(r.frames, 0) * sizeof(int16_t);
-        if (sl < 0 || r.frames < 2 || !r.src || used.load() + bytes > kPoolBytes) return finish(SAVE_POOL_FULL, -1);
-        Sample* s = new Sample();
+        const bool targetFree = sr_.slot >= 0 && sr_.slot < kSlots && !slot[sr_.slot].load()
+                             && !(loading && loadSlot == sr_.slot) && !promised(sr_.slot);
+        saveSl = targetFree ? sr_.slot : saveSlotFor();
+        const size_t bytes = (size_t)std::max(sr_.frames, 0) * sizeof(int16_t);
+        if (saveSl < 0 || sr_.frames < 2 || !sr_.src || used.load() + bytes > kPoolBytes) { saveFinish(SAVE_POOL_FULL, -1); return true; }
+        saving = new Sample();
         try {
-            s->data.assign(r.src, r.src + r.frames);
+            saving->data.resize((size_t)sr_.frames);
         } catch (...) {
-            delete s;
-            return finish(SAVE_POOL_FULL, -1);
+            delete saving;
+            saving = nullptr;
+            saveFinish(SAVE_POOL_FULL, -1);
+            return true;
         }
-        s->frames = r.frames;
-        s->rate = r.rate;
-        // 2 ms fades, then normalization to -0.5 dBFS
-        const int fade = std::min(r.frames / 2, std::max(1, (int)(0.002f * r.rate)));
-        for (int i = 0; i < fade; i++) {
-            const float g = (float)i / fade;
-            s->data[i] = (int16_t)std::lround(s->data[i] * g);
-            s->data[r.frames - 1 - i] = (int16_t)std::lround(s->data[r.frames - 1 - i] * g);
-        }
-        if (r.norm) {
-            int pk = 0;
-            for (int16_t v : s->data) pk = std::max(pk, std::abs((int)v));
-            if (pk > 0) {
-                const float g = 0.944061f * 32768.f / pk;   // -0.5 dBFS
-                for (int16_t& v : s->data) v = toInt16(v * g * (1.f / 32768.f));
-            }
-        }
-        s->computePeaks();
-        int res = SAVE_WRITE_FAILED;
-        if (!where.empty()) {
-            if (makeDir) makeDir(where);
-            const std::string name = nextTakeName(where);
-            const std::string path = rec::joinPath(where, name);
-            if (writeMonoWav(path, s->data.data(), s->frames, (uint32_t)std::lround(r.rate))) {
-                s->path = path;
-                res = SAVE_OK;
-            }
-            s->name = baseNameOf(name);
-        }
-        if (s->name.empty()) s->name = "TAKE";
-        std::snprintf(saveName, sizeof(saveName), "%s", s->name.c_str());
-        replace(sl, s);
-        return finish(res, sl);
+        saving->frames = sr_.frames;
+        saving->rate = sr_.rate;
+        savePk = 0;
+        saveRes = SAVE_WRITE_FAILED;
+        setStage(SS_COPY);
+        return true;
+    }
+    // the take buffer is no longer read (after COPY): REC and CLEAR may go on
+    bool takeInUse() const {
+        const int st = saveState.load(), sg = saveStage.load();
+        return st == 1 && sg <= SS_COPY;
+    }
+    static void removeFile(const std::string& p) {
+#if !defined(METAMODULE)                 // the MetaModule API has no unlink: a partial file stays
+        std::remove(p.c_str());
+#else
+        (void)p;
+#endif
     }
 
     // publishes s in slot i (nullptr = empty); the old sample is freed later

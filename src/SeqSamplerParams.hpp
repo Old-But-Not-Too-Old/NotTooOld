@@ -26,6 +26,7 @@ enum ParamId {
     P_BPM, P_MAIN, P_CLK, P_SCALE, P_QUANT,
     // SAMPLING view (global, not on a page pad): source, take, trim (SeqSamplerSampling.hpp)
     P_SSRC, P_SGAIN, P_STHR, P_SMON, P_SRLEN, P_SNORM, P_SSTRT, P_SSFIN, P_SEND, P_SEFIN,
+    P_SCLIK,   // added after the others: the patch stores these values in this order
     P_COUNT
 };
 
@@ -42,8 +43,8 @@ enum Fmt { F_INT, F_BIP, F_PCT, F_LEN, F_COND, F_RATE, F_PLAY, F_SWING, F_MICRO,
            F_SLOT, F_TIME, F_HOLD, F_DEC, F_PAN, F_BPM, F_CLK, F_NOTE, F_SCALE, F_ONOFF,
            F_LSPD, F_LWAVE, F_LDEST, F_LMODE, F_PHASE, F_LSYNC,
            F_SSRC, F_THR, F_RLEN };
-constexpr int kSampParams = P_SEFIN - P_SSRC + 1;
-inline bool isSampParam(int p) { return p >= P_SSRC && p <= P_SEFIN; }
+constexpr int kSampParams = P_SCLIK - P_SSRC + 1;
+inline bool isSampParam(int p) { return p >= P_SSRC && p <= P_SCLIK; }
 enum { SS_LR, SS_L, SS_R, SS_MAIN, kSampSources };
 // THR: 0 = OFF, then -60..0 dB
 inline float thrDb(int v) { return v <= 0 ? -1e9f : (float)(v - 61); }
@@ -234,6 +235,7 @@ inline const ParamDef& def(int p) {
         {"SFIN", "Take start, fine",       128, 0, F_INT, 0},
         {"END",  "Take end",               128, 127, F_INT, 0},
         {"EFIN", "Take end, fine",         128, 127, F_INT, 0},
+        {"CLIK", "Metronome level (REC, take)", 128, 0, F_OFFINT, 0},
     };
     return d[p < 0 ? 0 : p >= P_COUNT ? P_COUNT - 1 : p];
 }
@@ -391,8 +393,8 @@ inline int knobParam(int pg, int k) {
          P_L2SPD, P_L2WAVE, P_L2DEST, P_L2DEPT, P_L2MODE, P_L2FADE, P_L2PHAS, P_L2SYNC},
         {-1, -1, -1, -1, -1, -1, -1, -1,   -1, -1, -1, -1, -1, -1, -1, -1},
         {P_MIX, P_MIX, P_MIX, P_MIX, P_MIX, P_MIX, P_MIX, P_MIX,   P_PAN, P_PAN, P_PAN, P_PAN, P_PAN, P_PAN, P_PAN, P_PAN},
-        {P_BPM, P_MAIN, P_CLK, P_SCALE, P_QUANT, -1, -1, -1,   -1, -1, -1, -1, -1, -1, -1, -1},
-        {P_SSRC, P_SGAIN, P_STHR, P_SMON, P_SRLEN, P_SNORM, -1, -1,   P_SSTRT, P_SSFIN, P_SEND, P_SEFIN, -1, -1, -1, -1},
+        {P_BPM, P_MAIN, P_CLK, P_SCALE, P_QUANT, P_SCLIK, -1, -1,   -1, -1, -1, -1, -1, -1, -1, -1},
+        {P_SSRC, P_SGAIN, P_STHR, P_SMON, P_SRLEN, P_SNORM, P_SCLIK, -1,   P_SSTRT, P_SSFIN, P_SEND, P_SEFIN, -1, -1, -1, -1},
     };
     if (pg < 0 || pg > kPages || k < 0 || k >= kKnobs) return -1;
     return t[pg][k];
