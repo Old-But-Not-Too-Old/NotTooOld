@@ -46,6 +46,8 @@ struct Voice {
     int idle = kIdleSamples;     // samples since the amp envelope ended
     float gain = 0.f, panL = 1.f, panR = 1.f;
     float val[kLockables];       // values played (with the modulation), screen too
+    // voice stolen (polyphony limit): short fade, then the voice stops
+    float stealGain = 1.f, stealInc = 0.f;
 
     Voice() {
         prm.drone = false;
@@ -55,6 +57,14 @@ struct Voice {
     }
     void setRate(float sr) { eng.setSampleRate(sr); }
     bool sounding() const { return gate || idle < kIdleSamples; }
+    bool stealing() const { return stealInc > 0.f; }
+    // loudness used to choose the voice to steal: a released note counts half
+    float stealScore() const { return eng.ampLevel() * gain * prm.velocity * (gate ? 2.f : 1.f); }
+    // stolen: fades out in about 2 ms, then stops (state cleared, the next note starts clean)
+    void steal(float sr) {
+        if (!sounding() || stealing()) return;
+        stealInc = 1.f / (0.002f * sr);
+    }
 
     // values of the trigger, plus the LFO modulation mod[li(p)] (nullptr = none)
     void resolve(const Seq& seq, int tr, const float* mod) {
@@ -112,7 +122,7 @@ struct Voice {
         // velocity: brightness and level up to 100, level only above (100 = gain 1)
         prm.velocity = vel >= 100 ? 1.f : vel / 100.f;
         prm.hq = hq;
-        eng.setControlPeriod(hq ? fmlab::CTRL : 2 * fmlab::CTRL);   // Eco: no oversampling, control every 16 samples
+        eng.setControlPeriod(hq ? fmlab::CTRL : 4 * fmlab::CTRL);   // Eco: no oversampling, control every 32 samples
         gain =fv(P_VOL) / 100.f * (vel > 100 ? vel / 100.f : 1.f);
         const float p = (fv(P_PAN) - 64.f) / 64.f;
         panL = p > 0.f ? 1.f - p : 1.f;
@@ -139,6 +149,8 @@ struct Voice {
         gateInf = lenSec < 0.f;
         gateLeft = lenSec;
         idle = 0;
+        stealGain = 1.f;
+        stealInc = 0.f;
         apply();
         if (silent) eng.jump();
     }
@@ -176,8 +188,37 @@ struct Voice {
         prm.gate = gate;
         if (!gate && eng.ampLevel() < 1e-6f) idle++;
         else idle = 0;
+        if (stealInc > 0.f) {
+            stealGain -= stealInc;
+            if (stealGain <= 0.f) {   // stolen voice faded out: stop it
+                stealGain = 1.f;
+                stealInc = 0.f;
+                gate = false;
+                prm.gate = false;
+                key = 0;
+                idle = kIdleSamples;
+                eng.reset();
+                return 0.f;
+            }
+            out *= stealGain;
+        }
         return out * gain;
     }
 };
+
+// Polyphony limit: before track t plays a note, if its voice is silent and maxVoices voices are
+// already sounding (stolen ones not counted), steal the quietest of the others.
+inline void limitVoices(Voice* voice, int n, int t, int maxVoices, float sr) {
+    if (voice[t].sounding() && !voice[t].stealing()) return;   // the track's own voice: no new voice
+    int count = 0, victim = -1;
+    float best = 0.f;
+    for (int i = 0; i < n; i++) {
+        if (i == t || !voice[i].sounding() || voice[i].stealing()) continue;
+        count++;
+        const float sc = voice[i].stealScore();
+        if (victim < 0 || sc < best) { victim = i; best = sc; }
+    }
+    if (count >= maxVoices && victim >= 0) voice[victim].steal(sr);
+}
 
 }  // namespace sfm

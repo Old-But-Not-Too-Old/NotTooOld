@@ -1,4 +1,4 @@
-# SeqFM — Spécifications (v0.1 : première version, conforme au code)
+# SeqFM — Spécifications (v0.2 : Eco à 32 frames, 6 voix sur MetaModule ; conforme au code)
 
 # Contexte
 
@@ -26,7 +26,8 @@ Ce document ne décrit que ce qui diffère de SeqSampler ; tout le reste (contr�
 # 1. Voix
 
 - Une voix par piste (8 voix, monophoniques). Moteur FM-LAB inchangé pour FM-LAB lui-même ; deux ajouts : `jump()` (prochain contrôle sans lissage, pour une note qui part du silence) et `setControlPeriod(n)`.
-- **Qualité** (menu) : HQ = suréchantillonnage ×2 et contrôle toutes les 8 frames (comme FM-LAB) ; **Eco** = sans suréchantillonnage, contrôle toutes les 16 frames. Défaut : HQ sur Rack, Eco sur MetaModule.
+- **Qualité** (menu) : HQ = suréchantillonnage ×2 et contrôle toutes les 8 frames (comme FM-LAB) ; **Eco** = sans suréchantillonnage, contrôle toutes les 32 frames (enveloppe du filtre comprise : résolution 0,67 ms). Défaut : HQ sur Rack, Eco sur MetaModule.
+- **Polyphonie** : 8 voix sur Rack, **6 sur le MetaModule** (au plus 6 pistes qui sonnent en même temps). Quand une piste dont la voix est silencieuse joue alors que la limite est atteinte, la voix la plus faible (niveau d'enveloppe × VOL × vélocité ; une note relâchée compte moitié) est volée : fondu de 2 ms, puis arrêt. SETUP affiche « VOICES SOUNDING n/limite ». Le drive (DRIV = 0) et le filtre grand ouvert ne sont pas calculés.
 - **Silence** : quand l'enveloppe d'amplitude est finie et 512 échantillons écoulés (extinction du déclic), la voix ne calcule plus rien (ni moteur, ni contrôle, ni LFO).
 - **Déclenchement** : retrig propre (gate bas pendant un échantillon si la note précédente tenait encore) ; **SLID** (page TRIG) sur un pas : legato, l'enveloppe ne redémarre pas si la note précédente tient encore ; **GLID** (page AMP) : temps de portamento (exponentiel).
 - **Vélocité** : jusqu'à 100, agit sur la brillance (indices de modulation) et le niveau ; au-dessus, seulement sur le niveau.
@@ -84,13 +85,14 @@ JSON du patch : par piste les valeurs de trig par défaut, les 52 paramètres, S
 
 | Cas | Eco | HQ |
 |---|---|---|
-| 8 voix réglages durs (HARM, DRIV, filtre) | 4,5 % | 7,9 % |
+| 8 voix réglages durs (HARM, DRIV, filtre) | 4,2 % | 9,0 % |
+| 8 pistes, limite de 6 voix (MetaModule) | 3,2 % | |
 | 8 voix silencieuses | 0,25 % | |
 
-Soit ~0,5 % par voix en Eco sur PC. Sur MetaModule, à mesurer : si besoin, réduire le nombre de voix actives ou allonger encore la période de contrôle en Eco.
+Soit ~0,5 % par voix en Eco sur PC. MetaModule (v0.1 : 8 voix, contrôle toutes les 16 frames) : ~70 % ; d'où le contrôle toutes les 32 frames et la limite de 6 voix.
 
 # 8. Points ouverts
 
-- Mesure CPU et essai sur le MetaModule.
+- Mesure CPU sur le MetaModule avec la limite de 6 voix.
 - Guide utilisateur (FR + EN) une fois l'ergonomie validée.
 - Presets d'usine (patchs de démonstration).

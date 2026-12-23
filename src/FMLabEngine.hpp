@@ -339,7 +339,7 @@ public:
 	// crossfade (SeqFM: a note that starts from silence, possibly with another sound).
 	void jump() { first = true; }
 
-	// Control period in samples (CTRL by default). SeqFM: 16 in Eco mode, eight voices at once.
+	// Control period in samples (CTRL by default). SeqFM: 32 in Eco mode, up to eight voices at once.
 	void setControlPeriod(int n) {
 		n = n < 1 ? 1 : n;
 		if (n == ctrl) return;

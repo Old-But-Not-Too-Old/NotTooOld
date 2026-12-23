@@ -39,6 +39,12 @@
 #endif
 
 namespace {
+// polyphony: voices sounding at once (one per track, the quietest is stolen past the limit)
+#if defined(METAMODULE)
+constexpr int kMaxVoices = 6;
+#else
+constexpr int kMaxVoices = 8;
+#endif
 constexpr int kCtrlDiv = 32;          // ~0.7 ms at 48 kHz
 constexpr float kVolt = 5.f;          // voice peak 1 = 5 V
 
@@ -308,6 +314,7 @@ struct SeqFM : Module {
         const uint8_t* snd = nullptr;
         if (step >= 0 && seq.locked(sfm::P_SND, t, step, pt))
             snd = pool.values(seq.value(sfm::P_SND, t, step, pt, nullptr));
+        sfm::limitVoices(voice, sfm::kTracks, t, kMaxVoices, lastRate > 0.f ? lastRate : 48000.f);
         lfos[t].trigger(seq, t, pt, step, snd);
         voice[t].trigger(seq, t, pt, step, snd, note, vel, len, slide, key, lfos[t].continuous ? lfos[t].mod : nullptr);
         ctrl.trigFlash(t);
@@ -1130,7 +1137,7 @@ struct SeqFMDisplay : Widget {
         text(2.f, 26.f, DIM, NVG_ALIGN_LEFT, b);
         std::snprintf(b, sizeof(b), "QUALITY %s", m->hq ? "HQ (2X)" : "ECO");
         text(120.f, 26.f, DIM, NVG_ALIGN_LEFT, b);
-        std::snprintf(b, sizeof(b), "VOICES SOUNDING %d/8", m->sounding);
+        std::snprintf(b, sizeof(b), "VOICES SOUNDING %d/%d", m->sounding, kMaxVoices);
         text(2.f, 40.f, DIM, NVG_ALIGN_LEFT, b);
         std::snprintf(b, sizeof(b), "SCREEN %.0f FPS", fps);
         text(2.f, 52.f, DIM, NVG_ALIGN_LEFT, b);

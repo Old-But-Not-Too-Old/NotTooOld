@@ -34,6 +34,7 @@ struct Rig {
     TrackLfos lfos[kTracks];
     int counter = 0;
     std::vector<int> fired;   // tracks triggered
+    int maxVoices = kTracks;  // polyphony limit (module: 6 on the MetaModule, 8 on Rack)
     Rig() {
         ctrl.seq = &seq;
         ctrl.pool = &pool;
@@ -44,6 +45,7 @@ struct Rig {
         const int pt = pat < 0 ? seq.track[t].cur : pat;
         const uint8_t* snd = nullptr;
         if (step >= 0 && seq.locked(P_SND, t, step, pt)) snd = pool.values(seq.value(P_SND, t, step, pt, nullptr));
+        limitVoices(voice, kTracks, t, maxVoices, SR);
         lfos[t].trigger(seq, t, pt, step, snd);
         voice[t].trigger(seq, t, pt, step, snd, note, vel, len, slide, key, lfos[t].continuous ? lfos[t].mod : nullptr);
         fired.push_back(t);
@@ -377,9 +379,59 @@ static void testVoice() {
     }
 }
 
-// ------------------------------------------------------------------ CPU
-static double cpuRun(bool hq, bool idle) {
+// ------------------------------------------------------------------ polyphony limit
+static int countSounding(const Rig& r) {
+    int n = 0;
+    for (int t = 0; t < kTracks; t++) n += r.voice[t].sounding() && !r.voice[t].stealing();
+    return n;
+}
+static void testPolyphony() {
     Rig r;
+    r.maxVoices = 6;
+    for (int t = 0; t < kTracks; t++) {
+        r.ctrl.loadSound(5, t, false);                 // SOFT PAD: held notes
+        r.seq.track[t].tp[li(P_ATK)] = 20;
+    }
+    r.seq.track[3].tp[li(P_VOL)] = 30;                 // the quietest voice
+    for (int t = 0; t < 6; t++) r.trigger(t, -1, -1, 0, 100, -1.f, false);
+    r.run(24000);
+    CHECK(countSounding(r) == 6);
+    r.trigger(0, -1, -1, 2, 100, -1.f, false);         // the track's own voice: nothing stolen
+    r.run(480);
+    CHECK(countSounding(r) == 6);
+    for (int t = 0; t < kTracks; t++) CHECK(!r.voice[t].stealing());
+    r.trigger(6, -1, -1, 0, 100, -1.f, false);         // a 7th voice: the quietest is stolen
+    CHECK(r.voice[3].stealing() && r.voice[3].sounding());
+    CHECK(countSounding(r) == 6);
+    // the stolen voice fades out (no step larger than at the start of the fade), then stops
+    float prev = std::fabs(r.voice[3].render()), worst = 0.f, first = -1.f;
+    for (int i = 0; i < 200 && r.voice[3].sounding(); i++) {
+        const float x = std::fabs(r.voice[3].render());
+        if (first < 0.f) first = prev;
+        worst = std::max(worst, x);
+        prev = x;
+    }
+    CHECK(!r.voice[3].sounding() && worst <= first * 1.5f + 1e-3f);
+    r.run(480);
+    CHECK(countSounding(r) == 6 && r.voice[6].sounding() && !r.voice[3].sounding());
+    // a released note is stolen before a held one of the same level
+    r.voice[1].release(0);
+    r.voice[1].gate = false;
+    r.run(48);
+    r.trigger(7, -1, -1, 0, 100, -1.f, false);
+    CHECK(r.voice[1].stealing());
+    // the stolen track plays again at once, cleanly
+    r.run(480);
+    r.trigger(3, -1, -1, 0, 100, -1.f, false);
+    r.run(4800);
+    CHECK(r.voice[3].sounding() && countSounding(r) == 6);
+    if (verbose) std::printf("  polyphony: 6 voices, stealing checked\n");
+}
+
+// ------------------------------------------------------------------ CPU
+static double cpuRun(bool hq, bool idle, int maxVoices = kTracks) {
+    Rig r;
+    r.maxVoices = maxVoices;
     for (int t = 0; t < kTracks; t++) {
         r.voice[t].hq = hq;
         r.ctrl.loadSound(t % kFactorySounds, t, false);
@@ -401,8 +453,10 @@ static double cpuRun(bool hq, bool idle) {
 }
 static void testCpu() {
     const double eco = cpuRun(false, false), hq = cpuRun(true, false), idle = cpuRun(false, true);
+    const double eco6 = cpuRun(false, false, 6);
     std::printf("CPU: 8 voices sounding, 1 s of audio: Eco %.1f ms (%.2f %%), HQ %.1f ms (%.2f %%); 8 idle voices %.2f ms (%.3f %%)\n",
                 eco * 1000, eco * 100, hq * 1000, hq * 100, idle * 1000, idle * 100);
+    std::printf("CPU: 8 tracks, 6-voice limit (MetaModule), Eco %.1f ms (%.2f %%)\n", eco6 * 1000, eco6 * 100);
     CHECK(eco < 0.10 && idle < 0.01);
 }
 
@@ -473,6 +527,7 @@ int main(int argc, char** argv) {
     testSeqValues();
     testControl();
     testVoice();
+    testPolyphony();
     testCpu();
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
