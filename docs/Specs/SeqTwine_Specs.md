@@ -1,4 +1,4 @@
-# SeqTwine — Spécifications (v0.2 : ajouts du séquenceur communs avec SeqFM ; conforme au code)
+# SeqTwine — Spécifications (v0.3 : DIR, 1ST, chaînes, arpégiateur, communs avec SeqFM ; conforme au code)
 
 # Contexte
 
@@ -6,7 +6,7 @@ Groovebox 8 pistes sur les moteurs de **Twine** : une voix Twine par piste (mote
 
 Comme SeqFM, le module est taillé pour le matériel de l'auteur (Launchpad Mini MK1 + LaunchControl mk1 via H4MIDI) : il **reste en `dev`**, jamais publié.
 
-Ce document ne décrit que ce qui diffère de SeqFM ; tout le reste (contrôleurs, séquenceur avec ses ajouts — ACCU, pads + 1, A-H + 1 / + 2, flèche bas + potard : `SeqFM_Specs.md` § 2 bis —, verrous, gestes de grille, modes 1 à 8 du Launchpad, mode REC, règles d'écran) est identique.
+Ce document ne décrit que ce qui diffère de SeqFM ; tout le reste (contrôleurs, séquenceur avec ses ajouts — ACCU, pads + 1, A-H + 1 / + 2, flèche bas + potard, DIR, condition 1ST, chaînes de patterns, arpégiateur et page ARP, copie de pas, réinitialisation / hasard d'une page : `SeqFM_Specs.md` § 2 bis —, verrous, gestes de grille, modes 1 à 8 du Launchpad, mode REC, règles d'écran) est identique.
 
 **Fichiers**
 
@@ -40,16 +40,18 @@ Ce document ne décrit que ce qui diffère de SeqFM ; tout le reste (contrôleur
 
 # 2. Paramètres (58 verrouillables par piste)
 
-| Page | Potards 1–8 | Potards 9–16 |
-|---|---|---|
-| **TRIG** | NOTE VEL LEN PROB COND RTRG MICR MUTA (valeurs de pas) | SPD SWNG FRST LAST TRSP **SLID** **ACCU** |
-| **TWIN** | MODE (CLAS / FM) BANK (1–12) SND (son de la banque) OCT (±2) FREQ (±12 demi-tons) HARM TIMB MORP | FINE (±50 cents) AUX (mix OUT → AUX) — — **POOL** |
-| **FLTR** | CUT RES TYPE (LP24 / LP12 / HP12) FENV (±) FATK FDEC KTRK DRIV | — |
-| **AMP** | ATK DEC SUS REL (127 = INF) PAN VOL GLID | — |
-| **LFO12** | LFO 1 : SPD WAVE DEST DEPT MODE FADE PHAS SYNC | LFO 2 : idem |
-| **LFO34** | LFO 3 : idem | LFO 4 : idem |
-| **MIX** | MIX des pistes 1–8 | PAN des pistes 1–8 |
-| **SETUP** | BPM MAIN CLK SCALE QUANT CLIK **POLY** | — |
+| Pad | Page | Potards 1–8 | Potards 9–16 |
+|---|---|---|---|
+| 1 | **TRIG** | NOTE VEL LEN PROB COND RTRG MICR MUTA (valeurs de pas) | SPD SWNG FRST LAST TRSP **SLID** **ACCU** **DIR** |
+| 2 | **TWIN** | MODE (CLAS / FM) BANK (1–12) SND (son de la banque) OCT (±2) FREQ (±12 demi-tons) HARM TIMB MORP | FINE (±50 cents) AUX (mix OUT → AUX) — — **POOL** |
+| 3 | — (pas de page, pad éteint, message « PAD 3: NO PAGE ») | — | — |
+| 4 | **FLTR** | CUT RES TYPE (LP24 / LP12 / HP12) FENV (±) FATK FDEC KTRK DRIV | — |
+| 5 | **AMP** | ATK DEC SUS REL (127 = INF) PAN VOL GLID | — |
+| 6 | **LFO12** | LFO 1 : SPD WAVE DEST DEPT MODE FADE PHAS SYNC | LFO 2 : idem |
+| 6 (2ᵉ appui) | **LFO34** | LFO 3 : idem | LFO 4 : idem |
+| 7 | **MIX** | MIX des pistes 1–8 | PAN des pistes 1–8 |
+| 8 | **SETUP** | BPM MAIN CLK SCALE QUANT CLIK **POLY** | — |
+| 1 (2ᵉ appui) | **ARP** | MODE SPD RNGE NLEN LEN | OFS1 à OFS8 |
 
 - Contrôles repris de Twine : MODE, BANK, SOUND (ici **SND**), OCT, FREQUENCY (ici en demi-tons, ±12, plus FINE), HARMONICS (en FM : profondeur du désaccord, plage fine), TIMBRE, MORPH. DECAY et COLOUR sont supprimés (LPG neutralisé, remplacé par FLTR et AMP).
 - **SND** : 32 valeurs dans les deux modes. En FM, une valeur par patch (32 par banque). En classique, les 32 valeurs se répartissent sur les moteurs de la banque (8, la banque 12 en a 7) : toute la course du potard parcourt la banque. La case affiche le numéro du moteur ou du patch, le pied de l'écran son nom.
@@ -57,6 +59,7 @@ Ce document ne décrit que ce qui diffère de SeqFM ; tout le reste (contrôleur
 - **POOL** (potard 13 de TWIN, à la place de SND sur SYN1 dans SeqFM) : sans pas tenu, parcourt le pool ; avec un pas tenu, verrou de son.
 - **Destinations LFO** (20) : ---, FREQ, FINE, HARM, TIMB, MORP, AUX, SND, CUT, RES, FENV, DRIV, PAN, VOL, puis la vitesse / profondeur des 3 autres LFO de la piste, dans l'ordre (LFO 1 : L2SP, L2DP, L3SP, L3DP, L4SP, L4DP ; LFO 2 : L1SP, L1DP, L3SP… ; modulation croisée, `SeqSampler_Specs.md` § 4.1). Un LFO sur SND balaie les sons de la banque (fondu à chaque changement).
 - Temps, coupure : lois de SeqFM.
+- **Ordre des pads** : celui de SeqFM et SeqSampler (TRIG, page de son, —, FLTR, AMP, LFO, MIX, SETUP). Les deux pages LFO partagent le pad 6 comme TRIG et ARP le pad 1 : un appui sur le pad de la page affichée bascule vers l'autre au relâchement (pad rouge sur la 2ᵉ page), sauf si un potard ou une flèche a servi pendant l'appui (`altPage()` dans `SeqTwineParams.hpp`, code de contrôle commun aux trois modules). Sauvegarde `version` 2 : l'ancien numéro de page est converti au chargement.
 
 # 3. Pool de sons
 
@@ -71,7 +74,7 @@ Toile 240 × 140, règles de SeqSampler. Zone graphique selon la page :
 - **TWIN** : mode et banque (nom de la banque FM, ou famille du moteur classique), nom du son en grand, numéro du moteur / patch, AUX, niveau de la voix ; à droite, **oscilloscope** de la piste sélectionnée (84 points, un tous les 4 échantillons, déclenché sur un passage à zéro montant, libre après 0,1 s).
 - **LFO12 / LFO34** : les deux LFO de la page (forme, valeur en direct).
 - **SETUP** : nombre de sons, « ENGINES 48 KHZ » (« RESAMPLED » si Rack tourne à une autre fréquence), voix actives / POLY, images/s.
-- TRIG, FLTR, AMP, MIX : comme SeqFM. Pied de l'écran : nom du son quand on tourne MODE, BANK ou SND.
+- TRIG, FLTR, AMP, MIX, ARP : comme SeqFM. Pied de l'écran : nom du son quand on tourne MODE, BANK ou SND.
 
 # 5. Entrées, sorties, façade
 

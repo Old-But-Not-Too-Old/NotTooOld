@@ -130,6 +130,8 @@ draft_docs: |
   img/SeqSampler_fr_view_steps.svg
   img/SeqSampler_panel.png
   img/SeqSampler_screen_amp.svg
+  img/SeqSampler_screen_arp.svg
+  img/SeqSampler_screen_fltr.svg
   img/SeqSampler_screen_lfo.svg
   img/SeqSampler_screen_mix.svg
   img/SeqSampler_screen_sampling.svg
@@ -166,6 +168,7 @@ draft_docs: |
   img/SeqFM_fr_view_steps.svg
   img/SeqFM_panel.png
   img/SeqFM_screen_amp.png
+  img/SeqFM_screen_arp.png
   img/SeqFM_screen_fltr.png
   img/SeqFM_screen_lfo.png
   img/SeqFM_screen_mix.png
@@ -203,6 +206,7 @@ draft_docs: |
   img/SeqTwine_fr_view_steps.svg
   img/SeqTwine_panel.png
   img/SeqTwine_screen_amp.png
+  img/SeqTwine_screen_arp.png
   img/SeqTwine_screen_fltr.png
   img/SeqTwine_screen_lfo12.png
   img/SeqTwine_screen_lfo34.png

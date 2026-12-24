@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="740" height="360" viewBox="0 0 740 360">
-<rect x="0.0" y="0.0" width="740.0" height="360.0" rx="10.0" fill="#1e1f22"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="378" viewBox="0 0 740 378">
+<rect x="0.0" y="0.0" width="740.0" height="378.0" rx="10.0" fill="#1e1f22"/>
 <rect x="20.0" y="20.0" width="328.1" height="325.3" rx="10.4" fill="#2c2d31"/>
 <circle cx="48.6" cy="62.9" r="9.4" fill="#2b7030"/>
 <text x="48.6" y="44.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.3" font-weight="normal" fill="#a0a0a0" text-anchor="middle">1</text>
@@ -72,8 +72,8 @@
 <rect x="225.9" y="145.1" width="26.0" height="26.0" rx="3.9" fill="#3a3b40"/>
 <rect x="257.6" y="145.1" width="26.0" height="26.0" rx="3.9" fill="#86302a"/>
 <rect x="35.6" y="176.8" width="26.0" height="26.0" rx="3.9" fill="#3fe04a"/>
-<rect x="67.3" y="176.8" width="26.0" height="26.0" rx="3.9" fill="#8c6c20"/>
-<rect x="99.0" y="176.8" width="26.0" height="26.0" rx="3.9" fill="#3a3b40"/>
+<rect x="67.3" y="176.8" width="26.0" height="26.0" rx="3.9" fill="#2b7030"/>
+<rect x="99.0" y="176.8" width="26.0" height="26.0" rx="3.9" fill="#2b7030"/>
 <rect x="130.8" y="176.8" width="26.0" height="26.0" rx="3.9" fill="#3a3b40"/>
 <rect x="162.5" y="176.8" width="26.0" height="26.0" rx="3.9" fill="#3a3b40"/>
 <rect x="194.2" y="176.8" width="26.0" height="26.0" rx="3.9" fill="#3a3b40"/>
@@ -124,18 +124,21 @@
 <rect x="378.0" y="119.2" width="4.0" height="16.0" rx="0.0" fill="#ffb31a"/>
 <rect x="374.0" y="119.2" width="16.0" height="16.0" rx="2.4" fill="none" stroke="#ffffff" stroke-width="1"/>
 <text x="399.0" y="132.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">pattern demandé (à la fin de la boucle)</text>
-<rect x="374.0" y="143.2" width="16.0" height="16.0" rx="2.4" fill="#8c6c20"/>
-<text x="399.0" y="156.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">pattern non vide</text>
-<rect x="374.0" y="167.2" width="16.0" height="16.0" rx="2.4" fill="#3a3b40"/>
-<text x="399.0" y="180.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">pattern vide</text>
-<rect x="374.0" y="191.2" width="16.0" height="16.0" rx="2.4" fill="#86302a"/>
-<text x="399.0" y="204.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">colonne 8 : copie (rouge plein tenue)</text>
-<rect x="374.0" y="215.2" width="16.0" height="16.0" rx="2.4" fill="#3a3b40"/>
-<rect x="374.0" y="215.2" width="8.0" height="16.0" rx="2.4" fill="#ff3b2f"/>
-<rect x="378.0" y="215.2" width="4.0" height="16.0" rx="0.0" fill="#ff3b2f"/>
-<rect x="374.0" y="215.2" width="16.0" height="16.0" rx="2.4" fill="none" stroke="#ffffff" stroke-width="1"/>
-<text x="399.0" y="228.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">source d'une copie en attente</text>
-<text x="374.0" y="262.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#a0a0a0" text-anchor="start">ligne = piste A à H</text>
-<text x="374.0" y="278.2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#a0a0a0" text-anchor="start">colonnes 1 à 7 = patterns</text>
-<text x="374.0" y="294.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#a0a0a0" text-anchor="start">colonne 8 = copie</text>
+<rect x="374.0" y="143.2" width="16.0" height="16.0" rx="2.4" fill="#2b7030"/>
+<text x="399.0" y="156.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">pattern de la chaîne (ici D : 1 à 3)</text>
+<rect x="374.0" y="167.2" width="16.0" height="16.0" rx="2.4" fill="#8c6c20"/>
+<text x="399.0" y="180.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">pattern non vide</text>
+<rect x="374.0" y="191.2" width="16.0" height="16.0" rx="2.4" fill="#3a3b40"/>
+<text x="399.0" y="204.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">pattern vide</text>
+<rect x="374.0" y="215.2" width="16.0" height="16.0" rx="2.4" fill="#86302a"/>
+<text x="399.0" y="228.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">colonne 8 : copie (rouge plein tenue)</text>
+<rect x="374.0" y="239.2" width="16.0" height="16.0" rx="2.4" fill="#3a3b40"/>
+<rect x="374.0" y="239.2" width="8.0" height="16.0" rx="2.4" fill="#ff3b2f"/>
+<rect x="378.0" y="239.2" width="4.0" height="16.0" rx="0.0" fill="#ff3b2f"/>
+<rect x="374.0" y="239.2" width="16.0" height="16.0" rx="2.4" fill="none" stroke="#ffffff" stroke-width="1"/>
+<text x="399.0" y="252.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">source d'une copie en attente</text>
+<text x="374.0" y="286.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#a0a0a0" text-anchor="start">ligne = piste A à H</text>
+<text x="374.0" y="302.2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#a0a0a0" text-anchor="start">colonnes 1 à 7 = patterns</text>
+<text x="374.0" y="318.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#a0a0a0" text-anchor="start">colonne 8 = copie</text>
+<text x="374.0" y="334.8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#a0a0a0" text-anchor="start">pad tenu + pad de la ligne = chaîne</text>
 </svg>

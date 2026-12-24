@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="350" viewBox="0 0 600 350">
+<rect x="-6.0" y="-6.0" width="612.0" height="362.0" rx="8.0" fill="#3a3b40"/>
+<rect x="0.0" y="0.0" width="600.0" height="350.0" rx="0.0" fill="#050506"/>
+<text x="5.0" y="25.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="start">A1 FLTR</text>
+<text x="555.0" y="25.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#6a4a10" text-anchor="end">120 BPM</text>
+<path d="M570.0 5.0 L592.5 16.2 L570.0 27.5 z" fill="#50e070"/>
+<rect x="1.2" y="35.0" width="372.5" height="105.0" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<path d="M5.0 70.8 L370.0 70.8" stroke="#2c220a" stroke-width="1.75" fill="none"/>
+<path d="M5.0 70.8 L10.0 70.8 L15.0 70.8 L20.0 70.8 L25.0 70.8 L30.0 70.8 L35.0 70.8 L40.0 70.8 L45.0 70.8 L50.0 70.8 L55.0 70.8 L60.0 70.8 L65.0 70.8 L70.0 70.8 L75.0 70.8 L80.0 70.8 L85.0 70.8 L90.0 70.8 L95.0 70.8 L100.0 70.8 L105.0 70.8 L110.0 70.8 L115.0 70.8 L120.0 70.8 L125.0 70.7 L130.0 70.7 L135.0 70.7 L140.0 70.7 L145.0 70.6 L150.0 70.6 L155.0 70.5 L160.0 70.4 L165.0 70.4 L170.0 70.2 L175.0 70.1 L180.0 69.8 L185.0 69.5 L190.0 69.1 L195.0 68.5 L200.0 67.7 L205.0 66.3 L210.0 64.3 L215.0 61.1 L220.0 57.8 L225.0 62.3 L230.0 70.7 L235.0 77.8 L240.0 84.1 L245.0 89.7 L250.0 95.0 L255.0 100.1 L260.0 105.0 L265.0 109.8 L270.0 114.6 L275.0 119.3 L280.0 124.0 L285.0 128.6 L290.0 133.3 L295.0 137.5 L300.0 137.5 L305.0 137.5 L310.0 137.5 L315.0 137.5 L320.0 137.5 L325.0 137.5 L330.0 137.5 L335.0 137.5 L340.0 137.5 L345.0 137.5 L350.0 137.5 L355.0 137.5 L360.0 137.5 L365.0 137.5 L370.0 137.5" stroke="#40c8d0" stroke-width="3.8" fill="none"/>
+<path d="M221.3 35.0 L221.3 140.0" stroke="#6a4a10" stroke-width="2.0" fill="none"/>
+<rect x="378.8" y="35.0" width="217.5" height="105.0" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<path d="M385.0 132.5 L387.5 85.6 L391.0 99.3 L394.5 109.0 L398.0 115.8 L401.5 120.7 L405.0 124.1 L408.5 126.6 L412.0 128.3 L415.5 129.5 L419.0 130.4 L422.5 131.0 L426.0 131.4 L429.5 131.8 L433.0 132.0 L436.5 132.1 L440.0 132.2 L443.5 132.3 L447.0 132.4 L450.5 132.4 L454.0 132.4 L457.5 132.5" stroke="#40c8d0" stroke-width="3.8" fill="none"/>
+<text x="590.0" y="62.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="end">ENV +40</text>
+<rect x="1.2" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="35.0" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">CUT</text>
+<text x="35.0" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">1.2k</text>
+<rect x="73.8" y="146.2" width="67.5" height="47.5" fill="none" stroke="#ffb020" stroke-width="2.5"/>
+<text x="107.5" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">RES</text>
+<text x="107.5" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">70</text>
+<rect x="146.2" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="180.0" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">TYPE</text>
+<text x="180.0" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">LP24</text>
+<rect x="218.8" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="252.5" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">ENV</text>
+<text x="252.5" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">+40</text>
+<rect x="311.2" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="345.0" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">FATK</text>
+<text x="345.0" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">0</text>
+<rect x="383.8" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="417.5" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">FDEC</text>
+<text x="417.5" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">0.2s</text>
+<rect x="456.2" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<text x="490.0" y="167.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="middle">KTRK</text>
+<text x="490.0" y="191.2" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#ffb020" text-anchor="middle">0</text>
+<rect x="528.8" y="146.2" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="1.2" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="73.8" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="146.2" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="218.8" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="311.2" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="383.8" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="456.2" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<rect x="528.8" y="203.8" width="67.5" height="47.5" fill="none" stroke="#2c220a" stroke-width="2.5"/>
+<path d="M298.8 142.5 L298.8 255.0" stroke="#6a4a10" stroke-width="3.75" fill="none"/>
+<path d="M0.0 198.8 L600.0 198.8" stroke="#6a4a10" stroke-width="3.75" fill="none"/>
+<text x="5.0" y="277.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#6a4a10" text-anchor="start">004 SYNTH_C2</text>
+<text x="595.0" y="277.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#6a4a10" text-anchor="end">STEPS</text>
+<text x="595.0" y="305.0" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#6a4a10" text-anchor="end">Chromatic</text>
+<text x="5.0" y="332.5" font-family="Share Tech Mono, Consolas, Menlo, monospace" font-size="25.0" font-weight="normal" fill="#9a9a9a" text-anchor="start">A Filter resonance: 70</text>
+</svg>

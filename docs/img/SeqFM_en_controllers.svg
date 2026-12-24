@@ -170,7 +170,7 @@
 <text x="20.0" y="400.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.0" font-weight="normal" fill="#ececec" text-anchor="start">16 knobs: the parameters</text>
 <text x="20.0" y="417.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.0" font-weight="normal" fill="#ececec" text-anchor="start">of the page shown</text>
 <path d="M60.0 412.0 L102.0 474.0" stroke="#a0a0a0" stroke-width="1.5" fill="none"/>
-<text x="20.0" y="700.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.0" font-weight="normal" fill="#ececec" text-anchor="start">8 pads: the pages</text>
+<text x="20.0" y="700.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.0" font-weight="normal" fill="#ececec" text-anchor="start">8 pads: the pages (second press on TRIG: ARP)</text>
 <path d="M60.0 688.0 L102.0 620.0" stroke="#a0a0a0" stroke-width="1.5" fill="none"/>
 <text x="704.0" y="480.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.0" font-weight="normal" fill="#ececec" text-anchor="start">▲ play / stop</text>
 <text x="704.0" y="497.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.0" font-weight="normal" fill="#ececec" text-anchor="start">▼ + knob: all the steps</text>

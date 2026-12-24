@@ -60,7 +60,7 @@ static void testParams() {
     CHECK(std::fabs(envTime(127) - 10.f) < 0.01f);
     CHECK(knobParam(PG_TRIG, 0) == P_NOTE && knobParam(PG_SRC, 8) == P_SMPL && knobParam(PG_AMP, 5) == P_VOL);
     CHECK(knobParam(PG_MIX, 3) == P_MIX && knobTrack(PG_MIX, 11, 0) == 3);
-    CHECK(kLockables == 32 && isLockable(P_TUNE) && isLockable(P_VOL) && !isLockable(P_MIX) && !isLockable(P_NOTE));
+    CHECK(kLockables == 39 && isLockable(P_TUNE) && isLockable(P_VOL) && !isLockable(P_MIX) && !isLockable(P_NOTE));
     for (int p = 0; p < P_COUNT; p++) CHECK(def(p).def < def(p).count);
 }
 
@@ -276,10 +276,11 @@ static void testControl() {
     arrowK(c, AR_LEFT, true); arrowK(c, AR_LEFT, false);
     CHECK(!s.locked(P_LEV, 0, 12) && !s.locked(P_LEV, 0, 13));
     gridPad(c, 12, false); gridPad(c, 13, false);
-    // clutch: no change, reference followed
+    // DOWN held + knob of a sound parameter: the track value, its locks removed from all the steps
+    CHECK(s.locked(P_STRT, 0, 9));
     arrowK(c, AR_DOWN, true);
     knob(c, 3, 1);
-    CHECK(s.get(P_STRT, 0) == 101);
+    CHECK(s.get(P_STRT, 0) < 101 && !s.locked(P_STRT, 0, 9));
     arrowK(c, AR_DOWN, false);
     knob(c, 3, 0);
     CHECK(s.get(P_STRT, 0) == 0);             // knob at its end: so is the value
@@ -303,8 +304,11 @@ static void testControl() {
     CHECK(s.track[0].p().step[20].v[P_VEL] == 80);
     gridPad(c, 20, true); gridPad(c, 20, false);
     // V2 page: refused, message
-    kpad(c, PG_FLTR);
+    kpad(c, PG_FX);
     CHECK(c.page == PG_TRIG && c.msgAge == 0.f);
+    kpad(c, PG_FLTR);
+    CHECK(c.page == PG_FLTR);
+    kpad(c, PG_TRIG);
     // MIX page: knob k = track k
     kpad(c, PG_MIX);
     knob(c, 3, 10);                          // the physical knob 4 was left at 0: 100 + 27 * 10 / 127
@@ -693,6 +697,176 @@ static void testPoolVoice() {
     std::remove((dir + "/d_long.wav").c_str());
 }
 
+// ------------------------------------------------------------------ filter (FLTR page)
+static float sine200(int i, int) { return 0.5f * std::sin(6.2831853f * 200.f * i / 48000.f); }
+static float sine750(int i, int) { return 0.5f * std::sin(6.2831853f * 750.f * i / 48000.f); }
+static float sine1k(int i, int) { return 0.5f * std::sin(6.2831853f * 1000.f * i / 48000.f); }
+static float sine8k(int i, int) { return 0.5f * std::sin(6.2831853f * 8000.f * i / 48000.f); }
+// cutoff knob value nearest to hz
+static int cutFor(float hz) { return (int)std::lround((std::log2(hz) - kCutMin) / (kCutMax - kCutMin) * 127.f); }
+static void fset(VoiceSetup& vs, int p, int v) { vs.v[p - kFirstLockable] = (uint8_t)v; }
+// rms of the voice output over [from, to) samples (looping sample)
+static float vrms(const Pool& pool, Voice& v, int from, int to, const float* mod = nullptr, float* jump = nullptr) {
+    double acc = 0.0;
+    float prev = 0.f, j = 0.f;
+    for (int i = 0; i < to; i++) {
+        if (mod && i % 32 == 0) v.modulate(mod);
+        float mL = 0, mR = 0, pL = 0, pR = 0;
+        v.render(pool, SR, mL, mR, pL, pR);
+        if (i >= from) { acc += (double)mL * mL; if (i > from) j = std::max(j, std::fabs(mL - prev)); }
+        prev = mL;
+    }
+    if (jump) *jump = j;
+    return (float)std::sqrt(acc / (to - from));
+}
+
+static void testFilter() {
+    CHECK(isLockable(P_CUT) && isLockable(P_KTRK) && knobParam(PG_FLTR, 0) == P_CUT && knobParam(PG_FLTR, 6) == P_KTRK && knobParam(PG_FLTR, 7) < 0);
+    CHECK(pageAvailable(PG_FLTR) && !pageAvailable(PG_FX));
+    // same pad order as SeqFM / SeqTwine: TRIG SRC (FX) FLTR AMP LFO MIX SETUP
+    CHECK(PG_SRC == 1 && PG_FX == 2 && PG_FLTR == 3 && PG_AMP == 4 && PG_LFO == 5 && PG_MIX == 6 && PG_SETUP == 7);
+    CHECK(lfoDestParam(0, kLfoDests - 2) == P_CUT && lfoDestParam(1, kLfoDests - 1) == P_RES && !lfoAtTrigger(P_CUT));
+    char b[16];
+    formatValue(P_L1DEST, kLfoDests - 2, b, sizeof(b));
+    CHECK(!std::strcmp(b, "CUT"));
+    formatValue(P_CUT, 127, b, sizeof(b));
+    CHECK(!std::strcmp(b, "20k"));
+    formatValue(P_FTYPE, FT_HP12, b, sizeof(b));
+    CHECK(!std::strcmp(b, "HP12"));
+    CHECK(std::fabs(std::exp2(cutLog2((float)cutFor(1000.f))) - 1000.f) < 40.f);
+
+    const std::string dir = "seqsampler_test_wavs";
+    MKDIR(dir.c_str());
+    float (*fn[5])(int, int) = {sine200, sine750, sine1k, sine8k, half};
+    for (int k = 0; k < 5; k++) CHECK(writeWav(dir + "/f" + std::to_string(k) + ".wav", 1, 16, 48000, 48000.f, fn[k]));
+    Pool pool;
+    pool.requestFolder(dir);
+    pool.runAll();
+    CHECK(pool.get(4) && pool.get(5));
+    VoiceSetup d;
+    for (int i = 0; i < kLockables; i++) d.v[i] = (uint8_t)def(kFirstLockable + i).def;
+    fset(d, P_PLAY, PLAY_LOOP);
+    Voice v;
+    // level of a voice: sample n (1..4), from 0.1 s to 0.3 s
+    auto level = [&](VoiceSetup vs, int n, const float* mod = nullptr, float* jump = nullptr) {
+        vs.smpl = n;
+        v.start(pool.get(n), vs, SR);
+        return vrms(pool, v, 4800, 14400, mod, jump);
+    };
+    const float ref = 0.5f / std::sqrt(2.f);
+    // default: open, not computed, the sound unchanged
+    CHECK(std::fabs(level(d, 4) - ref) < 0.01f && !v.fUsed && !v.fOn);
+    // LP24 at 1 kHz: 200 Hz passes, 8 kHz is gone (-72 dB in theory)
+    VoiceSetup lp = d;
+    fset(lp, P_CUT, cutFor(1000.f));
+    const float lp200 = level(lp, 1), lp8k = level(lp, 4);
+    CHECK(v.fUsed && v.fOn);
+    CHECK(lp200 > 0.97f * ref && lp200 < 1.03f * ref && lp8k < 0.002f * ref);
+    // LP12: less steep
+    fset(lp, P_FTYPE, FT_LP12);
+    const float lp12 = level(lp, 4);
+    CHECK(lp12 > lp8k && lp12 < 0.03f * ref);
+    // HP12 at 1 kHz: the reverse
+    fset(lp, P_FTYPE, FT_HP12);
+    CHECK(level(lp, 1) < 0.06f * ref && level(lp, 4) > 0.97f * ref);
+    // HP fully closed (CUT 0), no envelope: not computed
+    VoiceSetup hp = d;
+    fset(hp, P_FTYPE, FT_HP12);
+    fset(hp, P_CUT, 0);
+    CHECK(std::fabs(level(hp, 1) - ref) < 0.01f && !v.fUsed);
+    // resonance: a boost at the cutoff
+    fset(lp, P_FTYPE, FT_LP24);
+    const float r0 = level(lp, 3);
+    fset(lp, P_RES, 120);
+    const float r1 = level(lp, 3);
+    CHECK(r0 < 0.8f * ref && r1 > 2.f * r0);
+    std::printf("  filter: LP24 1k -> 200 Hz %.3f, 8 kHz %.5f; LP12 8 kHz %.4f; at the cutoff RES 0 %.3f, RES 120 %.3f (x ref)\n",
+                lp200 / ref, lp8k / ref, lp12 / ref, r0 / ref, r1 / ref);
+    // envelope: CUT 20 Hz, ENV +64 (8 octaves), short decay: 1 kHz heard at the start, not after
+    VoiceSetup e = d;
+    fset(e, P_CUT, 0);
+    fset(e, P_FENV, 128);
+    fset(e, P_FDEC, 60);                                  // 0.11 s
+    e.smpl = 3;
+    v.start(pool.get(3), e, SR);
+    CHECK(v.fUsed);
+    const float early = vrms(pool, v, 40, 200), late = vrms(pool, v, 9600, 19200);   // late: 0.2..0.4 s
+    CHECK(early > 0.5f * ref && late < 0.01f * ref);
+    // negative envelope from an open cutoff: used (it closes)
+    fset(e, P_CUT, 127);
+    fset(e, P_FENV, 0);                                   // -64
+    fset(e, P_FDEC, 127);
+    v.start(pool.get(3), e, SR);
+    CHECK(v.fUsed && vrms(pool, v, 2000, 4000) < 0.05f * ref);
+    // attack: the filter opens slowly
+    fset(e, P_CUT, 0);
+    fset(e, P_FENV, 128);
+    fset(e, P_FATK, 80);                                  // 0.42 s
+    v.start(pool.get(3), e, SR);
+    const float a0 = vrms(pool, v, 100, 960), a1 = vrms(pool, v, 24000, 28800);
+    CHECK(a0 < 0.05f * ref && a1 > 0.5f * ref);
+    // key tracking: 750 Hz one octave up (1.5 kHz) through LP24 at 1 kHz; KTRK 127 moves the cutoff too
+    VoiceSetup kt = lp;
+    fset(kt, P_RES, 0);
+    kt.note = 12;
+    const float k0 = level(kt, 2);
+    fset(kt, P_KTRK, 127);
+    const float k1 = level(kt, 2);
+    CHECK(k1 > 2.5f * k0 && k1 > 0.8f * ref);
+    // LFO on CUT: an open filter closed during the sound
+    float mod[kLockables] = {};
+    mod[P_CUT - kFirstLockable] = -80.f;
+    CHECK(level(d, 4, mod) < 0.01f * ref && v.fUsed);
+    // sweep through the open zone: no jump (200 Hz sine; largest step 0.013)
+    float jump = 0.f;
+    {
+        VoiceSetup sw = d;
+        sw.smpl = 1;
+        v.start(pool.get(1), sw, SR);
+        float m2[kLockables] = {};
+        float last = 0.f;
+        for (int i = 0; i < 40000; i++) {             // before the loop point of the sample
+            if (i % 32 == 0) { m2[P_CUT - kFirstLockable] = -40.f * (0.5f - 0.5f * std::cos(6.2831853f * i / 12000.f)); v.modulate(m2); }
+            float mL = 0, mR = 0, pL = 0, pR = 0;
+            v.render(pool, SR, mL, mR, pL, pR);
+            if (i > 100) jump = std::max(jump, std::fabs(mL - last));
+            last = mL;
+        }
+    }
+    std::printf("  filter: largest step of a 200 Hz sine while an LFO sweeps the cutoff in and out of the open zone: %.4f\n", jump);
+    CHECK(jump < 0.015f);
+    // a lock on a step: the voice of the trigger takes it
+    {
+        Seq s;
+        s.set(P_CUT, 0, 30, 4);
+        CHECK(s.locked(P_CUT, 0, 4) && s.get(P_CUT, 0, 4) == 30 && s.get(P_CUT, 0) == 127);
+    }
+    // CPU: eight voices, LP24 with resonance and envelope, against eight open filters
+    VoiceSetup c = d;
+    fset(c, P_CUT, 60);
+    fset(c, P_RES, 80);
+    fset(c, P_FENV, 100);
+    fset(c, P_FDEC, 90);
+    c.smpl = 5;
+    d.smpl = 5;
+    double ms[2];
+    float sum = 0.f;
+    for (int k = 0; k < 2; k++) {
+        TrackVoice tr[8];
+        for (int t = 0; t < 8; t++) tr[t].trigger(pool.get(5), k ? c : d, SR);
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int i = 0; i < 48000; i++) {
+            float mL = 0, mR = 0, pL = 0, pR = 0;
+            for (int t = 0; t < 8; t++) tr[t].render(pool, SR, mL, mR, pL, pR);
+            sum += pL;
+        }
+        ms[k] = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    }
+    std::printf("CPU: 8 voices, 1 s: filters open %.1f ms (%.2f %%), LP24 + RES + ENV %.1f ms (%.2f %%)%s\n",
+                ms[0], ms[0] / 10.0, ms[1], ms[1] / 10.0, sum == 12345.f ? " " : "");
+    for (int k = 0; k < 5; k++) std::remove((dir + "/f" + std::to_string(k) + ".wav").c_str());
+}
+
 // scale, TRSP and MUTA on the triggers
 static void testScale() {
     char b[16];
@@ -873,14 +1047,14 @@ static void testRec() {
     CHECK(s.get(P_LEV, 0) == 104 && s.get(P_LEV, 7) == 104 && s.get(P_LEV, 5) == 54);
     knob(c, 9, 84);
     CHECK(s.get(P_LEV, 3) > 104 && s.get(P_LEV, 0) == 104);     // pad released: selected track only
-    // A-H held + 1: trigs of the pattern cleared, range and settings kept; 1 + A-H still clears the track
+    // A-H held + 2: trigs of the pattern cleared, range and settings kept; 1 + A-H still clears the track
     top(c, 0, true); top(c, 0, false);                         // STEPS
     s.track[6].p().clear();
     s.track[6].p().last = 31;
     s.stepOn(6, 3); s.stepOn(6, 20);
     s.track[6].p().lock[3][0] = 5;
     s.track[6].spd = 3;
-    letterOn(c, 6, true); top(c, 0, true); top(c, 0, false); letterOn(c, 6, false);
+    letterOn(c, 6, true); top(c, 1, true); top(c, 1, false); letterOn(c, 6, false);
     CHECK(s.track[6].p().empty() && s.track[6].p().last == 31 && s.track[6].spd == 3 && c.mode == GM_STEPS);
     s.stepOn(6, 3);
     top(c, 0, true); letter(c, 6); top(c, 0, false);
@@ -905,7 +1079,7 @@ static void testLfo() {
     formatValue(P_L1PHAS, 64, b, sizeof(b)); CHECK(!std::strcmp(b, "180"));
     formatValue(P_L2DEST, 1, b, sizeof(b)); CHECK(!std::strcmp(b, "TUNE"));
     formatValue(P_L2WAVE, 3, b, sizeof(b)); CHECK(!std::strcmp(b, "SRND"));
-    CHECK(kLockables == 32 && isLockable(P_L2SYNC) && !isLockable(P_MIX));
+    CHECK(kLockables == 39 && isLockable(P_L2SYNC) && isLockable(P_KTRK) && !isLockable(P_MIX));
     CHECK(pageAvailable(PG_LFO) && knobParam(PG_LFO, 0) == P_L1SPD && knobParam(PG_LFO, 9) == P_L2WAVE && lfoParam(1, LK_SYNC) == P_L2SYNC);
     for (int i = 1; i < kLfoDests; i++) CHECK(isLockable(lfoDestParam(0, i)));
 
@@ -1407,6 +1581,21 @@ static void testSampling() {
 
 #include "SeqLfo_crossmod.inc"
 
+// ------------------------------------------------------------------ sequencer additions (shared)
+// what tests/SeqGroove_additions.inc needs: a sequencer and its controller, a few MIDI helpers
+struct Rig {
+    Seq seq;
+    Control ctrl;
+    Rig() { ctrl.seq = &seq; }
+};
+static void tap(Control& c, int i) { gridPad(c, i, true); gridPad(c, i, false); }
+static void topTap(Control& c, int b) { top(c, b, true); top(c, b, false); }
+#define SND_PAGE PG_SRC
+#define SND_P1 P_TUNE
+#define SND_P2 P_FINE
+#define SLOT_P P_SMPL
+#include "SeqGroove_additions.inc"
+
 int main(int argc, char** argv) {
     verbose = argc > 1 && !std::strcmp(argv[1], "-v");
     testParams();
@@ -1418,6 +1607,10 @@ int main(int argc, char** argv) {
     testLfoCrossMod();
     testPoolVoice();
     testSampling();
+    testSeqAdditions();
+    testSeqAdditions2();
+    testSeqAdditions3();
+    testFilter();
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

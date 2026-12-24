@@ -26,12 +26,14 @@ enveloppes, LFO, niveaux.
 
 Au programme :
 
-- 8 pistes, **7 patterns** par piste, 64 pas, plage de lecture, vitesse et swing par piste ;
+- 8 pistes, **7 patterns** par piste, 64 pas, plage et **sens de lecture**, vitesse et swing par
+  piste, **chaînes de patterns** ;
 - par pas : note, vélocité, longueur, probabilité, condition, retrigs, micro-timing, mutation, slide et
   **accumulation** (une note qui monte à chaque passage) ;
 - **verrous de paramètres** sur tous les paramètres de la voix et des LFO, y compris le son entier
   (*sound lock*) : une piste peut changer de moteur à chaque pas ;
 - couche **Fill**, remplissage **euclidien**, rotation, notes aléatoires, solo et mute ;
+- un **arpégiateur** par piste, sur la note des pas ou sur les pads du clavier ;
 - mode **CLAVIER** dans une gamme (27 gammes) et mode **REC** pour enregistrer en jouant ;
 - une voix Twine par piste : 12 banques de moteurs classiques, 12 banques de 32 patches FM, overdrive,
   filtre 24 ou 12 dB, enveloppe ADSR, glissando ; **quatre LFO** par piste ;
@@ -84,8 +86,8 @@ Sans contrôleur, le module joue les patterns enregistrés dans le patch (PLAY, 
 4. Appuyez sur le bouton **1** (mode PAS) et sur quelques pads : ce sont les pas de la piste A.
 5. Lancez la lecture : flèche **▲** du contrôleur de potards, bouton PLAY ou entrée RUN.
 6. Passez à la piste B avec **B** (à droite de la grille) ou **►**, chargez-lui un son, posez des pas.
-7. Tournez les potards : page **TWIN** (pad 2) pour le moteur et le timbre, **FLTR** (pad 3) pour le
-   filtre, **AMP** (pad 4) pour l'enveloppe et le volume.
+7. Tournez les potards : page **TWIN** (pad 2) pour le moteur et le timbre, **FLTR** (pad 4) pour le
+   filtre, **AMP** (pad 5) pour l'enveloppe et le volume.
 8. Quand un son vous plaît, rangez-le dans une case vide du pool (mode SONS, § 11).
 
 ## 3. Les deux contrôleurs
@@ -105,7 +107,9 @@ interface MIDI qui les fusionne.
 
 **Le contrôleur de potards** a 16 potards, 8 pads et 4 flèches :
 
-- les **8 pads** choisissent la **page** de paramètres : TRIG, TWIN, FLTR, AMP, LFO12, LFO34, MIX, SETUP ;
+- les **8 pads** choisissent la **page** de paramètres : TRIG, TWIN, —, FLTR, AMP, LFO12, MIX, SETUP (le
+  pad 3 n'a pas de page) ; un **2ᵉ appui sur TRIG** affiche la page **ARP** (l'arpégiateur), un 3ᵉ revient
+  à TRIG ; de même, un 2ᵉ appui sur le pad LFO affiche **LFO34**, un 3ᵉ revient à LFO12 ;
 - les **16 potards** règlent les paramètres de cette page (rangée haute = 1 à 8, rangée basse = 9 à 16) ;
 - **▲** lance ou arrête la lecture, **▼ + potard** règle tous les pas d'un coup, **◄ ►** changent de
   piste (§ 7).
@@ -120,6 +124,8 @@ contrôleur a été débranché, *Resync controller LEDs* les renvoie toutes.
   la suivante. Le réglage POLY (page SETUP) limite le nombre de pistes qui sonnent en même temps (§ 8.8).
 - **7 patterns** par piste. Chaque piste choisit son pattern indépendamment ; un changement de pattern
   attend la fin de la boucle (immédiat à l'arrêt).
+- Une piste peut **enchaîner plusieurs patterns** (chaîne, § 5.3), une boucle chacun, et parcourir
+  ses pas dans un autre **sens** : à l'envers, en aller-retour, au hasard (DIR, § 8.1).
 - **64 pas** par pattern, joués entre un **pas de début** et un **pas de fin** (par défaut 1 à 16). Le pas
   vaut une double croche au tempo ×1.
 - Un pas a un **état** : éteint, **PAS** (joue toujours), **FILL** (joue seulement en Fill),
@@ -152,6 +158,10 @@ Les 64 pads sont les 64 pas de la piste sélectionnée, de gauche à droite puis
   l'appui (on posait un verrou) ou si un autre bouton a servi.
 - **Pad maintenu + potard** : verrou de paramètre sur ce pas (§ 7.2). On peut tenir plusieurs pads.
 - **Pads maintenus + 1** : ces pas reprennent les réglages de la piste (§ 6).
+- **Pad maintenu + appui bref sur d'autres pas** : ces pas deviennent une **copie** du premier (état,
+  valeurs TRIG, note comprise, et verrous), en écrasant leurs réglages (« STEP 5 COPIED TO 7 »). La
+  copie se fait au relâchement de chaque pas tapé, et pas si un potard a tourné pendant son appui : pour
+  poser un même verrou sur plusieurs pas, on les tient tous en tournant le potard.
 - **A–H** : sélection de la piste.
 
 ### 5.2 FILL (bouton 2)
@@ -187,6 +197,11 @@ Chaque **ligne est une piste** (A en haut), les **colonnes 1 à 7 sont ses patte
 - **Copie** : maintenez un pad de la **colonne 8**, appuyez sur le pattern source (il clignote en rouge),
   puis sur le pattern destination, d'une piste ou d'une autre. Pas, verrous et plage sont copiés, pas le
   son de la piste. On peut enchaîner plusieurs copies sans lâcher la colonne 8.
+- **Chaîne** : maintenez un pad, puis appuyez sur un autre pad **de la même ligne** : la piste enchaîne
+  les patterns compris entre les deux, une boucle chacun (« TRACK A: CHAIN 1-3 »). Elle commence par le
+  pad tenu, puis monte et revient au plus petit. Les patterns de la chaîne sont en vert faible, et l'écran
+  TRIG affiche « CHAIN 1-3 ». Au lancement de la lecture, la chaîne repart de son plus petit pattern. Un
+  appui simple sur un pad de la ligne, ou 3 + une colonne, annule la chaîne.
 - Depuis n'importe quel mode, **3 maintenu** affiche cette vue ; **3 + un pad de la colonne c** fait
   passer **les 8 pistes** au pattern c (§ 6).
 
@@ -203,6 +218,10 @@ une octave sous la note de la piste.
   toniques sont orange faible.
 - La vélocité est celle par défaut de la piste (page TRIG). Le son dure tant que le pad est appuyé, puis
   l'enveloppe passe au relâchement (REL, page AMP).
+- Si l'**arpégiateur** de la piste est en marche (page ARP, § 8.9), les pads tenus ne sonnent plus
+  directement : leurs notes (8 au plus) sont arpégées au tempo tant qu'un pad reste tenu, lecture lancée
+  ou non. Un pad ajouté ou relâché change les notes sans relancer l'arpège. Pendant ce temps, les pas de
+  la piste se taisent.
 - Rien n'est enregistré : pour enregistrer en jouant, voir le mode REC (§ 10).
 
 ### 5.5 SONS (bouton 5)
@@ -255,6 +274,7 @@ bouton qui a servi de modificateur ne change pas de mode au relâchement.
 |---|---|
 | **1 + 1er pad** | pas de début du pattern joué (le pas de fin suit s'il était avant) |
 | **1 + pads suivants** | pas de fin, compté par rapport au premier pad |
+| **pas tenu + autres pas** | **copie du pas tenu** sur les pas tapés : état, valeurs TRIG (note comprise) et verrous ; leurs réglages sont écrasés (§ 5.1) |
 | **pads de pas + 1** | **ces pas reprennent les réglages de la piste** : verrous effacés, valeurs TRIG = celles de la piste, **sauf NOTE** (« STEP RESET ») |
 | **1 + A–H** | **efface la piste** : 7 patterns, son et réglages de la piste, mute et solo |
 | **A–H + 1** | **tous les pas** du pattern joué reprennent les réglages de la piste, comme ci-dessus ; les pas restent posés (« STEPS RESET: A ») |
@@ -286,10 +306,16 @@ enregistrée dans le patch : elle sert à essayer des changements et à revenir 
 
 <p align="center"><img src="img/SeqTwine_fr_launchcontrol.svg" alt="Le contrôleur de potards et ses LED" width="760"></p>
 
-- **Pads 1 à 8** : la page affichée (TRIG, TWIN, FLTR, AMP, LFO12, LFO34, MIX, SETUP).
+- **Pads 1 à 8** : la page affichée (TRIG, TWIN, —, FLTR, AMP, LFO12, MIX, SETUP). Le pad 3 n'a pas de
+  page : il reste éteint (message « PAD 3: NO PAGE »).
+- **2ᵉ appui sur le pad 1 (TRIG)** : page **ARP** (pad rouge) ; encore un : retour à TRIG. De même,
+  **2ᵉ appui sur le pad 6 (LFO12)** : page **LFO34** (pad rouge) ; encore un : LFO12. La page change
+  au relâchement, et pas si un potard a été tourné pendant l'appui (pad tenu + potard = toutes les
+  pistes, § 7.2).
 - **▲** : lecture / arrêt (vert pendant la lecture).
 - **▼ maintenu + potard** : le réglage s'applique à tous les pas de la piste (§ 7.3).
-- **◄ ►** : piste précédente / suivante ; avec un pad de pas maintenu, effacement des verrous (§ 7.2).
+- **◄ ►** : piste précédente / suivante ; avec un pad de pas maintenu, effacement des verrous (§ 7.2) ;
+  avec un pad de page maintenu, réinitialisation / hasard de la page (§ 7.4).
 
 ### 7.1 Des potards sans saut de valeur
 
@@ -331,8 +357,26 @@ sélectionnée (« ALL STEPS: VEL » en pied d'écran) :
   ce paramètre sont effacés sur tous les pas**. Exemple : ▼ + TIMB reprend la main sur le timbre de
   toute la piste quand des pas avaient leur propre timbre ;
 - avec un **pad de page maintenu en plus**, la même chose sur les 8 pistes ;
-- les autres paramètres (SPD, SWNG, MIX, SETUP…) se règlent normalement. Des pads de pas tenus en même
+- les autres paramètres (SPD, SWNG, DIR, ARP, MIX, SETUP…) se règlent normalement. Des pads de pas tenus en même
   temps sont ignorés, et restent allumés.
+
+### 7.4 Réinitialiser une page ou la tirer au hasard (pad de page + ◄ / ►)
+
+Avec un **pad de page maintenu**, **◄** remet les paramètres de la page affichée à leurs **valeurs par
+défaut**, **►** leur donne des **valeurs au hasard** (« LFO RANDOM: TRACK A »). Le pad ne sert alors que
+de modificateur : la page ne change pas (le pad TRIG ne bascule pas vers ARP, ni le pad LFO vers LFO34).
+
+- Sans pas tenu : les réglages de la **piste sélectionnée**, elle seule (pas les 8 pistes, contrairement
+  à pad de page + potard).
+- Avec des **pads de pas tenus** : ces pas seulement (« LFO RANDOM: 2 STEPS »). Pages de son : ◄ efface
+  leurs verrous de la page, ► leur pose des **verrous au hasard**. Page TRIG : ◄ leur redonne les valeurs
+  TRIG de la piste (la note est gardée), ► tire leurs valeurs au hasard. Les réglages propres à la piste
+  (SPD, SWNG, TRSP, DIR, ARP) ne sont pas touchés.
+- Le hasard laisse de côté la plage (STRT, END), la vitesse (SPD), le volume (VOL) et le son (SND) ;
+  la réinitialisation ne laisse de côté que SND (◄ sur TRIG remet donc aussi la plage à 1–16 et la
+  vitesse à x1). Pages MIX et SETUP : ni l'un ni l'autre (« MIX: NO RANDOM HERE »).
+- Pas d'annulation : pour pouvoir revenir en arrière, faire une sauvegarde temporaire avant (3 + 1), puis
+  la rappeler (3 + 2).
 
 ## 8. La voix et les pages de paramètres
 
@@ -365,7 +409,7 @@ soulignés, tête de lecture), le pattern joué, la plage, le pattern demandé (
 | 2 | **VEL** | vélocité : niveau de la note (100 = niveau nominal, 127 ≈ +2 dB) |
 | 3 | **LEN** | longueur de note (durée du gate) : 1/8 à 64 pas, INF (jusqu'à la note suivante) |
 | 4 | **PROB** | probabilité de jouer, 0 à 100 % |
-| 5 | **COND** | condition : `---` (toujours), puis a:b = joue la a-ième boucle sur b (1:2, 2:2, 1:3…4:4) |
+| 5 | **COND** | condition : `---` (toujours), puis a:b = joue la a-ième boucle sur b (1:2, 2:2, 1:3…4:4), ou `1ST` = seulement à la première boucle (depuis le lancement ou le dernier changement de pattern) |
 | 6 | **RTRG** | retrigs : 1 à 8 déclenchements dans le pas |
 | 7 | **MICR** | micro-timing : −23 à +23 quarante-huitièmes de pas |
 | 8 | **MUTA** | mutation : à chaque passage, avec cette probabilité, la note est remplacée par un degré voisin (jusqu'à une octave à 100 %) ; la note écrite ne change pas |
@@ -376,6 +420,7 @@ soulignés, tête de lecture), le pattern joué, la plage, le pattern demandé (
 | 13 | **TRSP** | transposition de la piste, ±24 degrés (aussi pour le clavier) |
 | 14 | **SLID** | slide : ON = la note glisse depuis la précédente (temps GLID, page AMP), et ne relance pas l'enveloppe si la précédente sonne encore (legato) |
 | 15 | **ACCU** | accumulation, −4 à +4 (voir plus bas) |
+| 16 | **DIR** | sens de lecture de la piste : FWD, REV, PEND, RND, DRNK (voir plus bas) |
 
 Sans pad tenu, les potards 1 à 8, 14 et 15 règlent les **valeurs par défaut** que prennent les pas qu'on
 allume ensuite (et ▼ + potard les écrit sur tous les pas, § 7.3).
@@ -390,6 +435,18 @@ fa… ; avec −2 : do, si, la, do, si, la… Chaque pas a son propre compteur :
 - l'arrêt / relance de la lecture (et RESET) remet tous les compteurs à zéro, comme un changement de
   pattern de la piste ;
 - l'écart s'ajoute à NOTE avant la transposition et la mutation.
+
+**DIR (sens de lecture)** : l'ordre dans lequel la piste parcourt sa plage (STRT à END).
+
+- **FWD** : du pas de début au pas de fin (par défaut) ; **REV** : du pas de fin au pas de début ;
+- **PEND** : aller-retour, sans répéter les extrémités (1 2 3 4 3 2 1 2…) ;
+- **RND** : un pas de la plage au hasard, à chaque pas ;
+- **DRNK** : marche au hasard : le pas suivant une fois sur deux, le précédent ou le même pas une fois sur
+  quatre chacun (la plage boucle sur elle-même).
+
+Une **boucle** dure toujours autant de pas que la plage en compte (en FWD et REV, elle finit sur le
+dernier pas de la plage) : c'est elle que comptent les conditions (a:b, 1ST), et c'est à sa fin qu'un
+pattern demandé, ou le pattern suivant d'une chaîne, prend le relais.
 
 ### 8.2 TWIN (pad 2) : le moteur et le timbre
 
@@ -424,7 +481,7 @@ HARM, TIMB et MORP valent 64 (le centre) par défaut.
 Tourner SND en jouant passe d'un moteur à l'autre de la banque ; avec un pad tenu, chaque pas peut avoir
 son moteur (verrou de SND, de BANK, voire de MODE). Une batterie complète tient ainsi sur une piste.
 
-### 8.3 FLTR (pad 3) : overdrive et filtre
+### 8.3 FLTR (pad 4) : overdrive et filtre
 
 <p align="center"><img src="img/SeqTwine_screen_fltr.png" alt="Écran de la page FLTR" width="480"></p>
 
@@ -442,7 +499,7 @@ montre la courbe de réponse du filtre (coupure en trait vertical) et, à droite
 | 7 | **KTRK** | suivi de clavier : la coupure suit la note (64 ≈ 50 %, 127 = 100 %) |
 | 8 | **DRIV** | overdrive : saturation chaude, à volume à peu près constant (0 = pas d'overdrive) |
 
-### 8.4 AMP (pad 4) : l'enveloppe et le volume
+### 8.4 AMP (pad 5) : l'enveloppe et le volume
 
 <p align="center"><img src="img/SeqTwine_screen_amp.png" alt="Écran de la page AMP" width="480"></p>
 
@@ -460,13 +517,14 @@ La zone graphique dessine l'ADSR avec la durée de la note (« GATE 1 » = LEN d
 niveau de la voix en direct. Pour un moteur percussif qui décroît tout seul (grosse caisse, cloche),
 laissez SUS haut et REL moyen : c'est le moteur qui donne la forme du son.
 
-### 8.5 LFO12 et LFO34 (pads 5 et 6) : quatre LFO par piste
+### 8.5 LFO12 et LFO34 (pad 6) : quatre LFO par piste
 
 <p align="center"><img src="img/SeqTwine_screen_lfo12.png" alt="Écran de la page LFO12" width="480"></p>
 
 <p align="center"><img src="img/SeqTwine_screen_lfo34.png" alt="Écran de la page LFO34" width="480"></p>
 
-Page LFO12 : LFO 1 sur la rangée haute, LFO 2 sur la rangée basse ; page LFO34 : LFO 3 et LFO 4. La zone
+Les deux pages partagent le pad 6 : un appui affiche LFO12, un 2ᵉ LFO34 (pad rouge), un 3ᵉ revient à
+LFO12. Page LFO12 : LFO 1 sur la rangée haute, LFO 2 sur la rangée basse ; page LFO34 : LFO 3 et LFO 4. La zone
 graphique montre un cycle de chaque LFO (amplitude = profondeur), sa valeur actuelle (point rouge), sa
 destination et sa vitesse.
 
@@ -538,6 +596,43 @@ faible (enveloppe la plus basse, note déjà relâchée de préférence) s'étei
 la limite ne s'entend guère ; avec des nappes longues (REL = INF), elle coupe des notes. POLY est aussi
 au menu du module.
 
+### 8.9 ARP (2ᵉ appui sur le pad 1) : l'arpégiateur
+
+<p align="center"><img src="img/SeqTwine_screen_arp.png" alt="Écran de la page ARP" width="480"></p>
+
+Chaque piste a un **arpégiateur**, réglé sur la page ARP : un 2ᵉ appui sur le pad TRIG l'affiche (pad
+rouge), un 3ᵉ revient à TRIG. Avec MODE sur autre chose que OFF, un pas qui joue ne donne plus une note
+mais un **arpège de sa note**, qui dure la longueur du pas (LEN ; INF : jusqu'au pas suivant de la
+piste). En mode CLAVIER, ce sont les pads tenus qui sont arpégés (§ 5.4).
+
+| Potard | Nom | Rôle |
+|---|---|---|
+| 1 | **MODE** | OFF, UP (montant), DOWN (descendant), CYCL (montant puis descendant, sans répéter les extrémités), SHUF (chaque cycle dans un ordre au hasard, chaque note une fois), RND (au hasard) |
+| 2 | **SPD** | durée d'une note de l'arpège, en pas de la piste : 1/4 à 8 (1/2 = deux notes par pas) ; suit la vitesse SPD de la piste |
+| 3 | **RNGE** | étendue, 1 à 4 octaves : les notes sont reprises à chaque octave au-dessus |
+| 4 | **NLEN** | longueur de chaque note, 5 à 100 % de sa durée ; à 100 %, la note tient jusqu'à la suivante : avec SLID sur le pas, l'arpège joue legato et glisse d'une note à l'autre |
+| 5 | **LEN** | nombre de décalages utilisés, 1 à 8 |
+| 9 à 16 | **OFS1** à **OFS8** | décalages, ±12 degrés de la gamme, ajoutés tour à tour aux notes de l'arpège |
+
+Les notes de départ (la note du pas, ou les pads tenus, du plus grave au plus aigu) sont reprises sur
+RNGE octaves, puis jouées dans l'ordre de MODE. À chaque note s'ajoute le décalage suivant : OFS1, OFS2…
+jusqu'à OFS<LEN>, puis de nouveau OFS1. Le cycle des notes et celui des décalages n'ont pas forcément la
+même longueur : une seule note, UP, RNGE 2 et trois décalages (0, +2, +4) donnent les degrés 0, 9, 4, 7,
+2, 11, puis recommencent (dans une gamme de 7 notes, +7 = une octave). C'est le réglage de l'écran
+ci-dessus. Avec LEN 1 et OFS1 à 0, l'arpège parcourt simplement les octaves.
+
+- L'arpège part avec le pas (swing et micro-timing compris) et s'arrête à la fin de sa longueur ; la
+  dernière note est raccourcie s'il le faut. Un nouveau pas de la piste, ou un retrig, le relance depuis
+  le début.
+- La vélocité, les verrous et le verrou de son du pas valent pour toutes les notes de son arpège. Les LFO
+  en mode TRIG ne repartent qu'à la première note. ACCU, MUTA et TRSP décalent tout l'arpège.
+- Les réglages ARP appartiennent à la piste : pas de verrou par pas. Pad TRIG tenu + potard = toutes les
+  pistes (§ 7.2). Ils font partie de la sauvegarde temporaire et du patch.
+- L'écran montre les 16 premières notes de l'arpège d'une seule note (celle du pas tenu, sinon la note de
+  la piste), de la plus grave en bas à la plus aiguë en haut ; la note qui reprend OFS1 est en orange. En
+  SHUF et RND, l'ordre montant est dessiné en grisé (« RANDOM ORDER »). « PLAYING » ou « KEYS » s'affiche
+  en rouge pendant qu'un arpège joue.
+
 ## 9. L'écran
 
 <p align="center"><img src="img/SeqTwine_fr_screen_zones.svg" alt="Les quatre zones de l'écran" width="760"></p>
@@ -553,7 +648,7 @@ au menu du module.
     piste ne sont plus ceux de la case (on a tourné un potard depuis le chargement) ; avec un pas tenu qui
     porte un verrou de son, « LOCK 013 MODAL BELL » ;
   - le mode de la grille (ou FILL en rouge) ;
-  - les messages (« A: 002 ACID LINE », « A SAVED TO 027 », « SLOT 027 CLEARED », « STEP RESET »,
+  - les messages (« A: 002 ACID LINE », « A SAVED TO 027 », « SLOT 027 CLEARED », « STEP RESET », « TRACK A: CHAIN 1-3 »,
     « ALL STEPS: VEL », « TRIGS CLEARED: A », « FACTORY SOUNDS LOADED »…) et le nom complet de la gamme ;
   - le nom complet et la valeur du dernier potard tourné.
 
@@ -665,7 +760,8 @@ choisissez-la pour la grille et pour les potards.
   gate haute pendant la lecture. De quoi entraîner un autre séquenceur en phase avec SeqTwine.
 - **Fréquence** : les voix tournent à 48 kHz, la fréquence des moteurs Twine. À une autre fréquence de
   Rack, le mix et les sorties de piste sont convertis.
-- **Le patch enregistre** : les pas, verrous et patterns, les sons et réglages des pistes, le tempo, la
+- **Le patch enregistre** : les pas, verrous et patterns, les sons et réglages des pistes (sens de
+  lecture, arpégiateur et chaîne compris), le tempo, la
   gamme et POLY, le pool de sons, les ports MIDI, la piste et la page affichées.
 
 ## Annexe : 4ms MetaModule

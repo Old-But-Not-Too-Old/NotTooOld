@@ -85,6 +85,9 @@ struct OutQueue {
 //   2 + pad n: Euclidean fill (n steps over the range); 2 + 1 / 2 + 3: rotation; 2 + A-H: Fill
 //   3 + pad of column c: all tracks to pattern c; 3 + 1: temporary save; 3 + 2: recall
 //   6 + A-H: random notes in the scale; 7 / 8 + A-H: solo / mute, applied when 7 / 8 is released
+// PATTERN: a pad held + another pad of the same row = chain of these patterns (one loop each);
+// a single press cancels the chain of its track. KEYS with the arpeggiator on: the keys held are
+// arpeggiated. Knob controller: a second press on the TRIG pad shows the ARP page (and back).
 // REC: the grid is the keyboard of the selected track and A-H play their tracks; while playing,
 // the hits are written on the nearest step (QUANT) and the knobs of SRC / AMP lock the steps passed.
 // Knob controller: a page pad held + a knob = the same change on all tracks. DOWN held + a knob of a
@@ -164,6 +167,7 @@ struct Control {
     // PATTERN mode: copy (column 8 held, then source pad, then destination pad)
     int copyHeld = 0;
     int copySrc = -1;            // track * 8 + pattern
+    int patHeld[kTracks];        // PATTERN mode: column of the first pad held in each row, -1
 
     // knobs
     int raw[kKnobs];
@@ -173,8 +177,10 @@ struct Control {
     bool arrow[kArrows] = {};
     bool clutch() const { return arrow[AR_DOWN]; }   // DOWN held: knobs act on all the steps
     bool pagePad[kPads] = {};                 // page pads held
+    int togglePad = -1;                       // pad pressed while one of its two pages is shown (altPage)
+    bool padUsed = false;                     // ... toggles them when released unused
     bool lastKnobAll = false;
-    bool allTracks() const { return pagePad[page]; }
+    bool allTracks() const { return pagePad[pagePadOf(page)]; }
     int knobPage() const { return page; }
 
     // requests for the module (audio thread)
@@ -199,6 +205,7 @@ struct Control {
 
     Control() {
         for (int i = 0; i < 72; i++) keyTrack[i] = -1;
+        for (int t = 0; t < kTracks; t++) patHeld[t] = -1;
         for (int k = 0; k < kKnobs; k++) { raw[k] = -1; recAge[k] = 1e9f; recParam[k] = -1; recTrack[k] = 0; }
         resync();
     }
@@ -236,6 +243,11 @@ struct Control {
         if (m == GM_SOUNDS && mode == GM_SOUNDS) soundsPage = 1 - soundsPage;
         else if (m == mode) m = GM_STEPS;              // short press on the current mode: back to STEPS
         if (m != mode) releaseAllSteps();
+        if (m != mode && mode == GM_KEYS) {            // keys still held: released (notes, arpeggios)
+            for (int i = 0; i < 64; i++) if (keyHeld[i]) { keyHeld[i] = false; addRelease(i); }
+            for (int t = 0; t < kTracks; t++) seq->arpKeys(t, nullptr, 0, 0, false);
+        }
+        for (int t = 0; t < kTracks; t++) patHeld[t] = -1;
         mode = m;
         copyHeld = 0;
         copySrc = -1;
@@ -304,7 +316,7 @@ struct Control {
         if (press && patternsShown()) {                    // 3 + pad: all tracks to that pattern
             const int c = i % 8;
             if (c < kPatterns) {
-                for (int t = 0; t < kTracks; t++) seq->setTarget(t, c);
+                for (int t = 0; t < kTracks; t++) { seq->clearChain(t); seq->setTarget(t, c); }
                 char b[32];
                 std::snprintf(b, sizeof(b), "ALL TRACKS: PATTERN %d", c + 1);
                 message(b);
@@ -335,7 +347,14 @@ struct Control {
                 holdOrder[nHeld++] = i;
                 resetAcc();
             } else if (held[i]) {
-                if (!justOn[i] && !used[i]) {
+                const int src = nHeld > 1 && holdOrder[0] != i ? holdOrder[0] : -1;
+                if (src >= 0 && !used[i]) {                // pad held, another tapped: step copied
+                    seq->copyStep(selected, src, i);
+                    used[src] = true;
+                    char b[40];
+                    std::snprintf(b, sizeof(b), "STEP %d COPIED TO %d", src + 1, i + 1);
+                    message(b);
+                } else if (!justOn[i] && !used[i]) {
                     const uint8_t st = seq->state(selected, i);
                     seq->setState(selected, i, mode == GM_FILL ? (uint8_t)(st & ~ST_F) : (uint8_t)0);
                 }
@@ -348,9 +367,11 @@ struct Control {
             return;
         }
         if (mode == GM_KEYS) {
+            if (press == keyHeld[i]) return;
             keyHeld[i] = press;
-            if (press) addKeyPreview(i, selected, seq->pitchOf(selected, keyDegree(i)));
-            else addRelease(i);
+            if (press && seq->arpOn(selected)) { keyTrack[i] = selected; keyArp(selected); }
+            else if (press) addKeyPreview(i, selected, seq->pitchOf(selected, keyDegree(i)));
+            else { const int t = keyTrack[i]; addRelease(i); if (t >= 0) keyArp(t); }
             return;
         }
         if (mode == GM_REC) {                              // keyboard, recorded while playing
@@ -367,7 +388,7 @@ struct Control {
                 else if (copyHeld > 0 && --copyHeld == 0) copySrc = -1;
                 return;
             }
-            if (!press) return;
+            if (!press) { if (patHeld[t] == c) patHeld[t] = -1; return; }
             char b[40];
             if (copyHeld > 0) {
                 if (copySrc < 0) {
@@ -379,7 +400,12 @@ struct Control {
                     std::snprintf(b, sizeof(b), "%c%d COPIED TO %c%d", 'A' + st, sp + 1, 'A' + t, c + 1);
                     copySrc = -1;
                 }
+            } else if (patHeld[t] >= 0 && patHeld[t] != c) {   // pad held + pad: chain
+                seq->setChain(t, patHeld[t], c);
+                std::snprintf(b, sizeof(b), "TRACK %c: CHAIN %d-%d", 'A' + t, seq->track[t].chainLo + 1, seq->track[t].chainHi + 1);
             } else {
+                patHeld[t] = c;
+                seq->clearChain(t);
                 seq->setTarget(t, c);
                 std::snprintf(b, sizeof(b), "TRACK %c: PATTERN %d", 'A' + t, c + 1);
             }
@@ -402,6 +428,15 @@ struct Control {
                 loadSound(slot, selected, true);
             }
         }
+    }
+
+    // KEYS with the arpeggiator: the keys of track t held, to its arpeggio
+    void keyArp(int t) {
+        int8_t d[kArpNotes];
+        int n = 0;
+        for (int j = 0; j < 64 && n < kArpNotes; j++)
+            if (keyHeld[j] && keyTrack[j] == t) d[n++] = (int8_t)keyDegree(j);
+        seq->arpKeys(t, d, n, seq->get(P_VEL, t), seq->get(P_SLID, t) != 0);
     }
 
     // ------------------------------------------------------------ sounds
@@ -636,20 +671,56 @@ struct Control {
         else if (d1 >= 25 && d1 <= 28) p = 4 + d1 - 25;
         if (p < 0) return;
         pagePad[p] = noteOn;
-        if (noteOff) { resetAcc(); return; }
-        if (pageAvailable(p)) {
+        if (noteOff) {
+            if (p == togglePad) {                          // second page of the pad <-> first
+                if (!padUsed) page = page == p ? altPage(p) : p;
+                togglePad = -1;
+            }
+            resetAcc();
+            return;
+        }
+        if (altPage(p) >= 0 && pagePadOf(page) == p) {     // TRIG <-> ARP (LFO12 <-> LFO34) when released
+            togglePad = p;
+            padUsed = false;
+            resetAcc();
+        } else if (pageAvailable(p)) {
             page = p;
             resetAcc();
+        } else {
+            char b[32];
+            std::snprintf(b, sizeof(b), "PAD %d: NO PAGE", p + 1);
+            message(b);
         }
     }
 
+    bool anyPagePad() const { for (int p = 0; p < kPads; p++) if (pagePad[p]) return true; return false; }
+    // page pad held + LEFT / RIGHT: the page shown reset / random, for the steps held or the track
+    void editPage(bool random) {
+        padUsed = true;                                    // the page pad does not toggle its pages
+        const int pg = page;
+        const int n = stepView(mode) ? nHeld : 0;
+        char b[40];
+        if (!seq->editPage(selected, pg, holdOrder, n, random)) {
+            std::snprintf(b, sizeof(b), "%s: NO %s HERE", pageName(pg), random ? "RANDOM" : "RESET");
+        } else {
+            for (int j = 0; j < n; j++) used[holdOrder[j]] = true;
+            if (n > 0) std::snprintf(b, sizeof(b), "%s %s: %d STEP%s", pageName(pg), random ? "RANDOM" : "RESET", n, n > 1 ? "S" : "");
+            else std::snprintf(b, sizeof(b), "%s %s: TRACK %c", pageName(pg), random ? "RANDOM" : "RESET", 'A' + selected);
+        }
+        message(b);
+    }
     void arrowIn(int a, bool press) {
         arrow[a] = press;
         if (!press) return;
         if (a == AR_UP) togglePlay = true;
         else if (a == AR_LEFT || a == AR_RIGHT) {
-            if (nHeld > 0) {
-                for (int j = 0; j < nHeld; j++) seq->clearLocks(selected, holdOrder[j], a == AR_LEFT ? page : -1);
+            if (anyPagePad()) {                            // page pad held: reset / random of the page
+                editPage(a == AR_RIGHT);
+            } else if (nHeld > 0) {
+                for (int j = 0; j < nHeld; j++) {
+                    seq->clearLocks(selected, holdOrder[j], a == AR_LEFT ? page : -1);
+                    used[holdOrder[j]] = true;
+                }
                 message(a == AR_LEFT ? "PAGE LOCKS CLEARED" : "ALL LOCKS CLEARED");
             } else {
                 select((selected + (a == AR_LEFT ? kTracks - 1 : 1)) % kTracks);
@@ -672,6 +743,7 @@ struct Control {
         const int p = knobParam(pg, k);
         lastKnob = k;
         lastKnobAge = 0.f;
+        padUsed = true;
         if (p < 0 || r0 == r1) return;
         const int n = def(p).count;
         const int t = knobTrack(pg, k, selected);
@@ -793,6 +865,7 @@ struct Control {
                 else if (copySrc == t * 8 + col) c = on ? L_RED : L_OFF;
                 else if (U.cur == col) c = U.target == col ? L_GREEN : (on ? L_GREEN : L_OFF);
                 else if (U.target == col) c = on ? L_AMBER : L_OFF;
+                else if (U.chained() && col >= U.chainLo && col <= U.chainHi) c = L_GREEN_LOW;
                 else c = patFull[t][col] ? L_AMBER_LOW : L_OFF;
             } else if (view == GM_KEYS || view == GM_REC) {
                 // pitch of the sample (with TUNE 0) amber, other roots faint amber
@@ -836,8 +909,8 @@ struct Control {
         // knob controller pads: pages
         for (int p = 0; p < kPads; p++) {
             uint8_t c = pageAvailable(p) ? L_GREEN_LOW : L_OFF;
-            if (nHeld > 0 && pageHasLocks(p)) c = L_RED_LOW;
-            if (p == page) c = L_AMBER;
+            if (nHeld > 0 && (pageHasLocks(p) || (altPage(p) >= 0 && pageHasLocks(altPage(p))))) c = L_RED_LOW;
+            if (p == pagePadOf(page)) c = page != p ? L_RED : L_AMBER;   // second page: red
             wantKnob[p] = c;
         }
         wantKnob[kPads + AR_UP] = seq->running ? L_GREEN : L_OFF;

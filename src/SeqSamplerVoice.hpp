@@ -1,5 +1,8 @@
-// SeqSampler voice: plays a slot of the pool with the SRC and AMP parameters resolved at the
-// trigger (track values, or the locks of the step). Two voices per track: a new trigger starts in
+// SeqSampler voice: plays a slot of the pool with the SRC, FLTR and AMP parameters resolved at the
+// trigger (track values, or the locks of the step). Filter: the state-variable filter of SeqFM /
+// FM-LAB (LP24, LP12, HP12, same cutoff and resonance laws), coefficients and its AD envelope at the
+// control rate (every kFilterCtrl samples, ramped in between); not computed when it is open (LP
+// fully open, HP fully closed) and its envelope cannot move it, so an unused filter costs nothing. Two voices per track: a new trigger starts in
 // one while the other fades out in 1.3 ms (monophonic track, no click).
 // No Rack dependency (tests/SeqSampler_test.cpp). Spec: docs/Specs/SeqSampler_Specs.md section 7.2.
 #pragma once
@@ -11,6 +14,21 @@ namespace ss {
 
 constexpr int kFadeSamples = 64;
 constexpr int kMinAttack = 32;      // samples: no click when the start is in the middle of a sound
+
+constexpr int kFilterCtrl = 32;
+constexpr float kFilterOpenHz = 19000.f, kFilterClosedHpHz = 21.f, kFilterEnvOct = 8.f;
+
+// one stage of the state-variable filter (trapezoidal integration)
+struct SvfStage {
+    float ic1 = 0.f, ic2 = 0.f;
+    // band-pass (v1) and low-pass (v2) of x; g = tan(pi fc / sr), a = 1 / (1 + g (g + k))
+    inline void run(float x, float g, float a, float& v1, float& v2) {
+        v1 = a * (ic1 + g * (x - ic2));
+        v2 = ic2 + g * v1;
+        ic1 = 2.f * v1 - ic1;
+        ic2 = 2.f * v2 - ic2;
+    }
+};
 
 inline float softClip(float x) {
     if (x > 3.f) return 1.f;
@@ -50,6 +68,18 @@ struct Voice {
     int srrHold = 1, srrCount = 0;
     float held = 0.f;
     float lev = 1.f, drive = 0.f, driveComp = 1.f, gain = 1.f, panL = 1.f, panR = 1.f;
+    // filter: settings (modulate), envelope and coefficients (control rate), state
+    int fType = FT_LP24;
+    bool fUsed = false;                 // may be closed: the control rate runs
+    bool fOn = false;                   // filtering now (else bypassed)
+    float fCut = kCutMax, fRes = 0.f, fAmt = 0.f, fKey = 0.f;   // log2 Hz, 0..1, octaves, octaves
+    float fEnv = 0.f, fAtkInc = 1.f, fDecMul = 0.f;
+    bool fAttack = true;
+    bool fInit = false;                 // state set from the signal at the next sample
+    float fWet = 0.f, dWet = 0.f;       // filtered part (crossfade with the dry signal)
+    int fCount = 0;
+    float g = 0.f, dg = 0.f, a1 = 0.f, da1 = 0.f, a2 = 0.f, da2 = 0.f, k1 = 1.4142f, k2 = 1.8478f;
+    SvfStage st1, st2;
 
     void start(const Sample* smp, const VoiceSetup& vs, float sampleRate) {
         s = smp;
@@ -84,7 +114,18 @@ struct Voice {
         decMul = decInfinite ? 1.f : std::exp(-6.9f / (std::max(envTime(dec), 0.001f) * sr));
         fade = 0;
         srrCount = 0;
+        // filter envelope (attack and decay at the control rate)
+        const float ctl = kFilterCtrl / sr;
+        const float fa = envTime(vs.get(P_FATK)), fd = envTime(vs.get(P_FDEC));
+        fAtkInc = fa > ctl ? ctl / fa : 1.f;
+        fDecMul = std::exp(-6.9f * ctl / std::max(fd, ctl));
+        fEnv = 0.f;
+        fAttack = true;
+        fOn = false;
+        fWet = 0.f;
         modulate(nullptr);
+        filterControl(true);
+        fCount = kFilterCtrl - 1;
     }
 
     // Continuous parameters (pitch, colour, levels, pan) from the trigger values plus the LFO
@@ -110,6 +151,80 @@ struct Voice {
         const float p = (val(P_PAN) - 64.f) / 64.f;
         panL = p > 0.f ? 1.f - p : 1.f;
         panR = p < 0.f ? 1.f + p : 1.f;
+        // filter
+        fType = base.get(P_FTYPE);
+        fCut = cutLog2(val(P_CUT));
+        fRes = val(P_RES) / 127.f;
+        fAmt = (base.get(P_FENV) + def(P_FENV).offset) / 64.f * kFilterEnvOct;
+        float oct = semis / 12.f;
+        oct = oct < -8.f ? -8.f : oct > 6.f ? 6.f : oct;
+        fKey = base.get(P_KTRK) / 127.f * oct;
+        const bool wasUsed = fUsed;
+        fUsed = fType == FT_HP12 ? !(fCut < std::log2(kFilterClosedHpHz) && fAmt <= 0.f)
+                                 : !(fCut > std::log2(kFilterOpenHz) && fAmt >= 0.f);
+        if (fUsed && !wasUsed) fCount = 0;   // coefficients at the next sample
+    }
+
+    // filter envelope and coefficients for the next kFilterCtrl samples (first: no ramp). The
+    // envelope runs even when the filter is not used (an LFO may close it during the sound).
+    void filterControl(bool first) {
+        if (fAttack) { fEnv += fAtkInc; if (fEnv >= 1.f) { fEnv = 1.f; fAttack = false; } }
+        else fEnv *= fDecMul;
+        const float env = fEnv * fAmt;
+        bool open = !fUsed;
+        if (fUsed) {
+            const float knobOct = fCut + (env < 0.f ? env : 0.f);
+            open = fType == FT_HP12 ? (knobOct < std::log2(kFilterClosedHpHz) && env <= 0.f)
+                                    : knobOct > std::log2(kFilterOpenHz);
+        }
+        const float target = open ? 0.f : 1.f;
+        if (open && (first || fWet <= 0.f)) { fOn = false; fWet = 0.f; dWet = 0.f; return; }   // bypassed
+        const bool from = first || !fOn;              // from bypass: no ramp of the coefficients
+        if (!open) {
+            float lhz = fCut + env + fKey;
+            lhz = lhz < 3.f ? 3.f : lhz > 15.5f ? 15.5f : lhz;
+            float w = std::exp2(lhz) / sr;
+            if (w > 0.45f) w = 0.45f;
+            const float gt = std::tan(3.14159265f * w);
+            const float r2 = fRes * (2.f - fRes);
+            k1 = fType == FT_LP24 ? 0.7654f + (0.04f - 0.7654f) * r2 : 1.4142f + (0.04f - 1.4142f) * r2;
+            const float at = 1.f / (1.f + gt * (gt + k1)), bt = 1.f / (1.f + gt * (gt + k2));
+            if (from) {
+                g = gt; a1 = at; a2 = bt;
+                dg = da1 = da2 = 0.f;
+            } else {
+                const float n = 1.f / kFilterCtrl;
+                dg = (gt - g) * n; da1 = (at - a1) * n; da2 = (bt - a2) * n;
+            }
+        } else {
+            dg = da1 = da2 = 0.f;                     // fading out: the last coefficients
+        }
+        if (!fOn) fInit = true;
+        fOn = true;
+        if (first) { fWet = target; dWet = 0.f; }      // a note starts filtered at once
+        else dWet = (target - fWet) * (1.f / kFilterCtrl);
+    }
+    // filtered sample, crossfaded with the dry one over kFilterCtrl samples when the filter enters
+    // or leaves the open zone (no click)
+    inline float filter(float x) {
+        if (--fCount < 0) { fCount = kFilterCtrl - 1; filterControl(false); }
+        if (!fOn) return x;
+        if (fInit) {                                     // from bypass: state from the signal
+            fInit = false;
+            st1 = SvfStage();
+            st2 = SvfStage();
+            if (fType != FT_HP12) st1.ic2 = st2.ic2 = x;
+        }
+        g += dg; a1 += da1; a2 += da2;
+        float v1, v2, y;
+        st1.run(x, g, a1, v1, v2);
+        if (fType == FT_HP12) y = x - k1 * v1 - v2;
+        else if (fType == FT_LP12) y = v2;
+        else { float w1; st2.run(v2, g, a2, w1, y); }
+        fWet += dWet;
+        if (fWet >= 1.f) { fWet = 1.f; return y; }
+        if (fWet <= 0.f) { fWet = 0.f; return x; }
+        return x + fWet * (y - x);
     }
 
     void stopFade() { if (active && fade == 0) fade = kFadeSamples; }
@@ -139,6 +254,7 @@ struct Voice {
         }
         x *= lev;
         if (drive > 0.f) x = softClip(x * drive) * driveComp;
+        x = filter(x);
         // envelope
         switch (stage) {
             case ATTACK:

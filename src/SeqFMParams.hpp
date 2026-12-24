@@ -13,7 +13,10 @@ enum ParamId {
     // TRIG page: step parameters (defaults of new steps when no pad is held)
     P_NOTE, P_VEL, P_LEN, P_PROB, P_COND, P_RTRG, P_MICR, P_MUTA, P_SLID, P_ACCU,
     // TRIG page, bottom row: track settings (not lockable)
-    P_SPD, P_SWNG, P_FIRST, P_LAST, P_TRSP,
+    P_SPD, P_SWNG, P_FIRST, P_LAST, P_TRSP, P_DIR,
+    // ARP page (second press on the TRIG pad): arpeggiator of the track (not lockable)
+    P_AMODE, P_ASPD, P_ARNG, P_ANLEN, P_ALEN,
+    P_AOF1, P_AOF2, P_AOF3, P_AOF4, P_AOF5, P_AOF6, P_AOF7, P_AOF8,
     // SYN1 page (sound, lockable): operators
     P_ALGO, P_RATC, P_RATA, P_RATB1, P_RATB2, P_HARM, P_DTUN, P_FDBK,
     P_OMIX, P_BRIG, P_TUNE, P_FINE, P_SND,
@@ -39,11 +42,14 @@ constexpr int kLockables = P_L2SYNC - P_ALGO + 1;       // 52 (SYN1, SYN2, FLTR,
 constexpr uint8_t kNoLock = 0xFF;
 inline bool isStepParam(int p) { return p >= 0 && p < kStepParams; }
 inline bool isLockable(int p) { return p >= kFirstLockable && p < kFirstLockable + kLockables; }
-inline bool isTrackParam(int p) { return (p >= P_SPD && p <= P_TRSP) || isLockable(p) || p == P_MIX; }
+inline bool isTrackParam(int p) { return (p >= P_SPD && p <= P_AOF8) || isLockable(p) || p == P_MIX; }
+inline bool isArpParam(int p) { return p >= P_AMODE && p <= P_AOF8; }
+constexpr int kArpParams = P_AOF8 - P_AMODE + 1;
+constexpr int kArpOffsets = 8;
 inline bool isGlobalParam(int p) { return p >= P_BPM && p < P_COUNT; }
 inline int li(int p) { return p - kFirstLockable; }    // index in the lockable arrays
 
-enum Fmt { F_INT, F_BIP, F_PCT, F_LEN, F_COND, F_RATE, F_SWING, F_MICRO, F_STEP, F_ONOFF,
+enum Fmt { F_DIR, F_AMODE, F_ASPD, F_PCT5, F_INT, F_BIP, F_PCT, F_LEN, F_COND, F_RATE, F_SWING, F_MICRO, F_STEP, F_ONOFF,
            F_SLOT, F_FTIME, F_REL, F_PAN, F_BPM, F_CLK, F_NOTE, F_SCALE, F_OFFINT,
            F_LSPD, F_LWAVE, F_LDEST, F_LMODE, F_PHASE, F_LSYNC,
            F_ALGO, F_RATIO, F_RATIOA, F_CUT, F_FTYPE, F_CENT };
@@ -65,11 +71,12 @@ inline float lenSteps(int i) {
 }
 inline bool lenInfinite(int i) { return i >= kLens - 1; }
 
-// Conditions (COND): plays always, or on loop a of b. Fill is a state of the step (SeqFMSeq.hpp).
-constexpr int kConds = 10;
-enum { COND_ALWAYS = 0 };
+// Conditions (COND): plays always, on loop a of b, or 1ST: on the first loop only (since start or
+// the pattern change). Fill is a state of the step (SeqFMSeq.hpp).
+constexpr int kConds = 11;
+enum { COND_ALWAYS = 0, COND_FIRST = 10 };
 inline void condAB(int c, int& a, int& b) {
-    static const uint8_t A[kConds] = {1, 1, 2, 1, 2, 3, 1, 2, 3, 4}, B[kConds] = {1, 2, 2, 3, 3, 3, 4, 4, 4, 4};
+    static const uint8_t A[kConds] = {1, 1, 2, 1, 2, 3, 1, 2, 3, 4, 1}, B[kConds] = {1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 1};
     a = c >= 0 && c < kConds ? A[c] : 1;
     b = c >= 0 && c < kConds ? B[c] : 1;
 }
@@ -82,6 +89,20 @@ inline Rate rate(int i) {
     return r[i < 0 ? 0 : i >= kRates ? kRates - 1 : i];
 }
 constexpr int kRateX1 = 6;
+
+// Play direction of a track (DIR): forward, backward, pendulum (ends not repeated), random step,
+// drunk walk (+1 half the time, -1 or the same step a quarter of the time each)
+enum { DIR_FWD, DIR_REV, DIR_PEND, DIR_RND, DIR_DRNK, kDirs };
+
+// Arpeggiator (ARP page): modes, speeds (track steps per arp note)
+enum { ARP_OFF, ARP_UP, ARP_DOWN, ARP_CYCLE, ARP_SHUF, ARP_RND, kArpModes };
+constexpr int kArpSpeeds = 12;
+inline float arpSteps(int i) {
+    static const float t[kArpSpeeds] = {0.25f, 1.f / 3.f, 0.5f, 2.f / 3.f, 0.75f, 1.f, 1.5f, 2.f, 3.f, 4.f, 6.f, 8.f};
+    return t[i < 0 ? 0 : i >= kArpSpeeds ? kArpSpeeds - 1 : i];
+}
+constexpr int kArpNotes = 8;     // held keys arpeggiated at most
+constexpr int kArpMaxRange = 4;  // octaves
 
 // Clock output resolutions (CLK): pulses per step
 constexpr int kClks = 5;
@@ -245,6 +266,20 @@ inline const ParamDef& def(int p) {
         {"STRT", "First step",              64, 0, F_STEP, 1},
         {"END",  "Last step",               64, 15, F_STEP, 1},
         {"TRSP", "Transpose (scale degrees)", 49, 24, F_BIP, -24},
+        {"DIR",  "Play direction",         kDirs, 0, F_DIR, 0},
+        {"MODE", "Arp mode",           kArpModes, 0, F_AMODE, 0},
+        {"SPD",  "Arp speed (steps per note)", kArpSpeeds, 2, F_ASPD, 0},
+        {"RNGE", "Arp range (octaves)", kArpMaxRange, 0, F_INT, 1},
+        {"NLEN", "Arp note length",         20, 9, F_PCT5, 0},
+        {"LEN",  "Arp offset steps used",   kArpOffsets, 0, F_INT, 1},
+        {"OFS1", "Arp offset 1 (degrees)",  25, 12, F_BIP, -12},
+        {"OFS2", "Arp offset 2 (degrees)",  25, 12, F_BIP, -12},
+        {"OFS3", "Arp offset 3 (degrees)",  25, 12, F_BIP, -12},
+        {"OFS4", "Arp offset 4 (degrees)",  25, 12, F_BIP, -12},
+        {"OFS5", "Arp offset 5 (degrees)",  25, 12, F_BIP, -12},
+        {"OFS6", "Arp offset 6 (degrees)",  25, 12, F_BIP, -12},
+        {"OFS7", "Arp offset 7 (degrees)",  25, 12, F_BIP, -12},
+        {"OFS8", "Arp offset 8 (degrees)",  25, 12, F_BIP, -12},
         {"ALGO", "Algorithm",            kAlgos, 0, F_ALGO, 0},
         {"C",    "Ratio C",             kRatios, 3, F_RATIO, 0},
         {"A",    "Ratio A",            kRatiosA, 3, F_RATIOA, 0},
@@ -330,6 +365,14 @@ inline void formatRatio(float r, char* buf, int n) {
 inline void formatValue(int p, int v, char* buf, int n, int scale = 0, int sync = 0) {
     const ParamDef& d = def(p);
     switch (d.fmt) {
+        case F_DIR: { static const char* t[kDirs] = {"FWD", "REV", "PEND", "RND", "DRNK"}; std::snprintf(buf, n, "%s", t[clampValue(p, v)]); break; }
+        case F_AMODE: { static const char* t[kArpModes] = {"OFF", "UP", "DOWN", "CYCL", "SHUF", "RND"}; std::snprintf(buf, n, "%s", t[clampValue(p, v)]); break; }
+        case F_ASPD: {
+            static const char* t[kArpSpeeds] = {"1/4", "1/3", "1/2", "2/3", "3/4", "1", "1.5", "2", "3", "4", "6", "8"};
+            std::snprintf(buf, n, "%s", t[clampValue(p, v)]);
+            break;
+        }
+        case F_PCT5: std::snprintf(buf, n, "%d%%", (v + 1) * 5); break;
         case F_LSPD:
             if (sync) {
                 const int st = lfoSyncSteps(v);
@@ -377,7 +420,7 @@ inline void formatValue(int p, int v, char* buf, int n, int scale = 0, int sync 
             break;
         }
         case F_COND: {
-            static const char* t[kConds] = {"---", "1:2", "2:2", "1:3", "2:3", "3:3", "1:4", "2:4", "3:4", "4:4"};
+            static const char* t[kConds] = {"---", "1:2", "2:2", "1:3", "2:3", "3:3", "1:4", "2:4", "3:4", "4:4", "1ST"};
             std::snprintf(buf, n, "%s", t[clampValue(p, v)]);
             break;
         }
@@ -426,18 +469,21 @@ inline void formatValue(int p, int v, char* buf, int n, int scale = 0, int sync 
 }
 
 // ------------------------------------------------------------------ pages of the knob controller
-enum Page { PG_TRIG, PG_SYN1, PG_SYN2, PG_FLTR, PG_AMP, PG_LFO, PG_MIX, PG_SETUP, kPages };
+// PG_ARP has no pad of its own: a second press on the TRIG pad shows it (and again, TRIG)
+enum Page { PG_TRIG, PG_SYN1, PG_SYN2, PG_FLTR, PG_AMP, PG_LFO, PG_MIX, PG_SETUP, PG_ARP, kPages };
 constexpr int kKnobs = 16;
 inline const char* pageName(int pg) {
-    static const char* t[kPages] = {"TRIG", "SYN1", "SYN2", "FLTR", "AMP", "LFO", "MIX", "SETUP"};
+    static const char* t[kPages] = {"TRIG", "SYN1", "SYN2", "FLTR", "AMP", "LFO", "MIX", "SETUP", "ARP"};
     return t[pg < 0 ? 0 : pg >= kPages ? kPages - 1 : pg];
 }
 inline bool pageAvailable(int pg) { return pg >= 0 && pg < kPages; }
+inline int pagePadOf(int pg) { return pg == PG_ARP ? PG_TRIG : pg; }   // pad that shows page pg
+inline int altPage(int pad) { return pad == PG_TRIG ? PG_ARP : -1; }   // second page of a pad (a press toggles)
 
 // Knob k of page pg: parameter id, -1 if none. On MIX, knob k targets track k % 8 (see knobTrack).
 inline int knobParam(int pg, int k) {
     static const int8_t t[kPages][kKnobs] = {
-        {P_NOTE, P_VEL, P_LEN, P_PROB, P_COND, P_RTRG, P_MICR, P_MUTA,   P_SPD, P_SWNG, P_FIRST, P_LAST, P_TRSP, P_SLID, P_ACCU, -1},
+        {P_NOTE, P_VEL, P_LEN, P_PROB, P_COND, P_RTRG, P_MICR, P_MUTA,   P_SPD, P_SWNG, P_FIRST, P_LAST, P_TRSP, P_SLID, P_ACCU, P_DIR},
         {P_ALGO, P_RATC, P_RATA, P_RATB1, P_RATB2, P_HARM, P_DTUN, P_FDBK,   P_OMIX, P_BRIG, P_TUNE, P_FINE, P_SND, -1, -1, -1},
         {P_AATK, P_ADEC, P_AEND, P_ALEV, P_BATK, P_BDEC, P_BEND, P_BLEV,   -1, -1, -1, -1, -1, -1, -1, -1},
         {P_CUT, P_RES, P_TYPE, P_FENV, P_FATK, P_FDEC, P_KTRK, P_DRIV,   -1, -1, -1, -1, -1, -1, -1, -1},
@@ -446,12 +492,21 @@ inline int knobParam(int pg, int k) {
          P_L2SPD, P_L2WAVE, P_L2DEST, P_L2DEPT, P_L2MODE, P_L2FADE, P_L2PHAS, P_L2SYNC},
         {P_MIX, P_MIX, P_MIX, P_MIX, P_MIX, P_MIX, P_MIX, P_MIX,   P_PAN, P_PAN, P_PAN, P_PAN, P_PAN, P_PAN, P_PAN, P_PAN},
         {P_BPM, P_MAIN, P_CLK, P_SCALE, P_QUANT, P_CLIK, -1, -1,   -1, -1, -1, -1, -1, -1, -1, -1},
+        {P_AMODE, P_ASPD, P_ARNG, P_ANLEN, P_ALEN, -1, -1, -1,
+         P_AOF1, P_AOF2, P_AOF3, P_AOF4, P_AOF5, P_AOF6, P_AOF7, P_AOF8},
     };
     if (pg < 0 || pg >= kPages || k < 0 || k >= kKnobs) return -1;
     return t[pg][k];
 }
 // track a knob acts on: the selected one, except on MIX (one column per track)
 inline int knobTrack(int pg, int k, int selected) { return pg == PG_MIX ? k % 8 : selected; }
+// Page pad held + LEFT / RIGHT: reset / random of the page shown (not MIX, SETUP). Left out: the
+// sound slot (both), and for the random the range, the speed and the level (VOL).
+inline bool pageEditable(int pg) { return pg >= 0 && pg < kPages && pg != PG_MIX && pg != PG_SETUP; }
+inline bool resettable(int p) { return p >= 0 && !isGlobalParam(p) && p != P_MIX && p != P_SND; }
+inline bool randomizable(int p) {
+    return resettable(p) && p != P_FIRST && p != P_LAST && p != P_SPD && p != P_VOL;
+}
 
 // ------------------------------------------------------------------ algorithms (screen, SYN1)
 // Same eight algorithms as FM-LAB (FMLabEngine.hpp render()). Nodes C, A, B1, B2: column, row from

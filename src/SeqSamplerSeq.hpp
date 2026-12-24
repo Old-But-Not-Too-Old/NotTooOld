@@ -89,6 +89,23 @@ struct Trig {
     int note;               // semitones (step NOTE in degrees of the scale, TRSP, MUTA)
     int vel;                // 0..127
     float len;              // note length (s), < 0 = infinite
+    bool slide;             // always false here (SLID is a SeqFM / SeqTwine step parameter)
+    bool cont;              // arpeggio note after the first one (the LFOs are not triggered again)
+};
+
+// Arpeggio playing on a track: the notes of a step for its length, or the keys held (KEYS mode).
+// Times in base steps since the arpeggio started.
+struct ArpRun {
+    bool on = false, keys = false;
+    int n = 0;                      // notes (degrees before the transposition), sorted up
+    int8_t deg[kArpNotes];
+    int vel = 100;
+    bool slide = false;
+    int pat = 0, step = -1;         // trigger whose locks apply (-1: keys)
+    double pos = 0.0, next = 0.0, end = -1.0;   // end < 0: until stopped
+    long count = 0;                 // notes played (offset sequence)
+    long ci = 0;                    // index in the note cycle
+    uint8_t perm[kArpNotes * kArpMaxRange];     // SHUF: order of the current cycle
 };
 
 struct Track {
@@ -98,7 +115,11 @@ struct Track {
     uint8_t tp[kLockables];             // track values of the lockable parameters
     int spd = kRateX1, swng = 0, mix = 100;
     int trsp = 24;                      // index of P_TRSP (24 = no transposition)
+    int dir = DIR_FWD;
+    uint8_t arp[kArpParams];            // ARP page values (index p - P_AMODE)
+    int chainLo = -1, chainHi = -1;     // pattern chain lo..hi (PATTERN mode), none if chainHi <= chainLo
     bool mute = false, solo = false;
+    bool chained() const { return chainLo >= 0 && chainHi > chainLo; }
 
     // ---- playback
     double anchor = 0.0;    // base-step time of step index 0 of the current speed
@@ -108,9 +129,17 @@ struct Track {
     long count = 0;         // steps evaluated since start (swing parity)
     int pos = -1;           // pattern step being played, -1 = armed
     int loop = 0;           // loops since start or pattern change
-    struct Ev { double t; int16_t step; uint8_t pat; int8_t mut; float len; };   // mut: degrees (MUTA)
+    int walked = 0;         // DIR PEND / RND / DRNK: steps of the current loop
+    int pend = 1;           // DIR PEND: way (+1 / -1)
+    ArpRun run;
+    struct Ev { double t; int16_t step; uint8_t pat; int8_t mut; uint8_t first; float len; };   // mut: degrees (MUTA); first: not a retrig
     Ev q[kQueue];
     int qn = 0;
+    // ACCU: per step, passes played since the last return to the step's note, and the offset of
+    // the last pass (degrees, kept for its retrigs). Reset by start (RESET) and pattern changes.
+    uint8_t accN[kSteps];
+    int8_t accOff[kSteps];
+    void resetAcc() { std::memset(accN, 0, sizeof(accN)); std::memset(accOff, 0, sizeof(accOff)); }
 
     Track() { init(); }
     void init() {
@@ -122,7 +151,12 @@ struct Track {
         swng = 0;
         trsp = def(P_TRSP).def;
         mix = def(P_MIX).def;
+        dir = def(P_DIR).def;
+        for (int i = 0; i < kArpParams; i++) arp[i] = (uint8_t)def(P_AMODE + i).def;
+        chainLo = chainHi = -1;
         mute = solo = false;
+        run.on = false;
+        resetAcc();
     }
     Pattern& p() { return pat[cur]; }
     const Pattern& p() const { return pat[cur]; }
@@ -135,7 +169,9 @@ struct TrackSnap {
     Pattern p;
     uint8_t trigDef[kStepParams];
     uint8_t tp[kLockables];
-    int spd = kRateX1, swng = 0, mix = 100, trsp = 24;
+    int spd = kRateX1, swng = 0, mix = 100, trsp = 24, dir = 0;
+    uint8_t arp[kArpParams];
+    int chainLo = -1, chainHi = -1;
 };
 
 struct Seq {
@@ -170,12 +206,14 @@ struct Seq {
             if (s >= 0 && P.lock[s][i] != kNoLock) return P.lock[s][i];
             return T.tp[i];
         }
+        if (isArpParam(p)) return T.arp[p - P_AMODE];
         switch (p) {
             case P_SPD: return T.spd;
             case P_SWNG: return T.swng;
             case P_FIRST: return P.first;
             case P_LAST: return P.last;
             case P_TRSP: return T.trsp;
+            case P_DIR: return T.dir;
             case P_MIX: return T.mix;
             case P_BPM: return bpm - kBpmMin;
             case P_MAIN: return mainVol;
@@ -184,6 +222,18 @@ struct Seq {
             case P_QUANT: return quant;
             default: return isSampParam(p) ? samp[p - P_SSRC] : 0;
         }
+    }
+    // Value of a lockable parameter p for a trigger: the lock of step s if any, else the sound
+    // snd (sound lock: values of a pool slot, index li(p)) if given, else the track value.
+    int value(int p, int tr, int s, int pt, const uint8_t* snd) const {
+        if (tr < 0 || tr >= kTracks) tr = 0;
+        const Track& T = track[tr];
+        const int i = li(p);
+        if (s >= 0) {
+            const uint8_t l = T.pat[pt < 0 ? T.cur : pt].lock[s][i];
+            if (l != kNoLock) return l;
+        }
+        return snd ? snd[i] : T.tp[i];
     }
     bool locked(int p, int tr, int s, int pt = -1) const {
         if (!isLockable(p) || s < 0) return false;
@@ -206,12 +256,14 @@ struct Seq {
             else T.tp[p - kFirstLockable] = (uint8_t)v;
             return;
         }
+        if (isArpParam(p)) { T.arp[p - P_AMODE] = (uint8_t)v; return; }
         switch (p) {
             case P_SPD: T.spd = v; break;
             case P_SWNG: T.swng = v; break;
             case P_FIRST: P.first = v; if (P.last < v) P.last = v; break;
             case P_LAST: P.last = v; if (P.first > v) P.first = v; break;
             case P_TRSP: T.trsp = v; break;
+            case P_DIR: T.dir = v; break;
             case P_MIX: T.mix = v; break;
             case P_BPM: bpm = v + kBpmMin; break;
             case P_MAIN: mainVol = v; break;
@@ -270,6 +322,59 @@ struct Seq {
             if (onPage) P.lock[s][i] = kNoLock;
         }
     }
+    // step back to the track's settings: sound locks removed, TRIG values of the track (NOTE kept)
+    void resetStep(int tr, int s) {
+        Track& T = track[tr];
+        Step& st = T.p().step[s];
+        T.p().clearLocks(s);
+        for (int i = 0; i < kStepParams; i++) if (i != P_NOTE) st.v[i] = T.trigDef[i];
+    }
+    void resetSteps(int tr) { for (int s = 0; s < kSteps; s++) resetStep(tr, s); }
+    // copy of step `from` of the playing pattern onto step `to`: state, values and locks
+    void copyStep(int tr, int from, int to) {
+        if (from == to || from < 0 || to < 0 || from >= kSteps || to >= kSteps) return;
+        Pattern& P = track[tr].p();
+        P.step[to] = P.step[from];
+        std::memcpy(P.lock[to], P.lock[from], kLockables);
+    }
+    // Reset (random = false) or random values of the parameters of page pg (page pad held + LEFT /
+    // RIGHT). Without steps (n = 0): the track's settings (reset = default values). With the steps
+    // held: their TRIG values (reset = the track's, NOTE kept) or their locks (reset = removed).
+    // Returns the number of parameters changed (0: nothing on this page).
+    int editPage(int tr, int pg, const int* steps, int n, bool random) {
+        if (!pageEditable(pg)) return 0;
+        Track& T = track[tr];
+        Pattern& P = T.p();
+        int done = 0;
+        for (int k = 0; k < kKnobs; k++) {
+            const int p = knobParam(pg, k);
+            if (!(random ? randomizable(p) : resettable(p))) continue;
+            if (n > 0 && !isStepParam(p) && !isLockable(p)) continue;   // track settings
+            const int rv = (int)(rng.next() % (uint32_t)def(p).count);
+            if (n == 0) {
+                set(p, tr, random ? rv : def(p).def);
+            } else {
+                for (int j = 0; j < n; j++) {
+                    const int s = steps[j];
+                    if (random) set(p, tr, (int)(rng.next() % (uint32_t)def(p).count), s);
+                    else if (isStepParam(p)) { if (p != P_NOTE) P.step[s].v[p] = T.trigDef[p]; }
+                    else P.lock[s][li(p)] = kNoLock;
+                }
+            }
+            done++;
+        }
+        return done;
+    }
+    // the track value of parameter p on all the steps of the pattern: step parameter = the TRIG
+    // value of the track on the steps that are on; lockable = its locks removed
+    void spread(int tr, int p) {
+        Track& T = track[tr];
+        Pattern& P = T.p();
+        for (int s = 0; s < kSteps; s++) {
+            if (isStepParam(p)) { if (P.step[s].on) P.step[s].v[p] = T.trigDef[p]; }
+            else if (isLockable(p)) P.lock[s][li(p)] = kNoLock;
+        }
+    }
     // ------------------------------------------------------------ scale
     int scaleSize() const { return scaleDef(scale).n; }
     // pitch (semitones) of degree deg on track tr: transposition of the track, then the scale
@@ -304,7 +409,9 @@ struct Seq {
             S.p = T.pat[T.cur];
             std::memcpy(S.trigDef, T.trigDef, sizeof(S.trigDef));
             std::memcpy(S.tp, T.tp, sizeof(S.tp));
-            S.spd = T.spd; S.swng = T.swng; S.mix = T.mix; S.trsp = T.trsp;
+            S.spd = T.spd; S.swng = T.swng; S.mix = T.mix; S.trsp = T.trsp; S.dir = T.dir;
+            std::memcpy(S.arp, T.arp, sizeof(S.arp));
+            S.chainLo = T.chainLo; S.chainHi = T.chainHi;
         }
         snapValid = true;
     }
@@ -317,8 +424,10 @@ struct Seq {
             T.pat[S.pat] = S.p;
             std::memcpy(T.trigDef, S.trigDef, sizeof(S.trigDef));
             std::memcpy(T.tp, S.tp, sizeof(S.tp));
-            T.spd = S.spd; T.swng = S.swng; T.mix = S.mix; T.trsp = S.trsp;
+            T.spd = S.spd; T.swng = S.swng; T.mix = S.mix; T.trsp = S.trsp; T.dir = S.dir;
+            std::memcpy(T.arp, S.arp, sizeof(T.arp));
             setTarget(i, S.pat);
+            T.chainLo = S.chainLo; T.chainHi = S.chainHi;
         }
         return true;
     }
@@ -397,6 +506,13 @@ struct Seq {
         track[i].target = k;
         if (!running) track[i].cur = k;
     }
+    // pattern chain of track i: patterns lo..hi in turn, one loop each, from the pattern asked for
+    void setChain(int i, int lo, int hi) {
+        if (lo > hi) { const int x = lo; lo = hi; hi = x; }
+        track[i].chainLo = lo;
+        track[i].chainHi = hi;
+    }
+    void clearChain(int i) { track[i].chainLo = track[i].chainHi = -1; }
 
     // ------------------------------------------------------------ transport
     double stepSeconds() const { return 15.0 / bpm; }   // a sixteenth note
@@ -409,41 +525,91 @@ struct Seq {
             T.runSpd = T.spd;
             const Rate r = rate(T.spd);
             T.L = (double)r.q / r.p;
+            if (T.chained()) T.target = T.chainLo;    // a chain starts again from its first pattern
             T.cur = T.target;
+            T.resetAcc();
+            if (!T.run.keys) T.run.on = false;
         }
     }
     void stop() {
         running = false;
-        for (int i = 0; i < kTracks; i++) { track[i].qn = 0; track[i].cur = track[i].target; }
+        for (int i = 0; i < kTracks; i++) {
+            Track& T = track[i];
+            T.qn = 0;
+            T.cur = T.target;
+            if (!T.run.keys) T.run.on = false;
+        }
     }
 
-    // next pattern step of a track (end of loop: pattern change, loop count)
+    // first step of a loop for the direction of the track
+    int startPos(Track& T) {
+        const Pattern& P = T.p();
+        T.walked = 0;
+        T.pend = 1;
+        if (T.dir == DIR_REV) return P.last;
+        if (T.dir == DIR_RND) return P.first + (int)(rng.next() % (uint32_t)(P.last - P.first + 1));
+        return P.first;
+    }
+    // end of a loop: next pattern of the chain, pattern change (true) or loop count
+    bool loopEnd(Track& T) {
+        if (T.cur == T.target && T.chained())
+            T.target = T.cur < T.chainLo || T.cur >= T.chainHi ? T.chainLo : T.cur + 1;
+        if (T.cur != T.target) { T.cur = T.target; T.loop = 0; T.resetAcc(); return true; }
+        T.loop++;
+        return false;
+    }
+    // next pattern step of a track. FWD / REV: a loop ends on the last (first) step; PEND, RND,
+    // DRNK: after as many steps as the range has.
     void advance(Track& T) {
         if (T.pos < 0) {
             T.cur = T.target;
-            T.pos = T.p().first;
             T.loop = 0;
-        } else if (T.pos < T.p().first || T.pos >= T.p().last) {
-            if (T.cur != T.target) { T.cur = T.target; T.loop = 0; }
-            else T.loop++;
-            T.pos = T.p().first;
-        } else {
-            T.pos++;
+            T.pos = startPos(T);
+            return;
+        }
+        const int first = T.p().first, last = T.p().last;
+        if (T.dir == DIR_FWD || T.dir == DIR_REV) {
+            const bool fwd = T.dir == DIR_FWD;
+            if (T.pos < first || T.pos > last || T.pos == (fwd ? last : first)) {
+                loopEnd(T);
+                T.pos = startPos(T);
+            } else {
+                T.pos += fwd ? 1 : -1;
+            }
+            return;
+        }
+        const int n = last - first + 1;
+        if (++T.walked >= n) {
+            T.walked = 0;
+            if (loopEnd(T)) { T.pos = startPos(T); return; }
+        }
+        if (T.pos < first || T.pos > last) { T.pos = first; return; }
+        if (n == 1) { T.pos = first; return; }
+        if (T.dir == DIR_PEND) {
+            if (T.pos + T.pend > last || T.pos + T.pend < first) T.pend = -T.pend;
+            T.pos += T.pend;
+        } else if (T.dir == DIR_RND) {
+            T.pos = first + (int)(rng.next() % (uint32_t)n);
+        } else {                                   // DRNK
+            const uint32_t r = rng.next() & 3u;
+            const int d = r < 2 ? 1 : r == 2 ? -1 : 0;
+            T.pos = first + posMod(T.pos - first + d, n);
         }
     }
 
     // loop conditions are decided when the step is evaluated, Fill when it plays
     bool condition(const Track& T, int c) const {
+        if (c == COND_FIRST) return T.loop == 0;
         int a, b;
         condAB(c, a, b);
         return T.loop % b == a - 1;
     }
 
-    void push(Track& T, double time, int s, float len, int mut) {
+    void push(Track& T, double time, int s, float len, int mut, bool first) {
         if (T.qn >= kQueue) return;
         int i = T.qn++;
         while (i > 0 && T.q[i - 1].t > time) { T.q[i] = T.q[i - 1]; i--; }   // sorted by time
-        T.q[i].t = time; T.q[i].step = (int16_t)s; T.q[i].pat = (uint8_t)T.cur; T.q[i].mut = (int8_t)mut; T.q[i].len = len;
+        T.q[i].t = time; T.q[i].step = (int16_t)s; T.q[i].pat = (uint8_t)T.cur; T.q[i].mut = (int8_t)mut; T.q[i].first = first; T.q[i].len = len;
     }
 
     // evaluates step index T.k (half a step ahead): position, conditions, then its triggers
@@ -464,12 +630,26 @@ struct Seq {
         const int n = st.v[P_RTRG] + 1;
         const float len = lenInfinite(st.v[P_LEN]) ? -1.f : (float)(lenSteps(st.v[P_LEN]) * T.L / n);
         const int mut = mutation(st.v[P_MUTA]);    // once per pass: the retrigs keep the same note
-        for (int i = 0; i < n; i++) push(T, time + i * dur / n, T.pos, len, mut);
+        for (int i = 0; i < n; i++) push(T, time + i * dur / n, T.pos, len, mut, i == 0);
+    }
+
+    // ACCU a (-4..4): the step plays |a| + 1 notes in turn, one more degree up (down) each pass,
+    // then its own note again. Counted when the step plays (probability, condition and Fill
+    // passed), muted or not; its retrigs keep the offset of their pass.
+    static int accumulate(Track& T, const Step& st, int s, bool first) {
+        if (!first) return T.accOff[s];
+        const int a = st.v[P_ACCU] + def(P_ACCU).offset;
+        const int n = a < 0 ? -a : a;
+        const int c = n ? T.accN[s] % (n + 1) : 0;
+        T.accN[s] = (uint8_t)(n ? (c + 1) % (n + 1) : 0);
+        T.accOff[s] = (int8_t)(a < 0 ? -c : c);
+        return T.accOff[s];
     }
 
     // Advances by dt base steps and collects the triggers due (trigs / ntrigs).
     void process(double dt) {
         ntrigs = 0;
+        for (int i = 0; i < kTracks; i++) arpTick(i, dt);
         if (!running) return;
         for (int i = 0; i < kTracks; i++) {
             Track& T = track[i];
@@ -485,17 +665,130 @@ struct Seq {
                 const Track::Ev e = T.q[0];
                 for (int j = 1; j < T.qn; j++) T.q[j - 1] = T.q[j];
                 T.qn--;
-                if (!audible(i) || ntrigs >= kMaxTrigs) continue;
                 const Step& st = T.pat[e.pat].step[e.step];
                 if (!(st.on & (inFill(i) ? ST_F : ST_N))) continue;
-                Trig& g = trigs[ntrigs++];
-                g.track = i; g.pat = e.pat; g.step = e.step;
-                g.note = pitchOf(i, st.v[P_NOTE] + def(P_NOTE).offset + e.mut);
-                g.vel = st.v[P_VEL];
-                g.len = e.len < 0.f ? -1.f : (float)(e.len * stepSeconds());
+                const int acc = accumulate(T, st, e.step, e.first != 0);   // muted too
+                const int deg = st.v[P_NOTE] + def(P_NOTE).offset + acc + e.mut;
+                if (T.run.on && T.run.keys) continue;         // keys held: their arpeggio plays
+                if (T.arp[0] != ARP_OFF) {                    // arpeggio of the step for its length
+                    const int8_t d = (int8_t)deg;
+                    arpStart(i, &d, 1, st.v[P_VEL], false, e.pat, e.step, e.len < 0.f ? -1.0 : e.len, false);
+                    continue;
+                }
+                emit(i, e.pat, e.step, pitchOf(i, deg), st.v[P_VEL], e.len < 0.f ? -1.f : (float)(e.len * stepSeconds()), false, false);
             }
         }
         t += dt;
+    }
+    void emit(int tr, int pat, int step, int note, int vel, float len, bool slide, bool cont) {
+        if (!audible(tr) || ntrigs >= kMaxTrigs) return;
+        Trig& g = trigs[ntrigs++];
+        g.track = tr; g.pat = pat; g.step = step;
+        g.note = note; g.vel = vel; g.len = len; g.slide = slide; g.cont = cont;
+    }
+
+    // ------------------------------------------------------------ arpeggiator
+    // The notes (degrees), sorted up over RNGE octaves, in the order of MODE; each note adds the
+    // next offset OFS1..OFS<LEN>. A note every SPD steps of the track, NLEN of that long (100 %:
+    // the gate stays up into the next note, a slide step plays legato).
+    bool arpOn(int tr) const { return track[tr].arp[0] != ARP_OFF; }
+    double trackStep(int tr) const { const Rate r = rate(track[tr].spd); return (double)r.q / r.p; }
+    static void sortNotes(int8_t* d, int& n) {
+        for (int i = 1; i < n; i++)
+            for (int j = i; j > 0 && d[j] < d[j - 1]; j--) { const int8_t x = d[j]; d[j] = d[j - 1]; d[j - 1] = x; }
+        int k = 0;
+        for (int i = 0; i < n; i++) if (k == 0 || d[i] != d[k - 1]) d[k++] = d[i];
+        n = k;
+    }
+    // index in the notes x octaves of the ci-th note of the cycle (SHUF / RND: drawn here)
+    static int arpIndex(ArpRun& R, int mode, int m, Rng& g) {
+        switch (mode) {
+            case ARP_DOWN: return m - 1 - (int)(R.ci % m);
+            case ARP_CYCLE: {
+                const int per = m > 1 ? 2 * m - 2 : 1;
+                const int c = (int)(R.ci % per);
+                return c < m ? c : per - c;
+            }
+            case ARP_SHUF: {
+                const int c = (int)(R.ci % m);
+                if (c == 0) {
+                    for (int i = 0; i < m; i++) R.perm[i] = (uint8_t)i;
+                    for (int i = m - 1; i > 0; i--) { const int j = (int)(g.next() % (uint32_t)(i + 1)); const uint8_t x = R.perm[i]; R.perm[i] = R.perm[j]; R.perm[j] = x; }
+                }
+                return R.perm[c];
+            }
+            case ARP_RND: return (int)(g.next() % (uint32_t)m);
+            default: return (int)(R.ci % m);
+        }
+    }
+    // degree of the next note (advances the cycle and the offsets)
+    int arpNextDegree(int tr, ArpRun& R, int mode, Rng& g) const {
+        const Track& T = track[tr];
+        const int oct = T.arp[P_ARNG - P_AMODE] + 1;
+        const int m = R.n * oct;
+        const int idx = arpIndex(R, mode, m, g);
+        R.ci++;
+        const int ofs = T.arp[P_AOF1 - P_AMODE + (int)(R.count % (T.arp[P_ALEN - P_AMODE] + 1))] + def(P_AOF1).offset;
+        R.count++;
+        return R.deg[idx % R.n] + (idx / R.n) * scaleSize() + ofs;
+    }
+    // the next note of the arpeggio of track tr, now
+    void arpNote(int tr) {
+        Track& T = track[tr];
+        ArpRun& R = T.run;
+        const double period = arpSteps(T.arp[P_ASPD - P_AMODE]) * trackStep(tr);
+        const int nl = T.arp[P_ANLEN - P_AMODE];
+        double len = period * (nl + 1) / 20.0 * (nl >= 19 ? 1.05 : 1.0);
+        if (R.end >= 0.0 && len > R.end - R.pos) len = R.end - R.pos;
+        const bool cont = R.count > 0;
+        const int deg = arpNextDegree(tr, R, T.arp[0], rng);
+        emit(tr, R.pat, R.step, pitchOf(tr, deg), R.vel, (float)(len * stepSeconds()), R.slide, cont);
+        R.next += period;
+    }
+    // starts an arpeggio on the notes d[0..n-1], for len base steps (< 0: until stopped): first
+    // note now (from process()), else (keys, from the controller) at the next sample
+    void arpStart(int tr, const int8_t* d, int n, int vel, bool slide, int pat, int step, double len, bool keys) {
+        ArpRun& R = track[tr].run;
+        R.n = n < kArpNotes ? n : kArpNotes;
+        for (int i = 0; i < R.n; i++) R.deg[i] = d[i];
+        sortNotes(R.deg, R.n);
+        R.on = R.n > 0;
+        R.keys = keys;
+        R.vel = vel; R.slide = slide; R.pat = pat; R.step = step;
+        R.pos = 0.0; R.next = 0.0; R.end = len;
+        R.count = 0; R.ci = 0;
+        if (R.on && !keys) arpNote(tr);
+    }
+    // KEYS mode: the keys held on track tr (n = 0: released); new keys keep the running arpeggio
+    void arpKeys(int tr, const int8_t* d, int n, int vel, bool slide) {
+        ArpRun& R = track[tr].run;
+        if (n <= 0) { if (R.keys) { R.on = false; R.keys = false; } return; }
+        if (R.on && R.keys) {
+            R.n = n < kArpNotes ? n : kArpNotes;
+            for (int i = 0; i < R.n; i++) R.deg[i] = d[i];
+            sortNotes(R.deg, R.n);
+            return;
+        }
+        arpStart(tr, d, n, vel, slide, track[tr].cur, -1, -1.0, true);
+    }
+    // every sample, running or not (keys)
+    void arpTick(int tr, double dt) {
+        Track& T = track[tr];
+        ArpRun& R = T.run;
+        if (!R.on) return;
+        if (T.arp[0] == ARP_OFF) { R.on = R.keys = false; return; }
+        R.pos += dt;
+        if (R.end >= 0.0 && R.pos >= R.end - kEps) { R.on = false; return; }
+        if (R.pos + kEps >= R.next) arpNote(tr);
+    }
+    // first notes of the arpeggio of a single note (screen): UP order for SHUF / RND
+    void arpPreview(int tr, int deg, int* out, int n) const {
+        ArpRun R;
+        R.n = 1; R.deg[0] = (int8_t)deg;
+        Rng g;
+        int mode = track[tr].arp[0];
+        if (mode == ARP_SHUF || mode == ARP_RND || mode == ARP_OFF) mode = ARP_UP;
+        for (int i = 0; i < n; i++) out[i] = arpNextDegree(tr, R, mode, g);
     }
     // base steps per sample
     double stepsPerSample(float sampleRate) const { return bpm / (15.0 * sampleRate); }

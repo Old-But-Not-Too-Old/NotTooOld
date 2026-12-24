@@ -38,13 +38,13 @@
 <rect x="104.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
 <text x="122.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">SRC</text>
 <rect x="158.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#3a3b40"/>
-<text x="176.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">FLTR</text>
+<text x="176.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">FX</text>
 <rect x="212.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
-<text x="230.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">AMP</text>
+<text x="230.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">FLTR</text>
 <rect x="278.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
-<text x="296.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">LFO</text>
-<rect x="332.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#3a3b40"/>
-<text x="350.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">FX</text>
+<text x="296.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">AMP</text>
+<rect x="332.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
+<text x="350.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">LFO</text>
 <rect x="386.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
 <text x="404.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">MIX</text>
 <rect x="440.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
@@ -60,15 +60,17 @@
 <text x="22.0" y="34.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.0" font-weight="bold" fill="#ececec" text-anchor="start">Le contrôleur de potards</text>
 <rect x="664.0" y="67.2" width="16.0" height="16.0" rx="2.4" fill="#ffb31a"/>
 <text x="689.0" y="80.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">page affichée</text>
-<rect x="664.0" y="91.2" width="16.0" height="16.0" rx="2.4" fill="#2b7030"/>
-<text x="689.0" y="104.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">autre page</text>
-<rect x="664.0" y="115.2" width="16.0" height="16.0" rx="2.4" fill="#3a3b40"/>
-<text x="689.0" y="128.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">page pas encore réalisée (FLTR, FX)</text>
-<rect x="664.0" y="139.2" width="16.0" height="16.0" rx="2.4" fill="#86302a"/>
-<text x="689.0" y="152.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">pad(s) de grille tenu(s) : la page</text>
-<text x="689.0" y="168.2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">contient un verrou de ces pas</text>
-<rect x="664.0" y="180.0" width="16.0" height="16.0" rx="2.4" fill="#3fe04a"/>
-<text x="689.0" y="192.8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">▲ : séquence en lecture</text>
-<rect x="664.0" y="204.0" width="16.0" height="16.0" rx="2.4" fill="#ff3b2f"/>
-<text x="689.0" y="216.8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">▼ tenu (embrayage), ◄ ► appuyés</text>
+<rect x="664.0" y="91.2" width="16.0" height="16.0" rx="2.4" fill="#ff3b2f"/>
+<text x="689.0" y="104.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">pad TRIG : page ARP affichée</text>
+<rect x="664.0" y="115.2" width="16.0" height="16.0" rx="2.4" fill="#2b7030"/>
+<text x="689.0" y="128.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">autre page</text>
+<rect x="664.0" y="139.2" width="16.0" height="16.0" rx="2.4" fill="#3a3b40"/>
+<text x="689.0" y="152.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">page pas encore réalisée (FX)</text>
+<rect x="664.0" y="163.2" width="16.0" height="16.0" rx="2.4" fill="#86302a"/>
+<text x="689.0" y="176.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">pad(s) de grille tenu(s) : la page</text>
+<text x="689.0" y="192.2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">contient un verrou de ces pas</text>
+<rect x="664.0" y="204.0" width="16.0" height="16.0" rx="2.4" fill="#3fe04a"/>
+<text x="689.0" y="216.8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">▲ : séquence en lecture</text>
+<rect x="664.0" y="228.0" width="16.0" height="16.0" rx="2.4" fill="#ff3b2f"/>
+<text x="689.0" y="240.8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">▼ tenu (tous les pas), ◄ ► appuyés</text>
 </svg>

@@ -1,4 +1,4 @@
-# SeqFM — Spécifications (v0.3 : ACCU, retour des pas aux réglages de la piste, flèche bas + potard ; conforme au code)
+# SeqFM — Spécifications (v0.5 : DIR, condition 1ST, chaînes de patterns, arpégiateur ; copie de pas, réinitialisation / hasard d'une page ; conforme au code)
 
 # Contexte
 
@@ -39,7 +39,7 @@ Toutes les valeurs sont des entiers 0–127 (sauf mention), verrouillables par p
 
 | Page | Potards 1–8 | Potards 9–16 |
 |---|---|---|
-| **TRIG** | NOTE VEL LEN PROB COND RTRG MICR MUTA (valeurs de pas) | SPD SWNG FRST LAST TRSP **SLID** **ACCU** |
+| **TRIG** | NOTE VEL LEN PROB COND RTRG MICR MUTA (valeurs de pas) | SPD SWNG FRST LAST TRSP **SLID** **ACCU** **DIR** |
 | **SYN1** | ALGO (1–8) RATC RATA RATB1 RATB2 HARM DTUN FDBK | OMIX BRIG TUNE (±36 demi-tons) FINE (±50 cents) **SND** |
 | **SYN2** | enveloppe de modulation A : ATK DEC END LEV ; B : ATK DEC END LEV | — |
 | **FLTR** | CUT RES TYPE (LP24 / LP12 / HP12) FENV (±) FATK FDEC KTRK DRIV | — |
@@ -47,6 +47,7 @@ Toutes les valeurs sont des entiers 0–127 (sauf mention), verrouillables par p
 | **LFO** | LFO 1 : SPD WAVE DEST DEPT MODE FADE PHAS SYNC | LFO 2 : idem |
 | **MIX** | MIX des pistes 1–8 | PAN des pistes 1–8 |
 | **SETUP** | BPM MAIN CLK SCALE QUANT CLIK | — |
+| **ARP** (2ᵉ appui sur le pad TRIG) | MODE SPD RNGE NLEN LEN | OFS1 à OFS8 |
 
 - Temps (`fmTime`) : 0 → 0,5 ms ; 1–127 → 2 ms à 30 s, loi exponentielle. Coupure : 20 Hz à 20 kHz, logarithmique. Ratios : tables de FM-LAB.
 - **SND** sans pas tenu : parcourt le pool (charge le son de la case sur la piste). Avec un pas tenu : **verrou de son** — le pas joue avec les valeurs du son (les verrous du pas restent prioritaires). « LOCK nnn » dans le pied de l'écran.
@@ -54,7 +55,7 @@ Toutes les valeurs sont des entiers 0–127 (sauf mention), verrouillables par p
 - Les entrées CV de FM-LAB sont remplacées par les LFO.
 
 
-# 2 bis. Séquenceur : ajouts par rapport à SeqSampler (communs à SeqFM et SeqTwine)
+# 2 bis. Séquenceur : ajouts par rapport à SeqSampler v0.5 (communs à SeqFM et SeqTwine, repris depuis par SeqSampler v0.6 sauf SLID)
 
 - **ACCU** (accumulation, page TRIG, potard 15, valeur de pas) : −4 à +4, 0 = sans effet. Chaque fois que le pas joue, sa note monte (descend si négatif) d'un degré de la gamme de plus, jusqu'à N degrés, puis revient à sa note : +3 sur un do en do majeur → do ré mi fa do ré mi fa… ; −2 → do si la do si la… L'écart s'ajoute à NOTE avant TRSP et MUTA.
   - Un compteur par pas et par piste. Il avance quand le pas joue (probabilité, condition et Fill passés), **même si la piste est en mute**, une fois par passage (les retrigs gardent la note de leur passage).
@@ -65,7 +66,18 @@ Toutes les valeurs sont des entiers 0–127 (sauf mention), verrouillables par p
 - **Flèche bas maintenue + potard** (remplace l'embrayage de SeqSampler), sur le pattern joué de la piste sélectionnée :
   - paramètre de pas (page TRIG : NOTE VEL LEN PROB COND RTRG MICR MUTA SLID ACCU) : la valeur de la piste est réglée et **écrite sur tous les pas posés** (Fill compris), en écrasant leurs valeurs ;
   - paramètre de son (TWIN / SYN, FLTR, AMP, LFO, SND) : la valeur de la piste est réglée et **ses verrous sont effacés sur tous les pas** ;
-  - avec un pad de page maintenu en plus : sur toutes les pistes ; les autres paramètres (SPD, MIX, SETUP…) se règlent normalement. « ALL STEPS: <param> ».
+  - avec un pad de page maintenu en plus : sur toutes les pistes ; les autres paramètres (SPD, DIR, ARP, MIX, SETUP…) se règlent normalement. « ALL STEPS: <param> ».
+- **DIR** (sens de lecture, page TRIG, potard 16, réglage de piste) : FWD, REV, PEND (aller-retour sans répéter les extrémités), RND (pas de la plage au hasard), DRNK (+1 une fois sur deux, −1 ou sur place une fois sur quatre chacun, la plage boucle). Une boucle = autant de pas évalués que la plage en compte (FWD / REV : fin sur le dernier pas de la plage) ; conditions, changement de pattern et chaînes se règlent sur elle. Départ de boucle : premier pas (FWD, PEND, DRNK), dernier (REV), au hasard (RND).
+- **Condition 1ST** (11ᵉ valeur de COND) : le pas ne joue qu'à la première boucle depuis le départ ou le dernier changement de pattern de la piste.
+- **Chaînes de patterns** (mode PATTERN) : un pad tenu + un autre pad de la même ligne = chaîne de la piste lo..hi (une boucle par pattern, en montant, puis retour à lo) ; le premier pad tenu est demandé comme d'habitude. Un appui simple sur la ligne, 3 + colonne ou l'effacement de la piste annulent la chaîne ; le départ de la lecture repart de lo. LED : patterns de la chaîne en vert faible ; écran TRIG : « CHAIN lo-hi ». Enregistrée dans le patch et la sauvegarde temporaire.
+- **Arpégiateur** (page ARP, réglages de piste, non verrouillables) : MODE (OFF, UP, DOWN, CYCL, SHUF, RND), SPD (1/4 à 8 pas de la piste par note), RNGE (1 à 4 octaves), NLEN (5 à 100 % ; 100 % = gate tenue jusqu'à la note suivante, +5 %), LEN (1 à 8 décalages), OFS1–8 (±12 degrés). Notes de départ triées et sans doublon, reprises sur RNGE octaves (octave = taille de la gamme en degrés), ordre de MODE ; décalage OFS[(n° de note) mod LEN] ajouté. Moteur dans `Seq` (temps en pas de base, à l'échantillon, en lecture ou à l'arrêt) :
+  - un pas qui joue (Fill, condition, probabilité passés) lance l'arpège de sa note (ACCU, MUTA compris) pour sa longueur LEN (INF : jusqu'au pas suivant) ; un retrig le relance ; la dernière note est raccourcie à la fin du pas ; mute : les notes ne sont pas émises ;
+  - en mode CLAVIER, les pads tenus de la piste (8 au plus) sont arpégés tant qu'il en reste un, lecture lancée ou non ; un pad ajouté ou relâché ne relance pas l'arpège ; pendant ce temps les pas de la piste ne jouent pas ; quitter le mode CLAVIER arrête l'arpège ;
+  - les notes suivant la première portent `cont` : les LFO ne sont pas redéclenchés ; vélocité, verrous et verrou de son du pas valent pour toutes les notes ;
+  - écran ARP : les 16 premières notes de l'arpège d'une note (pas tenu, sinon degré 0), SHUF / RND en ordre montant grisé.
+- **Copie de pas** (vues des pas) : un pad tenu (A), un autre pad tapé (B) : au **relâchement** de B, s'il n'a servi à rien d'autre (potard, flèche, bouton 1), B devient une copie de A (`Seq::copyStep` : état, valeurs TRIG note comprise, verrous). A est alors marqué « utilisé » (il ne s'éteint pas au relâchement). Plusieurs pads tenus + potard = verrou multiple, comme avant (B est « utilisé », pas de copie). « STEP 5 COPIED TO 7 ».
+- **Pad de page maintenu + ◄ / ►** : réinitialisation (◄) ou hasard (►) de la page affichée (`Seq::editPage`), pour la piste sélectionnée seule ; avec des pas tenus, ces pas seulement (pages de son : verrous effacés / verrous au hasard ; TRIG : valeurs TRIG de la piste sauf NOTE / valeurs au hasard ; réglages de piste non touchés). Réinitialisation = `def(p).def`. Hors du hasard (`randomizable`) : STRT, END, SPD, les niveaux (VOL ; SeqSampler : VOL, LEV) et le son / sample de la piste (SND ; SeqSampler : SMPL), ce dernier hors de la réinitialisation aussi (`resettable`). Pages MIX et SETUP refusées (« MIX: NO RANDOM HERE »). Le pad de page sert de modificateur (`padUsed` : pas de bascule TRIG ↔ ARP). Sans pad de page, ◄ ► gardent leur rôle (piste, effacement des verrous des pas tenus, qui marque ces pas « utilisés »). Messages : « LFO RANDOM: TRACK A », « SYN1 RESET: 2 STEPS ».
+- **Page ARP** : sans pad propre ; un 2ᵉ appui sur le pad TRIG (TRIG ↔ ARP) au relâchement, sauf si un potard a tourné pendant l'appui (pad tenu + potard = toutes les pistes). Pad TRIG rouge sur la page ARP.
 
 # 3. Pool de sons
 
@@ -84,7 +96,7 @@ Toutes les valeurs sont des entiers 0–127 (sauf mention), verrouillables par p
 
 Toile 240 × 140, règles de SeqSampler § 6. Zone graphique selon la page :
 
-- **TRIG** : pas du pattern ; **SYN1** : schéma de l'algorithme (opérateurs, liaisons, feedback), ratios, barre de mix X/Y, niveau de sortie ; **SYN2** : enveloppes A et B avec leur niveau en direct ; **FLTR** : courbe de réponse, coupure, enveloppe du filtre ; **AMP** : ADSR avec la durée de gate (LEN), niveau en direct ; **LFO** : formes et valeurs ; **MIX** : niveaux et panoramiques ; **SETUP** : nombre de sons, qualité, voix actives, images/s.
+- **TRIG** : pas du pattern (et la chaîne) ; **ARP** : 16 premières notes de l'arpège ; **SYN1** : schéma de l'algorithme (opérateurs, liaisons, feedback), ratios, barre de mix X/Y, niveau de sortie ; **SYN2** : enveloppes A et B avec leur niveau en direct ; **FLTR** : courbe de réponse, coupure, enveloppe du filtre ; **AMP** : ADSR avec la durée de gate (LEN), niveau en direct ; **LFO** : formes et valeurs ; **MIX** : niveaux et panoramiques ; **SETUP** : nombre de sons, qualité, voix actives, images/s.
 - Cases des potards en bas, comme SeqSampler.
 
 # 5. Entrées, sorties, façade
@@ -93,7 +105,7 @@ Toile 240 × 140, règles de SeqSampler § 6. Zone graphique selon la page :
 
 # 6. Sauvegarde
 
-JSON du patch : par piste les valeurs de trig par défaut, les 52 paramètres, SPD, swing, TRSP, MIX, mute / solo, pattern et 7 patterns (pas, verrous) ; le pool ; la qualité (seulement si elle diffère du défaut de la plateforme) ; CLIK ; dernier dossier.
+JSON du patch : par piste les valeurs de trig par défaut, les 52 paramètres, SPD, swing, TRSP, DIR, ARP (13 valeurs), chaîne (si elle existe), MIX, mute / solo, pattern et 7 patterns (pas, verrous) ; le pool ; la qualité (seulement si elle diffère du défaut de la plateforme) ; CLIK ; dernier dossier.
 
 # 7. CPU (mesures PC, tests hors Rack)
 

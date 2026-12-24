@@ -257,7 +257,8 @@ struct SeqSampler : Module {
     }
 
     // ------------------------------------------------------------ voices
-    void triggerVoice(int t, int pat, int step, int note, int vel, float len, int smplOverride, float sr, int key = 0) {
+    // cont: arpeggio note after the first one (the LFOs go on)
+    void triggerVoice(int t, int pat, int step, int note, int vel, float len, int smplOverride, float sr, int key = 0, bool cont = false) {
         ss::VoiceSetup vs;
         for (int i = 0; i < ss::kLockables; i++)
             vs.v[i] = (uint8_t)seq.get(ss::kFirstLockable + i, t, step, pat);
@@ -265,7 +266,7 @@ struct SeqSampler : Module {
         vs.note = note;
         vs.vel = vel;
         vs.len = len;
-        lfos[t].trigger(seq, t, pat < 0 ? seq.track[t].cur : pat, step);
+        if (!cont) lfos[t].trigger(seq, t, pat < 0 ? seq.track[t].cur : pat, step);
         lfos[t].applyAtTrigger(vs);
         voice[t].trigger(pool.get(vs.smpl), vs, sr, key);
         if (lfos[t].continuous) voice[t].modulate(lfos[t].mod);
@@ -341,7 +342,7 @@ struct SeqSampler : Module {
         seq.process(seq.stepsPerSample(sr));
         for (int i = 0; i < seq.ntrigs; i++) {
             const ss::Trig& g = seq.trigs[i];
-            triggerVoice(g.track, g.pat, g.step, g.note, g.vel, g.len, 0, sr);
+            triggerVoice(g.track, g.pat, g.step, g.note, g.vel, g.len, 0, sr, 0, g.cont);
         }
 
         // ---- clock outputs
@@ -609,7 +610,7 @@ struct SeqSampler : Module {
 
     json_t* dataToJson() override {
         json_t* root = json_object();
-        json_object_set_new(root, "version", json_integer(2));
+        json_object_set_new(root, "version", json_integer(3));
         for (int p = 0; p < 2; p++) {
             json_object_set_new(root, p ? "knobsIn" : "gridIn", midiIn[p].toJson());
             json_object_set_new(root, p ? "knobsOut" : "gridOut", midiOut[p].toJson());
@@ -633,6 +634,12 @@ struct SeqSampler : Module {
             json_object_set_new(tj, "spd", json_integer(T.spd));
             json_object_set_new(tj, "swing", json_integer(T.swng));
             json_object_set_new(tj, "trsp", json_integer(T.trsp));
+            json_object_set_new(tj, "dir", json_integer(T.dir));
+            json_object_set_new(tj, "arp", intArray(T.arp, ss::kArpParams));
+            if (T.chained()) {
+                json_object_set_new(tj, "chainLo", json_integer(T.chainLo));
+                json_object_set_new(tj, "chainHi", json_integer(T.chainHi));
+            }
             json_object_set_new(tj, "mix", json_integer(T.mix));
             json_object_set_new(tj, "mute", json_boolean(T.mute));
             json_object_set_new(tj, "solo", json_boolean(T.solo));
@@ -699,7 +706,11 @@ struct SeqSampler : Module {
         seq.snapValid = false;
         if (json_t* q = json_object_get(root, "quant")) seq.quant = ss::clampValue(ss::P_QUANT, (int)json_integer_value(q));
         ctrl.selected = clamp((int)json_integer_value(json_object_get(root, "selected")), 0, ss::kTracks - 1);
-        const int pg = (int)json_integer_value(json_object_get(root, "page"));
+        int pg = (int)json_integer_value(json_object_get(root, "page"));
+        if (json_integer_value(json_object_get(root, "version")) < 3) {   // pages reordered like SeqFM
+            static const int8_t oldPage[] = {ss::PG_TRIG, ss::PG_SRC, ss::PG_FLTR, ss::PG_AMP, ss::PG_LFO, ss::PG_FX};
+            if (pg >= 0 && pg < 6) pg = oldPage[pg];
+        }
         ctrl.page = ss::pageAvailable(pg) ? pg : ss::PG_TRIG;
         ctrl.mode = clamp((int)json_integer_value(json_object_get(root, "mode")), 0, (int)ss::kGridModes - 1);
         if (json_integer_value(json_object_get(root, "version")) < 2) ctrl.mode = ss::GM_STEPS;   // modes renumbered
@@ -722,6 +733,12 @@ struct SeqSampler : Module {
             T.swng = ss::clampValue(ss::P_SWNG, (int)json_integer_value(json_object_get(tj, "swing")));
             if (json_t* m = json_object_get(tj, "mix")) T.mix = ss::clampValue(ss::P_MIX, (int)json_integer_value(m));
             if (json_t* x = json_object_get(tj, "trsp")) T.trsp = ss::clampValue(ss::P_TRSP, (int)json_integer_value(x));
+            if (json_t* x = json_object_get(tj, "dir")) T.dir = ss::clampValue(ss::P_DIR, (int)json_integer_value(x));
+            readInts(json_object_get(tj, "arp"), T.arp, ss::kArpParams, ss::P_AMODE);
+            if (json_t* x = json_object_get(tj, "chainHi")) {
+                T.chainHi = clamp((int)json_integer_value(x), 0, ss::kPatterns - 1);
+                T.chainLo = clamp((int)json_integer_value(json_object_get(tj, "chainLo")), 0, T.chainHi);
+            }
             T.mute = json_is_true(json_object_get(tj, "mute"));
             T.solo = json_is_true(json_object_get(tj, "solo")) && !T.mute;
             T.cur = T.target = clamp((int)json_integer_value(json_object_get(tj, "pattern")), 0, ss::kPatterns - 1);
@@ -844,6 +861,17 @@ struct SeqSamplerDisplay : Widget {
         nvgStrokeWidth(vg, sw * S);
         nvgStroke(vg);
     }
+    void poly(const float* x, const float* y, int n, NVGcolor c, float sw = 1.5f) {
+        nvgBeginPath(vg);
+        for (int i = 0; i < n; i++) {
+            if (i == 0) nvgMoveTo(vg, x[i] * S, y[i] * S);
+            else nvgLineTo(vg, x[i] * S, y[i] * S);
+        }
+        nvgStrokeColor(vg, c);
+        nvgStrokeWidth(vg, sw * S);
+        nvgLineJoin(vg, NVG_ROUND);
+        nvgStroke(vg);
+    }
     void text(float x, float y, NVGcolor c, int align, const char* s, float size = 10.f) {
         nvgFontSize(vg, fsz(size) * S);
         nvgFillColor(vg, tcol(c));
@@ -901,7 +929,46 @@ struct SeqSamplerDisplay : Widget {
             std::snprintf(b, sizeof(b), "NEXT %d", T.target + 1);
             text(238.f, 54.f, AMBER, NVG_ALIGN_RIGHT, b);
         }
+        if (T.chained()) {
+            std::snprintf(b, sizeof(b), "CHAIN %d-%d", T.chainLo + 1, T.chainHi + 1);
+            text(2.f, 54.f, DIM, NVG_ALIGN_LEFT, b);
+        }
     }
+
+    // ARP: the first 16 notes of the arpeggio of one note (the held step, else the track root), as
+    // bars from the lowest to the highest; SHUF / RND are drawn in UP order, dimmed
+    void drawArp(SeqSampler* m) {
+        const int t = m->ctrl.selected, s0 = stepViewHeld(m);
+        const ss::Track& T = m->seq.track[t];
+        const int mode = T.arp[0];
+        const int base = s0 >= 0 ? m->seq.get(ss::P_NOTE, t, s0) + ss::def(ss::P_NOTE).offset : 0;
+        int d[16];
+        m->seq.arpPreview(t, base, d, 16);
+        int lo = d[0], hi = d[0];
+        for (int i = 1; i < 16; i++) { lo = std::min(lo, d[i]); hi = std::max(hi, d[i]); }
+        const float X0 = 92.f, W = 9.f, Y1 = 54.f, H = 38.f;
+        strokeRect(X0 - 1.5f, 14.5f, 16 * W + 2.f, 41.f, FAINT);
+        const bool random = mode == ss::ARP_SHUF || mode == ss::ARP_RND;
+        const int alen = T.arp[ss::P_ALEN - ss::P_AMODE] + 1;
+        for (int i = 0; i < 16; i++) {
+            const float f = hi > lo ? (float)(d[i] - lo) / (float)(hi - lo) : 0.5f;
+            const float y = Y1 - 3.f - f * (H - 6.f);
+            NVGcolor c = mode == ss::ARP_OFF ? FAINT : random ? DIM : (i % alen == 0 ? AMBER : GREEN);
+            fillRect(X0 + i * W, y, W - 2.f, 3.f, c);
+        }
+        char b[40], v[12];
+        ss::formatValue(ss::P_AMODE, mode, v, sizeof(v));
+        std::snprintf(b, sizeof(b), "ARP %s", v);
+        text(2.f, 26.f, mode ? AMBER : DIM, NVG_ALIGN_LEFT, b);
+        if (mode) {
+            ss::formatValue(ss::P_ASPD, T.arp[ss::P_ASPD - ss::P_AMODE], v, sizeof(v));
+            std::snprintf(b, sizeof(b), "%s STEP %d OCT", v, T.arp[ss::P_ARNG - ss::P_AMODE] + 1);
+            text(2.f, 40.f, DIM, NVG_ALIGN_LEFT, b);
+            if (T.run.on) text(2.f, 54.f, RED, NVG_ALIGN_LEFT, T.run.keys ? "KEYS" : "PLAYING");
+            else if (random) text(2.f, 54.f, DIM, NVG_ALIGN_LEFT, "RANDOM ORDER");
+        }
+    }
+
 
     void drawWave(SeqSampler* m) {
         const int t = m->ctrl.selected;
@@ -1111,6 +1178,57 @@ struct SeqSamplerDisplay : Widget {
         if (zs || ze) text(238.f, 33.f, DIM, NVG_ALIGN_RIGHT, "ZOOM");
     }
 
+    // FLTR: response curve (20 Hz .. 20 kHz, -48..+24 dB) and cutoff; envelope of the filter
+    // (attack, decay, height = |ENV|, downwards when negative)
+    static float segW(int idx, float maxW) { return 1.f + (maxW - 1.f) * idx / 127.f; }
+    void drawFilter(SeqSampler* m) {
+        const int t = m->ctrl.selected, s0 = stepViewHeld(m);
+        auto val = [&](int p) { return m->seq.get(p, t, s0); };
+        const int type = val(ss::P_FTYPE);
+        const float fc = std::exp2(ss::cutLog2((float)val(ss::P_CUT)));
+        const float res = val(ss::P_RES) / 127.f, r2 = res * (2.f - res);
+        const float k24 = 0.7654f + (0.04f - 0.7654f) * r2, k12 = 1.4142f + (0.04f - 1.4142f) * r2;
+        const float x0 = 2.f, w = 146.f, top = 15.f, bottom = 55.f;
+        auto dbY = [&](float db) { return top + (bottom - top) * clamp((24.f - db) / 72.f, 0.f, 1.f); };
+        strokeRect(0.5f, 14.f, w + 3.f, 42.f, FAINT);
+        line(x0, dbY(0.f), x0 + w, dbY(0.f), FAINT, 0.7f);
+        float px[74], py[74];
+        const bool open = type == ss::FT_HP12 ? fc < ss::kFilterClosedHpHz : fc > ss::kFilterOpenHz;
+        for (int i = 0; i < 74; i++) {
+            const float f = 20.f * std::pow(1000.f, i / 73.f), wr = f / fc, w2 = wr * wr;
+            auto stage = [&](float k) { return 1.f / std::sqrt((1.f - w2) * (1.f - w2) + k * k * w2); };
+            float g;
+            if (open) g = 1.f;
+            else if (type == ss::FT_LP24) g = stage(k24) * stage(1.8478f);
+            else if (type == ss::FT_LP12) g = stage(k12);
+            else g = w2 * stage(k12);
+            px[i] = x0 + w * i / 73.f;
+            py[i] = dbY(20.f * std::log10(std::max(g, 1e-5f)));
+        }
+        poly(px, py, 74, WAVE);
+        if (!open) {
+            const float xc = x0 + w * clamp(std::log(fc / 20.f) / std::log(1000.f), 0.f, 1.f);
+            line(xc, 14.f, xc, 56.f, DIM, 0.8f);
+        }
+        const int amt = val(ss::P_FENV) + ss::def(ss::P_FENV).offset;
+        const float ex0 = 154.f, ew = 84.f;
+        strokeRect(ex0 - 2.5f, 14.f, ew + 3.f, 42.f, FAINT);
+        const float h = 30.f * std::abs(amt) / 64.f, base = amt >= 0 ? 53.f : 17.f, sgn = amt >= 0 ? -1.f : 1.f;
+        const float xa = ex0 + segW(val(ss::P_FATK), 26.f), wd = segW(val(ss::P_FDEC), 50.f);
+        float qx[22], qy[22];
+        qx[0] = ex0; qy[0] = base;
+        qx[1] = xa; qy[1] = base + sgn * h;
+        for (int i = 1; i <= 20; i++) {
+            const float f = i / 20.f;
+            qx[1 + i] = xa + wd * f;
+            qy[1 + i] = base + sgn * h * std::exp(-6.9f * f);
+        }
+        poly(qx, qy, 22, amt ? WAVE : WAVE_DIM);
+        char b[24];
+        std::snprintf(b, sizeof(b), "ENV %+d", amt);
+        text(236.f, amt >= 0 ? 25.f : 52.f, amt ? AMBER : DIM, NVG_ALIGN_RIGHT, b);
+    }
+
     void drawCells(SeqSampler* m) {
         const ss::Control& c = m->ctrl;
         const int s0 = stepViewHeld(m);
@@ -1298,10 +1416,12 @@ struct SeqSamplerDisplay : Widget {
             case ss::PG_SAMPLING: drawSampling(m); break;
             case ss::PG_TRIG: drawSteps(m); break;
             case ss::PG_SRC: drawWave(m); break;
+            case ss::PG_FLTR: drawFilter(m); break;
             case ss::PG_AMP: drawEnvelope(m); break;
             case ss::PG_LFO: drawLfo(m); break;
             case ss::PG_MIX: drawMix(m); break;
             case ss::PG_SETUP: drawSetup(m); break;
+            case ss::PG_ARP: drawArp(m); break;
             default: break;
         }
         drawCells(m);

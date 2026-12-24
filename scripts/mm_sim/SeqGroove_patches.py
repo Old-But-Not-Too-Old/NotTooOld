@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Screens of SeqFM and SeqTwine for their user guides, taken with the MetaModule simulator.
 
-    python3 scripts/mm_sim/SeqGroove_patches.py SeqFM|SeqTwine <patch dir> [--shots]
+    python3 scripts/mm_sim/SeqGroove_patches.py SeqFM|SeqTwine <patch dir> [--shots] [--only name,name]
 
 Writes one MetaModule patch (.yml) per screen into <patch dir>: a demo song of 8 tracks playing the
 factory sounds (read from the module's factory pool by scripts/mm_sim/seqgroove_dump.cpp), with the
 knob page and the selected track of that screen; PLAY is mapped to the MetaModule knob A, turned
 up by the capture to start the song. With --shots, captures each screen with
 scripts/mm_screenshot.py (the simulator must contain the plugin: ./build.sh dev sim) and writes
-docs/img/<Module>_screen_<name>.png (the module's display only, 2x).
+docs/img/<Module>_screen_<name>.png (the module's display only, 2x); --only: these screens only.
 """
 import json
 import os
@@ -21,8 +21,8 @@ PY = sys.executable
 PLAY = "key=a " + " ".join(["key=]"] * 21)
 
 PAGES = {
-    "SeqFM": ["TRIG", "SYN1", "SYN2", "FLTR", "AMP", "LFO", "MIX", "SETUP"],
-    "SeqTwine": ["TRIG", "TWIN", "FLTR", "AMP", "LFO12", "LFO34", "MIX", "SETUP"],
+    "SeqFM": ["TRIG", "SYN1", "SYN2", "FLTR", "AMP", "LFO", "MIX", "SETUP", "ARP"],
+    "SeqTwine": ["TRIG", "TWIN", "----", "FLTR", "AMP", "LFO12", "MIX", "SETUP", "ARP", "LFO34"],
 }
 # sounds of tracks A-H (factory pool names)
 SONG = {
@@ -33,10 +33,10 @@ SONG = {
 # screens: (file name, page, selected track)
 SHOTS = {
     "SeqFM": [("trig", "TRIG", 0), ("syn1", "SYN1", 1), ("syn2", "SYN2", 2), ("fltr", "FLTR", 0), ("amp", "AMP", 3),
-              ("lfo", "LFO", 0), ("mix", "MIX", 0), ("setup", "SETUP", 0)],
+              ("lfo", "LFO", 0), ("mix", "MIX", 0), ("setup", "SETUP", 0), ("arp", "ARP", 1)],
     "SeqTwine": [("trig", "TRIG", 0), ("twin", "TWIN", 3), ("twin_fm", "TWIN", 1), ("fltr", "FLTR", 0),
                  ("amp", "AMP", 3), ("lfo12", "LFO12", 0), ("lfo34", "LFO34", 0), ("mix", "MIX", 0),
-                 ("setup", "SETUP", 0)],
+                 ("setup", "SETUP", 0), ("arp", "ARP", 1)],
 }
 
 
@@ -105,7 +105,9 @@ class Song:
         steps = [bass, keys, bell, pad, lead, kick, snare, hat]
         tracks = [self.track(t, names[t], steps[t], mix=[100, 80, 70, 75, 85, 110, 95, 70][t],
                              mute=(t == 4), lfo=lfo_a if t == 0 else None) for t in range(8)]
-        return {"version": 1, "selected": selected, "page": PAGES[self.mod].index(page), "mode": 0,
+        if page == "ARP":                       # track B arpeggiated: UP, 1/2 step, 2 octaves, 3 offsets
+            tracks[1]["arp"] = [1, 2, 1, 9, 2, 12, 14, 16, 12, 12, 12, 12, 12]
+        return {"version": 1 if self.mod == "SeqFM" else 2, "selected": selected, "page": PAGES[self.mod].index(page), "mode": 0,
                 "scale": 2, "tracks": tracks}
 
 
@@ -146,12 +148,16 @@ def main():
     mod, out = sys.argv[1], os.path.abspath(sys.argv[2])
     os.makedirs(out, exist_ok=True)
     song = Song(mod)
-    for name, page, sel in SHOTS[mod]:
+    only = None
+    if "--only" in sys.argv:
+        only = sys.argv[sys.argv.index("--only") + 1].split(",")
+    shots = [x for x in SHOTS[mod] if only is None or x[0] in only]
+    for name, page, sel in shots:
         with open(os.path.join(out, "%s_%s.yml" % (mod, name)), "w", newline="\n") as f:
             f.write(patch(mod, "%s %s" % (mod, name), song.state(page, sel)))
     print("patches written to", out)
     if "--shots" in sys.argv:
-        for name, _, _ in SHOTS[mod]:
+        for name, _, _ in shots:
             png = os.path.join(ROOT, "docs", "img", "%s_screen_%s.png" % (mod, name))
             subprocess.check_call([PY, os.path.join(ROOT, "scripts", "mm_screenshot.py"), "--patch-dir", out,
                                    "--patch", "%s_%s.yml" % (mod, name), "--out", png, "--display", "--keys", PLAY,

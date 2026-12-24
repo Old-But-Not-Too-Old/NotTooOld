@@ -270,9 +270,32 @@ static void testControl() {
     knob(c, 6, 64); knob(c, 6, 0);
     gridPad(c, 6, false);
     CHECK(r.seq.get(P_MODE, 2, 6) == MODE_FM && r.seq.locked(P_TIMB, 2, 6) && r.seq.get(P_TIMB, 2, 6) == 0);
-    // pages: all eight; LFO 3-4 page sets LFO 3 and 4
-    for (int p = 0; p < kPages; p++) { kpad(c, p); CHECK(c.page == p); }
-    kpad(c, PG_LFO34);
+    // pages: same pad order as SeqFM / SeqSampler; pad 3 has no page; LFO 3-4 page sets LFO 3 and 4
+    CHECK(PG_TWIN == 1 && PG_FLTR == 3 && PG_AMP == 4 && PG_LFO12 == 5 && PG_MIX == 6 && PG_SETUP == 7);
+    for (int p = kPads - 1; p >= 0; p--) { kpad(c, p); CHECK(c.page == (p == PG_NONE ? PG_FLTR : p)); }   // TRIG last; pad 3: page kept
+    CHECK(c.page == PG_TRIG && !pageAvailable(PG_NONE) && altPage(PG_TWIN) < 0);
+    // LFO pad: a press shows LFO12, another LFO34 (red pad), another LFO12; not after a knob was turned
+    kpad(c, PG_LFO12);
+    CHECK(c.page == PG_LFO12);
+    c.computeLeds();
+    CHECK(c.wantKnob[PG_LFO12] == L_AMBER);
+    kpad(c, PG_LFO12);
+    CHECK(c.page == PG_LFO34 && pagePadOf(c.page) == PG_LFO12 && !c.allTracks());
+    c.computeLeds();
+    CHECK(c.wantKnob[PG_LFO12] == L_RED);
+    kpad(c, PG_LFO12);
+    CHECK(c.page == PG_LFO12);
+    kpad(c, PG_LFO12);
+    CHECK(c.page == PG_LFO34);
+    c.midiIn(0x98, (uint8_t)Control::padNote(PG_LFO12), 127);   // held + knob: all tracks, no toggle
+    CHECK(c.allTracks());
+    knob(c, 0, 10); knob(c, 0, 12);
+    c.midiIn(0x88, (uint8_t)Control::padNote(PG_LFO12), 0);
+    CHECK(c.page == PG_LFO34);
+    kpad(c, PG_TRIG); kpad(c, PG_LFO12);                           // from another page: LFO12 first
+    CHECK(c.page == PG_LFO12);
+    kpad(c, PG_LFO12);
+    CHECK(c.page == PG_LFO34);
     knob(c, 2, 0); knob(c, 2, 127);
     knob(c, 10, 0); knob(c, 10, 127);
     CHECK(r.seq.get(P_L3DEST, 2) == kLfoDests - 1 && r.seq.get(P_L4DEST, 2) == kLfoDests - 1 && r.seq.get(P_L1DEST, 2) == 0);
@@ -648,6 +671,8 @@ int main(int argc, char** argv) {
     testSeqValues();
     testControl();
     testSeqAdditions();
+    testSeqAdditions2();
+    testSeqAdditions3();
     testLfoCrossMod();
     testVoice();
     testPolyphony();

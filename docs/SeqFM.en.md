@@ -21,12 +21,14 @@ The module's screen shows what the knobs set: values, FM algorithm, envelopes, f
 
 In short:
 
-- 8 tracks, **7 patterns** per track, 64 steps, play range, speed and swing per track;
+- 8 tracks, **7 patterns** per track, 64 steps, play range and **play direction**, speed and swing
+  per track, **pattern chains**;
 - per step: note, velocity, length, probability, condition, retrigs, micro timing, mutation, slide and
   **accumulation** (a note that climbs on each pass);
 - **parameter locks** on every parameter of the voice and the LFOs, including the whole sound (*sound
   lock*);
 - **Fill** layer, **Euclidean** fill, rotation, random notes, solo and mute;
+- an **arpeggiator** per track, on the note of the steps or on the keyboard pads;
 - **KEYS** mode in a scale (27 scales) and **REC** mode to record while playing;
 - one FM voice per track: 8 algorithms, 4 operators, two modulation envelopes, overdrive, 24 or 12 dB
   filter, ADSR envelope, glide;
@@ -97,7 +99,8 @@ that merges them.
 
 **The knob controller** has 16 knobs, 8 pads and 4 arrows:
 
-- the **8 pads** choose the parameter **page**: TRIG, SYN1, SYN2, FLTR, AMP, LFO, MIX, SETUP;
+- the **8 pads** choose the parameter **page**: TRIG, SYN1, SYN2, FLTR, AMP, LFO, MIX, SETUP; a **second
+  press on TRIG** shows the **ARP** page (the arpeggiator), a third one goes back to TRIG;
 - the **16 knobs** set the parameters of that page (top row = 1 to 8, bottom row = 9 to 16);
 - **▲** starts or stops playback, **▼ + knob** sets all steps at once, **◄ ►** change track (§ 7).
 
@@ -111,6 +114,8 @@ The module sends the LEDs on every change, plus a slow continuous refresh. If a 
   glides to the next one.
 - **7 patterns** per track. Each track chooses its pattern on its own; a pattern change waits for the end
   of the loop (immediate when stopped).
+- A track can **chain several patterns** (§ 5.3), one loop each, and go through its steps in another
+  **direction**: backwards, back and forth, at random (DIR, § 8.1).
 - **64 steps** per pattern, played from a **first step** to a **last step** (1 to 16 by default). A step
   is a sixteenth note at speed ×1.
 - A step has a **state**: off, **STEP** (always plays), **FILL** (plays only in Fill), **NO FILL** (silent
@@ -142,6 +147,10 @@ The 64 pads are the 64 steps of the selected track, left to right then top to bo
   setting a lock) or another button was used.
 - **Held pad + knob**: parameter lock on this step (§ 7.2). You can hold several pads.
 - **Held pads + 1**: these steps go back to the track's settings (§ 6).
+- **Pad held + short press on other steps**: these steps become a **copy** of the first one (state, TRIG
+  values, note included, and locks), their own settings overwritten ("STEP 5 COPIED TO 7"). The copy is
+  made when each tapped step is released, and not if a knob turned during its press: to set the same lock
+  on several steps, hold them all while turning the knob.
 - **A–H**: track selection.
 
 ### 5.2 FILL (button 2)
@@ -176,6 +185,11 @@ Each **row is a track** (A at the top), **columns 1 to 7 are its patterns**.
 - **Copy**: hold a pad of **column 8**, press the source pattern (it blinks red), then the destination
   pattern, on the same track or another. Steps, locks and range are copied, not the track's sound. You
   can chain several copies without releasing column 8.
+- **Chain**: hold a pad, then press another pad **of the same row**: the track plays the patterns from
+  one to the other in turn, one loop each ("TRACK A: CHAIN 1-3"). It starts with the held pad, goes up,
+  then back to the lowest one. The patterns of the chain are faint green, and the TRIG screen shows
+  "CHAIN 1-3". When playback starts, the chain starts again from its lowest pattern. A single press on a
+  pad of the row, or 3 + a column, cancels the chain.
 - From any mode, **holding 3** shows this view; **3 + a pad of column c** switches **all 8 tracks** to
   pattern c (§ 6).
 
@@ -191,6 +205,10 @@ to the right goes up one degree, each row up about a fourth (5 semitones in Chro
   amber.
 - The velocity is the track's default (TRIG page). The sound lasts while the pad is pressed, then the
   envelope goes into its release (REL, AMP page).
+- If the track's **arpeggiator** is on (ARP page, § 8.9), the pads held no longer sound directly: their
+  notes (8 at most) are arpeggiated at the tempo as long as a pad is held, playing or not. A pad added
+  or released changes the notes without restarting the arpeggio. Meanwhile, the track's steps are
+  silent.
 - Nothing is recorded: to record while playing, see REC mode (§ 10).
 
 ### 5.5 SOUNDS (button 5)
@@ -241,6 +259,7 @@ not change mode on release.
 |---|---|
 | **1 + first pad** | first step of the pattern playing (the last step follows if it was before) |
 | **1 + further pads** | last step, counted from the first pad |
+| **step held + other steps** | **copy of the held step** onto the tapped steps: state, TRIG values (note included) and locks; their settings are overwritten (§ 5.1) |
 | **step pads + 1** | **these steps go back to the track's settings**: locks cleared, TRIG values = the track's, **except NOTE** ("STEP RESET") |
 | **1 + A–H** | **clears the track**: 7 patterns, track sound and settings, mute and solo |
 | **A–H + 1** | **all steps** of the pattern playing go back to the track's settings, as above; the steps stay in place ("STEPS RESET: A") |
@@ -272,9 +291,12 @@ and going back (like the *temp save* of Elektron machines, for all tracks).
 <p align="center"><img src="img/SeqFM_en_launchcontrol.svg" alt="The knob controller and its LEDs" width="760"></p>
 
 - **Pads 1 to 8**: the page shown (TRIG, SYN1, SYN2, FLTR, AMP, LFO, MIX, SETUP).
+- **Second press on pad 1 (TRIG)**: **ARP** page (red pad); once more: back to TRIG. The page changes
+  on release, and not if a knob was turned during the press (pad held + knob = all tracks, § 7.2).
 - **▲**: play / stop (green while playing).
 - **Hold ▼ + knob**: the setting applies to all steps of the track (§ 7.3).
-- **◄ ►**: previous / next track; with a step pad held, clearing of locks (§ 7.2).
+- **◄ ►**: previous / next track; with a step pad held, clearing of locks (§ 7.2);
+  with a page pad held, reset / random of the page (§ 7.4).
 
 ### 7.1 Knobs without value jumps
 
@@ -315,8 +337,25 @@ STEPS: VEL" at the foot of the screen):
   are cleared on all steps**. Example: ▼ + CUT takes back control of the whole track's cutoff when some
   steps had their own;
 - with a **page pad held as well**, the same on all 8 tracks;
-- the other parameters (SPD, SWNG, MIX, SETUP…) are set as usual. Step pads held at the same time are
+- the other parameters (SPD, SWNG, DIR, ARP, MIX, SETUP…) are set as usual. Step pads held at the same time are
   ignored, and stay lit.
+
+### 7.4 Resetting a page or making it random (page pad + ◄ / ►)
+
+With a **page pad held**, **◄** sets the parameters of the page shown back to their **default values**,
+**►** gives them **random values** ("LFO RANDOM: TRACK A"). The pad is then only a modifier: the page does
+not change (the TRIG pad does not toggle to ARP).
+
+- With no step held: the settings of the **selected track**, that one only (not the 8 tracks, unlike page
+  pad + knob).
+- With **step pads held**: those steps only ("LFO RANDOM: 2 STEPS"). Sound pages: ◄ clears their locks of
+  the page, ► sets **random locks** on them. TRIG page: ◄ gives them the track's TRIG values again (the
+  note is kept), ► makes their values random. The track's own settings (SPD, SWNG, TRSP, DIR, ARP) are left
+  alone.
+- The random leaves out the range (STRT, END), the speed (SPD), the volume (VOL) and the sound (SND);
+  the reset only leaves out SND (◄ on TRIG therefore also sets the range back to 1–16 and the
+  speed to x1). MIX and SETUP pages: neither ("MIX: NO RANDOM HERE").
+- No undo: to be able to go back, make a temporary save first (3 + 1), then recall it (3 + 2).
 
 ## 8. The voice and the parameter pages
 
@@ -345,7 +384,7 @@ playhead), the pattern playing, the range, the requested pattern ("NEXT 2") and 
 | 2 | **VEL** | velocity: up to 100, acts on brightness (modulation depth) and level; above, on level only |
 | 3 | **LEN** | note length (gate time): 1/8 to 64 steps, INF (until the next note) |
 | 4 | **PROB** | probability of playing, 0 to 100 % |
-| 5 | **COND** | condition: `---` (always), then a:b = plays on loop a out of b (1:2, 2:2, 1:3…4:4) |
+| 5 | **COND** | condition: `---` (always), then a:b = plays on loop a out of b (1:2, 2:2, 1:3…4:4), or `1ST` = on the first loop only (since the start or the last pattern change) |
 | 6 | **RTRG** | retrigs: 1 to 8 triggers within the step |
 | 7 | **MICR** | micro timing: −23 to +23 forty-eighths of a step |
 | 8 | **MUTA** | mutation: on each pass, with this probability, the note is replaced by a nearby degree (up to an octave at 100 %); the written note does not change |
@@ -356,6 +395,7 @@ playhead), the pattern playing, the range, the requested pattern ("NEXT 2") and 
 | 13 | **TRSP** | track transposition, ±24 degrees (also for the keyboard) |
 | 14 | **SLID** | slide: ON = the note glides from the previous one (GLID time, AMP page), and does not restart the envelopes if the previous one still sounds (legato) |
 | 15 | **ACCU** | accumulation, −4 to +4 (see below) |
+| 16 | **DIR** | play direction of the track: FWD, REV, PEND, RND, DRNK (see below) |
 
 With no pad held, knobs 1 to 8, 14 and 15 set the **default values** taken by steps you turn on afterwards
 (and ▼ + knob writes them to all steps, § 7.3).
@@ -373,6 +413,18 @@ A… Each step has its own counter:
 
 A few accumulating steps, with different lengths and different pattern ranges, make melodies that evolve
 over long cycles.
+
+**DIR (play direction)**: the order in which the track goes through its range (STRT to END).
+
+- **FWD**: from the first step to the last one (default); **REV**: from the last step to the first one;
+- **PEND**: back and forth, the ends not repeated (1 2 3 4 3 2 1 2…);
+- **RND**: a random step of the range, on every step;
+- **DRNK**: random walk: the next step half the time, the previous one or the same step a quarter of the
+  time each (the range wraps around).
+
+A **loop** always lasts as many steps as the range has (in FWD and REV, it ends on the last step of the
+range): the conditions (a:b, 1ST) count these loops, and at the end of one a pattern asked for, or the
+next pattern of a chain, takes over.
 
 ### 8.2 SYN1 (pad 2): the FM timbre
 
@@ -531,6 +583,43 @@ Chinese, Hungarian minor / major, Ukrainian dorian, Phrygian dominant, Double ha
 The graphic area shows the number of sounds in the pool, the processing quality (*Quality* menu, § 12),
 the number of voices sounding and the screen's frame rate.
 
+### 8.9 ARP (second press on pad 1): the arpeggiator
+
+<p align="center"><img src="img/SeqFM_screen_arp.png" alt="ARP page screen" width="480"></p>
+
+Each track has an **arpeggiator**, set on the ARP page: a second press on the TRIG pad shows it (red
+pad), a third one goes back to TRIG. With MODE on anything but OFF, a step that plays no longer gives one
+note but an **arpeggio of its note**, lasting the length of the step (LEN; INF: until the track's next
+step). In KEYS mode, the pads held are arpeggiated (§ 5.4).
+
+| Knob | Name | Role |
+|---|---|---|
+| 1 | **MODE** | OFF, UP, DOWN, CYCL (up then down, the ends not repeated), SHUF (each cycle in a random order, every note once), RND (random) |
+| 2 | **SPD** | duration of an arpeggio note, in steps of the track: 1/4 to 8 (1/2 = two notes per step); follows the track speed SPD |
+| 3 | **RNGE** | range, 1 to 4 octaves: the notes are repeated in each octave above |
+| 4 | **NLEN** | length of each note, 5 to 100 % of its duration; at 100 %, the note holds until the next one: with SLID on the step, the arpeggio plays legato and glides from note to note |
+| 5 | **LEN** | number of offsets used, 1 to 8 |
+| 9 to 16 | **OFS1** to **OFS8** | offsets, ±12 scale degrees, added in turn to the arpeggio notes |
+
+The starting notes (the note of the step, or the pads held, lowest to highest) are repeated over RNGE
+octaves, then played in the order of MODE. Each note gets the next offset: OFS1, OFS2… up to OFS<LEN>,
+then OFS1 again. The cycle of the notes and the cycle of the offsets need not have the same length: a
+single note, UP, RNGE 2 and three offsets (0, +2, +4) give the degrees 0, 9, 4, 7, 2, 11, then start
+again (in a 7-note scale, +7 = an octave). That is the setting of the screen above. With LEN 1 and OFS1 at
+0, the arpeggio simply goes through the octaves.
+
+- The arpeggio starts with the step (swing and micro timing included) and stops at the end of its length;
+  the last note is shortened if needed. A new step of the track, or a retrig, starts it again from the
+  beginning.
+- The velocity, locks and sound lock of the step apply to all the notes of its arpeggio. LFOs in TRIG
+  mode restart on the first note only. ACCU, MUTA and TRSP shift the whole arpeggio.
+- The ARP settings belong to the track: no lock per step. TRIG pad held + knob = all tracks (§ 7.2). They
+  are part of the temporary save and of the patch.
+- The screen shows the first 16 notes of the arpeggio of a single note (the held step's, else the track's
+  note), lowest at the bottom, highest at the top; the note that goes back to OFS1 is orange. In SHUF and
+  RND, the rising order is drawn dimmed ("RANDOM ORDER"). "PLAYING" or "KEYS" shows in red while an
+  arpeggio plays.
+
 ## 9. The screen
 
 <p align="center"><img src="img/SeqFM_en_screen_zones.svg" alt="The four zones of the screen" width="760"></p>
@@ -545,7 +634,7 @@ the number of voices sounding and the screen's frame rate.
     no longer match the slot (a knob was turned since loading); with a held step that carries a sound
     lock, "LOCK 012 BELL";
   - the grid mode (or FILL in red);
-  - messages ("A: 003 E-PIANO", "A SAVED TO 026", "SLOT 026 CLEARED", "STEP RESET", "ALL STEPS: VEL",
+  - messages ("A: 003 E-PIANO", "A SAVED TO 026", "SLOT 026 CLEARED", "STEP RESET", "TRACK A: CHAIN 1-3", "ALL STEPS: VEL",
     "TRIGS CLEARED: A", "FACTORY SOUNDS LOADED"…) and the full name of the scale;
   - the full name and value of the last knob turned.
 
@@ -647,7 +736,8 @@ grid and for the knobs.
   to drive another sequencer in phase with SeqFM.
 - **Voices**: one voice per track, so 8 voices. A voice whose sound has ended computes nothing: the cost
   depends on how many tracks sound at the same time.
-- **The patch saves**: steps, locks and patterns, the tracks' sounds and settings, tempo and scale, the
+- **The patch saves**: steps, locks and patterns, the tracks' sounds and settings (play
+  direction, arpeggiator and chain included), tempo and scale, the
   sound pool, the quality, the MIDI ports, the track and page shown.
 
 ## Appendix: 4ms MetaModule

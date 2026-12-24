@@ -147,13 +147,13 @@
 <rect x="144.0" y="593.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
 <text x="162.0" y="610.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">SRC</text>
 <rect x="198.0" y="593.2" width="36.0" height="36.0" rx="5.4" fill="#3a3b40"/>
-<text x="216.0" y="610.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">FLTR</text>
+<text x="216.0" y="610.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">FX</text>
 <rect x="252.0" y="593.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
-<text x="270.0" y="610.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">AMP</text>
+<text x="270.0" y="610.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">FLTR</text>
 <rect x="318.0" y="593.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
-<text x="336.0" y="610.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">LFO</text>
-<rect x="372.0" y="593.2" width="36.0" height="36.0" rx="5.4" fill="#3a3b40"/>
-<text x="390.0" y="610.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">FX</text>
+<text x="336.0" y="610.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">AMP</text>
+<rect x="372.0" y="593.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
+<text x="390.0" y="610.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">LFO</text>
 <rect x="426.0" y="593.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
 <text x="444.0" y="610.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">MIX</text>
 <rect x="480.0" y="593.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
@@ -170,10 +170,10 @@
 <text x="20.0" y="400.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.0" font-weight="normal" fill="#ececec" text-anchor="start">16 potards : les paramètres</text>
 <text x="20.0" y="417.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.0" font-weight="normal" fill="#ececec" text-anchor="start">de la page affichée</text>
 <path d="M60.0 412.0 L102.0 474.0" stroke="#a0a0a0" stroke-width="1.5" fill="none"/>
-<text x="20.0" y="700.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.0" font-weight="normal" fill="#ececec" text-anchor="start">8 pads : les pages</text>
+<text x="20.0" y="700.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.0" font-weight="normal" fill="#ececec" text-anchor="start">8 pads : les pages (2e appui sur TRIG : ARP)</text>
 <path d="M60.0 688.0 L102.0 620.0" stroke="#a0a0a0" stroke-width="1.5" fill="none"/>
 <text x="704.0" y="480.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.0" font-weight="normal" fill="#ececec" text-anchor="start">▲ lecture / arrêt</text>
-<text x="704.0" y="497.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.0" font-weight="normal" fill="#ececec" text-anchor="start">▼ embrayage</text>
+<text x="704.0" y="497.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.0" font-weight="normal" fill="#ececec" text-anchor="start">▼ + potard : tous les pas</text>
 <text x="704.0" y="515.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.0" font-weight="normal" fill="#ececec" text-anchor="start">◄ ► piste précédente</text>
 <text x="704.0" y="532.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.0" font-weight="normal" fill="#ececec" text-anchor="start">     / suivante</text>
 <path d="M700.0 486.0 L636.0 515.0" stroke="#a0a0a0" stroke-width="1.5" fill="none"/>

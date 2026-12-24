@@ -19,11 +19,14 @@ static void testLfoCrossMod() {
     for (int i = 0; i < 128; i++) CHECK(std::fabs(lfoHz((float)i) - 0.01f * std::pow(1000.f, i / 127.f)) < 1e-5f * (1.f + lfoHz((float)i)));
     CHECK(lfoHz(63.5f) > lfoHz(63.f) && lfoHz(63.5f) < lfoHz(64.f) && lfoHz(-3.f) == lfoHz(0.f) && lfoHz(200.f) == lfoHz(127.f));
     // destinations: the voice ones unchanged, then SPD / DEPT of the other LFOs, in order
-    CHECK(kLfoDests == kLfoDestsVoice + 2 * (kLfos - 1));
+    // (SeqSampler: then its filter, added later; lfoEnd = end of the LFO destinations)
+    const int lfoEnd = kLfoDestsVoice + 2 * (kLfos - 1);
+    CHECK(kLfoDests >= lfoEnd && lfoDestParam(0, kLfoDests) < 0);
+    for (int d = lfoEnd; d < kLfoDests; d++) CHECK(isLockable(lfoDestParam(0, d)) && !isLfoParam(lfoDestParam(0, d)));
     CHECK(lfoDestParam(0, kLfoDestsVoice) == P_L2SPD && lfoDestParam(0, kLfoDestsVoice + 1) == P_L2DEPT);
     CHECK(lfoDestParam(1, kLfoDestsVoice) == P_L1SPD && lfoDestParam(1, kLfoDestsVoice + 1) == P_L1DEPT);
-    CHECK(lfoDestParam(0, kLfoDests - 1) == lfoParam(kLfos - 1, LK_DEPT) && lfoDestParam(0, kLfoDests) < 0);
-    CHECK(lfoDestParam(kLfos - 1, kLfoDests - 1) == lfoParam(kLfos - 2, LK_DEPT));
+    CHECK(lfoDestParam(0, lfoEnd - 1) == lfoParam(kLfos - 1, LK_DEPT));
+    CHECK(lfoDestParam(kLfos - 1, lfoEnd - 1) == lfoParam(kLfos - 2, LK_DEPT));
     char b[16], want[8];
     for (int k = 0; k < kLfos; k++) {
         for (int d = 0; d < kLfoDests; d++) {

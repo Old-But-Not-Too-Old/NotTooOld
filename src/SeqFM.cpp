@@ -309,13 +309,14 @@ struct SeqFM : Module {
     // ------------------------------------------------------------ voices
     // a trigger of track t (pattern pat / step, -1 = keyboard or preview); a lock of SND on the
     // step plays the sound of that pool slot (sound lock)
-    void triggerVoice(int t, int pat, int step, int note, int vel, float len, bool slide, int key = 0) {
+    // cont: arpeggio note after the first one (the LFOs go on)
+    void triggerVoice(int t, int pat, int step, int note, int vel, float len, bool slide, int key = 0, bool cont = false) {
         const int pt = pat < 0 ? seq.track[t].cur : pat;
         const uint8_t* snd = nullptr;
         if (step >= 0 && seq.locked(sfm::P_SND, t, step, pt))
             snd = pool.values(seq.value(sfm::P_SND, t, step, pt, nullptr));
         sfm::limitVoices(voice, sfm::kTracks, t, kMaxVoices, lastRate > 0.f ? lastRate : 48000.f);
-        lfos[t].trigger(seq, t, pt, step, snd);
+        if (!cont) lfos[t].trigger(seq, t, pt, step, snd);
         voice[t].trigger(seq, t, pt, step, snd, note, vel, len, slide, key, lfos[t].continuous ? lfos[t].mod : nullptr);
         ctrl.trigFlash(t);
     }
@@ -399,7 +400,7 @@ struct SeqFM : Module {
         seq.process(seq.stepsPerSample(sr));
         for (int i = 0; i < seq.ntrigs; i++) {
             const sfm::Trig& g = seq.trigs[i];
-            triggerVoice(g.track, g.pat, g.step, g.note, g.vel, g.len, g.slide);
+            triggerVoice(g.track, g.pat, g.step, g.note, g.vel, g.len, g.slide, 0, g.cont);
         }
 
         // ---- clock outputs
@@ -639,6 +640,12 @@ struct SeqFM : Module {
             json_object_set_new(tj, "spd", json_integer(T.spd));
             json_object_set_new(tj, "swing", json_integer(T.swng));
             json_object_set_new(tj, "trsp", json_integer(T.trsp));
+            json_object_set_new(tj, "dir", json_integer(T.dir));
+            json_object_set_new(tj, "arp", intArray(T.arp, sfm::kArpParams));
+            if (T.chained()) {
+                json_object_set_new(tj, "chainLo", json_integer(T.chainLo));
+                json_object_set_new(tj, "chainHi", json_integer(T.chainHi));
+            }
             json_object_set_new(tj, "mix", json_integer(T.mix));
             json_object_set_new(tj, "mute", json_boolean(T.mute));
             json_object_set_new(tj, "solo", json_boolean(T.solo));
@@ -713,6 +720,12 @@ struct SeqFM : Module {
             T.swng = sfm::clampValue(sfm::P_SWNG, (int)json_integer_value(json_object_get(tj, "swing")));
             if (json_t* m = json_object_get(tj, "mix")) T.mix = sfm::clampValue(sfm::P_MIX, (int)json_integer_value(m));
             if (json_t* x = json_object_get(tj, "trsp")) T.trsp = sfm::clampValue(sfm::P_TRSP, (int)json_integer_value(x));
+            if (json_t* x = json_object_get(tj, "dir")) T.dir = sfm::clampValue(sfm::P_DIR, (int)json_integer_value(x));
+            readInts(json_object_get(tj, "arp"), T.arp, sfm::kArpParams, sfm::P_AMODE);
+            if (json_t* x = json_object_get(tj, "chainHi")) {
+                T.chainHi = clamp((int)json_integer_value(x), 0, sfm::kPatterns - 1);
+                T.chainLo = clamp((int)json_integer_value(json_object_get(tj, "chainLo")), 0, T.chainHi);
+            }
             T.mute = json_is_true(json_object_get(tj, "mute"));
             T.solo = json_is_true(json_object_get(tj, "solo")) && !T.mute;
             T.cur = T.target = clamp((int)json_integer_value(json_object_get(tj, "pattern")), 0, sfm::kPatterns - 1);
@@ -899,6 +912,44 @@ struct SeqFMDisplay : Widget {
         if (T.target != T.cur) {
             std::snprintf(b, sizeof(b), "NEXT %d", T.target + 1);
             text(238.f, 54.f, AMBER, NVG_ALIGN_RIGHT, b);
+        }
+        if (T.chained()) {
+            std::snprintf(b, sizeof(b), "CHAIN %d-%d", T.chainLo + 1, T.chainHi + 1);
+            text(2.f, 54.f, DIM, NVG_ALIGN_LEFT, b);
+        }
+    }
+
+    // ARP: the first 16 notes of the arpeggio of one note (the held step, else the track root), as
+    // bars from the lowest to the highest; SHUF / RND are drawn in UP order, dimmed
+    void drawArp(SeqFM* m) {
+        const int t = m->ctrl.selected, s0 = stepViewHeld(m);
+        const sfm::Track& T = m->seq.track[t];
+        const int mode = T.arp[0];
+        const int base = s0 >= 0 ? m->seq.get(sfm::P_NOTE, t, s0) + sfm::def(sfm::P_NOTE).offset : 0;
+        int d[16];
+        m->seq.arpPreview(t, base, d, 16);
+        int lo = d[0], hi = d[0];
+        for (int i = 1; i < 16; i++) { lo = std::min(lo, d[i]); hi = std::max(hi, d[i]); }
+        const float X0 = 92.f, W = 9.f, Y1 = 54.f, H = 38.f;
+        strokeRect(X0 - 1.5f, 14.5f, 16 * W + 2.f, 41.f, FAINT);
+        const bool random = mode == sfm::ARP_SHUF || mode == sfm::ARP_RND;
+        const int alen = T.arp[sfm::P_ALEN - sfm::P_AMODE] + 1;
+        for (int i = 0; i < 16; i++) {
+            const float f = hi > lo ? (float)(d[i] - lo) / (float)(hi - lo) : 0.5f;
+            const float y = Y1 - 3.f - f * (H - 6.f);
+            NVGcolor c = mode == sfm::ARP_OFF ? FAINT : random ? DIM : (i % alen == 0 ? AMBER : GREEN);
+            fillRect(X0 + i * W, y, W - 2.f, 3.f, c);
+        }
+        char b[40], v[12];
+        sfm::formatValue(sfm::P_AMODE, mode, v, sizeof(v));
+        std::snprintf(b, sizeof(b), "ARP %s", v);
+        text(2.f, 26.f, mode ? AMBER : DIM, NVG_ALIGN_LEFT, b);
+        if (mode) {
+            sfm::formatValue(sfm::P_ASPD, T.arp[sfm::P_ASPD - sfm::P_AMODE], v, sizeof(v));
+            std::snprintf(b, sizeof(b), "%s STEP %d OCT", v, T.arp[sfm::P_ARNG - sfm::P_AMODE] + 1);
+            text(2.f, 40.f, DIM, NVG_ALIGN_LEFT, b);
+            if (T.run.on) text(2.f, 54.f, RED, NVG_ALIGN_LEFT, T.run.keys ? "KEYS" : "PLAYING");
+            else if (random) text(2.f, 54.f, DIM, NVG_ALIGN_LEFT, "RANDOM ORDER");
         }
     }
 
@@ -1283,6 +1334,7 @@ struct SeqFMDisplay : Widget {
             case sfm::PG_LFO: drawLfo(m); break;
             case sfm::PG_MIX: drawMix(m); break;
             case sfm::PG_SETUP: drawSetup(m); break;
+            case sfm::PG_ARP: drawArp(m); break;
             default: break;
         }
         drawCells(m);

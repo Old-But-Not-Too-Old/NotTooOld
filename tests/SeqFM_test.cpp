@@ -249,7 +249,7 @@ static void testControl() {
     CHECK(r.seq.locked(P_SND, 2, 5) && r.seq.get(P_SND, 2, 5) > 0 && r.seq.active(2, 5));
     CHECK(r.seq.track[2].tp[li(P_CUT)] == cutBefore);
     // pages: all eight available, knob of the FLTR page sets the cutoff of the track
-    for (int p = 0; p < kPages; p++) { kpad(c, p); CHECK(c.page == p); }
+    for (int p = kPads - 1; p >= 0; p--) { kpad(c, p); CHECK(c.page == p); }   // TRIG last (a second press: ARP)
     kpad(c, PG_FLTR);
     const int cut0 = r.seq.get(P_CUT, 2);
     knob(c, 0, 64); knob(c, 0, 20);
@@ -531,6 +531,8 @@ int main(int argc, char** argv) {
     testSeqValues();
     testControl();
     testSeqAdditions();
+    testSeqAdditions2();
+    testSeqAdditions3();
     testLfoCrossMod();
     testVoice();
     testPolyphony();
