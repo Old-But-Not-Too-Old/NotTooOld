@@ -109,9 +109,14 @@ struct Track {
     long count = 0;         // steps evaluated since start (swing parity)
     int pos = -1;           // pattern step being played, -1 = armed
     int loop = 0;           // loops since start or pattern change
-    struct Ev { double t; int16_t step; uint8_t pat; int8_t mut; float len; };   // mut: degrees (MUTA)
+    struct Ev { double t; int16_t step; uint8_t pat; int8_t mut; uint8_t first; float len; };   // mut: degrees (MUTA); first: not a retrig
     Ev q[kQueue];
     int qn = 0;
+    // ACCU: per step, passes played since the last return to the step's note, and the offset of
+    // the last pass (degrees, kept for its retrigs). Reset by start (RESET) and pattern changes.
+    uint8_t accN[kSteps];
+    int8_t accOff[kSteps];
+    void resetAcc() { std::memset(accN, 0, sizeof(accN)); std::memset(accOff, 0, sizeof(accOff)); }
 
     Track() { init(); }
     void init() {
@@ -124,6 +129,7 @@ struct Track {
         trsp = def(P_TRSP).def;
         mix = def(P_MIX).def;
         mute = solo = false;
+        resetAcc();
     }
     Pattern& p() { return pat[cur]; }
     const Pattern& p() const { return pat[cur]; }
@@ -285,6 +291,24 @@ struct Seq {
             if (onPage) P.lock[s][i] = kNoLock;
         }
     }
+    // step back to the track's settings: sound locks removed, TRIG values of the track (NOTE kept)
+    void resetStep(int tr, int s) {
+        Track& T = track[tr];
+        Step& st = T.p().step[s];
+        T.p().clearLocks(s);
+        for (int i = 0; i < kStepParams; i++) if (i != P_NOTE) st.v[i] = T.trigDef[i];
+    }
+    void resetSteps(int tr) { for (int s = 0; s < kSteps; s++) resetStep(tr, s); }
+    // the track value of parameter p on all the steps of the pattern: step parameter = the TRIG
+    // value of the track on the steps that are on; lockable = its locks removed
+    void spread(int tr, int p) {
+        Track& T = track[tr];
+        Pattern& P = T.p();
+        for (int s = 0; s < kSteps; s++) {
+            if (isStepParam(p)) { if (P.step[s].on) P.step[s].v[p] = T.trigDef[p]; }
+            else if (isLockable(p)) P.lock[s][li(p)] = kNoLock;
+        }
+    }
     // ------------------------------------------------------------ scale
     int scaleSize() const { return scaleDef(scale).n; }
     // pitch (semitones) of degree deg on track tr: transposition of the track, then the scale
@@ -425,6 +449,7 @@ struct Seq {
             const Rate r = rate(T.spd);
             T.L = (double)r.q / r.p;
             T.cur = T.target;
+            T.resetAcc();
         }
     }
     void stop() {
@@ -439,7 +464,7 @@ struct Seq {
             T.pos = T.p().first;
             T.loop = 0;
         } else if (T.pos < T.p().first || T.pos >= T.p().last) {
-            if (T.cur != T.target) { T.cur = T.target; T.loop = 0; }
+            if (T.cur != T.target) { T.cur = T.target; T.loop = 0; T.resetAcc(); }
             else T.loop++;
             T.pos = T.p().first;
         } else {
@@ -454,11 +479,11 @@ struct Seq {
         return T.loop % b == a - 1;
     }
 
-    void push(Track& T, double time, int s, float len, int mut) {
+    void push(Track& T, double time, int s, float len, int mut, bool first) {
         if (T.qn >= kQueue) return;
         int i = T.qn++;
         while (i > 0 && T.q[i - 1].t > time) { T.q[i] = T.q[i - 1]; i--; }   // sorted by time
-        T.q[i].t = time; T.q[i].step = (int16_t)s; T.q[i].pat = (uint8_t)T.cur; T.q[i].mut = (int8_t)mut; T.q[i].len = len;
+        T.q[i].t = time; T.q[i].step = (int16_t)s; T.q[i].pat = (uint8_t)T.cur; T.q[i].mut = (int8_t)mut; T.q[i].first = first; T.q[i].len = len;
     }
 
     // evaluates step index T.k (half a step ahead): position, conditions, then its triggers
@@ -479,7 +504,20 @@ struct Seq {
         const int n = st.v[P_RTRG] + 1;
         const float len = lenInfinite(st.v[P_LEN]) ? -1.f : (float)(lenSteps(st.v[P_LEN]) * T.L / n);
         const int mut = mutation(st.v[P_MUTA]);    // once per pass: the retrigs keep the same note
-        for (int i = 0; i < n; i++) push(T, time + i * dur / n, T.pos, len, mut);
+        for (int i = 0; i < n; i++) push(T, time + i * dur / n, T.pos, len, mut, i == 0);
+    }
+
+    // ACCU a (-4..4): the step plays |a| + 1 notes in turn, one more degree up (down) each pass,
+    // then its own note again. Counted when the step plays (probability, condition and Fill
+    // passed), muted or not; its retrigs keep the offset of their pass.
+    static int accumulate(Track& T, const Step& st, int s, bool first) {
+        if (!first) return T.accOff[s];
+        const int a = st.v[P_ACCU] + def(P_ACCU).offset;
+        const int n = a < 0 ? -a : a;
+        const int c = n ? T.accN[s] % (n + 1) : 0;
+        T.accN[s] = (uint8_t)(n ? (c + 1) % (n + 1) : 0);
+        T.accOff[s] = (int8_t)(a < 0 ? -c : c);
+        return T.accOff[s];
     }
 
     // Advances by dt base steps and collects the triggers due (trigs / ntrigs).
@@ -500,12 +538,13 @@ struct Seq {
                 const Track::Ev e = T.q[0];
                 for (int j = 1; j < T.qn; j++) T.q[j - 1] = T.q[j];
                 T.qn--;
-                if (!audible(i) || ntrigs >= kMaxTrigs) continue;
                 const Step& st = T.pat[e.pat].step[e.step];
                 if (!(st.on & (inFill(i) ? ST_F : ST_N))) continue;
+                const int acc = accumulate(T, st, e.step, e.first != 0);   // muted too
+                if (!audible(i) || ntrigs >= kMaxTrigs) continue;
                 Trig& g = trigs[ntrigs++];
                 g.track = i; g.pat = e.pat; g.step = e.step;
-                g.note = pitchOf(i, st.v[P_NOTE] + def(P_NOTE).offset + e.mut);
+                g.note = pitchOf(i, st.v[P_NOTE] + def(P_NOTE).offset + acc + e.mut);
                 g.vel = st.v[P_VEL];
                 g.len = e.len < 0.f ? -1.f : (float)(e.len * stepSeconds());
                 g.slide = st.v[P_SLID] != 0;

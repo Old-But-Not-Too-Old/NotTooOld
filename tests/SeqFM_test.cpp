@@ -115,7 +115,7 @@ static void kpad(Control& c, int p) { c.midiIn(0x98, (uint8_t)Control::padNote(p
 // ------------------------------------------------------------------ parameters
 static void testParams() {
     char b[16];
-    CHECK(kLockables == 52 && kStepParams == 9);
+    CHECK(kLockables == 52 && kStepParams == 10);
     CHECK(isLockable(P_ALGO) && isLockable(P_SND) && isLockable(P_GLID) && isLockable(P_L2SYNC) && !isLockable(P_MIX) && !isLockable(P_SLID));
     for (int p = 0; p < P_COUNT; p++) {
         CHECK(def(p).def < def(p).count);
@@ -264,6 +264,8 @@ static void testControl() {
     c.midiIn(0x88, (uint8_t)Control::padNote(PG_AMP), 0);
     for (int t = 0; t < kTracks; t++) CHECK(r.seq.get(P_VOL, t) < vol[t]);
 }
+
+#include "SeqGroove_additions.inc"
 
 // ------------------------------------------------------------------ voices
 static void testVoice() {
@@ -526,6 +528,7 @@ int main(int argc, char** argv) {
     testFactory();
     testSeqValues();
     testControl();
+    testSeqAdditions();
     testVoice();
     testPolyphony();
     testCpu();

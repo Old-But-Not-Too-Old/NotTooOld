@@ -1,4 +1,4 @@
-# SeqFM — Spécifications (v0.2 : Eco à 32 frames, 6 voix sur MetaModule ; conforme au code)
+# SeqFM — Spécifications (v0.3 : ACCU, retour des pas aux réglages de la piste, flèche bas + potard ; conforme au code)
 
 # Contexte
 
@@ -6,7 +6,7 @@ Groovebox FM 8 pistes, sur le modèle du Digitone d'Elektron : une voix FM à 4 
 
 Comme SeqSampler, le module est taillé pour le matériel de l'auteur (Launchpad Mini MK1 + LaunchControl mk1 via H4MIDI) : il **reste en `dev`**, jamais publié. Réalisation indépendante, sans lien avec Elektron.
 
-Ce document ne décrit que ce qui diffère de SeqSampler ; tout le reste (contrôleurs § 1, séquenceur § 2, verrous § 3, gestes de grille § 5, mode REC § 5.6, règles d'écran § 6) est identique.
+Ce document ne décrit que ce qui diffère de SeqSampler ; tout le reste (contrôleurs § 1, séquenceur § 2, verrous § 3, gestes de grille § 5, mode REC § 5.6, règles d'écran § 6) est identique, sauf les ajouts du § 2 bis.
 
 **Fichiers**
 
@@ -39,7 +39,7 @@ Toutes les valeurs sont des entiers 0–127 (sauf mention), verrouillables par p
 
 | Page | Potards 1–8 | Potards 9–16 |
 |---|---|---|
-| **TRIG** | NOTE VEL LEN PROB COND RTRG MICR MUTA (valeurs de pas) | SPD SWNG FRST LAST TRSP **SLID** |
+| **TRIG** | NOTE VEL LEN PROB COND RTRG MICR MUTA (valeurs de pas) | SPD SWNG FRST LAST TRSP **SLID** **ACCU** |
 | **SYN1** | ALGO (1–8) RATC RATA RATB1 RATB2 HARM DTUN FDBK | OMIX BRIG TUNE (±36 demi-tons) FINE (±50 cents) **SND** |
 | **SYN2** | enveloppe de modulation A : ATK DEC END LEV ; B : ATK DEC END LEV | — |
 | **FLTR** | CUT RES TYPE (LP24 / LP12 / HP12) FENV (±) FATK FDEC KTRK DRIV | — |
@@ -52,6 +52,20 @@ Toutes les valeurs sont des entiers 0–127 (sauf mention), verrouillables par p
 - **SND** sans pas tenu : parcourt le pool (charge le son de la case sur la piste). Avec un pas tenu : **verrou de son** — le pas joue avec les valeurs du son (les verrous du pas restent prioritaires). « LOCK nnn » dans le pied de l'écran.
 - **Destinations LFO** (16, toutes continues) : ---, TUNE, FINE, RATA, HARM, DTUN, FDBK, MIX (OMIX), BRIG, ALEV, BLEV, CUT, RES, DRIV, PAN, VOL. Formes, modes, fondu, phase, synchro : SeqSampler § 4.1.
 - Les entrées CV de FM-LAB sont remplacées par les LFO.
+
+
+# 2 bis. Séquenceur : ajouts par rapport à SeqSampler (communs à SeqFM et SeqTwine)
+
+- **ACCU** (accumulation, page TRIG, potard 15, valeur de pas) : −4 à +4, 0 = sans effet. Chaque fois que le pas joue, sa note monte (descend si négatif) d'un degré de la gamme de plus, jusqu'à N degrés, puis revient à sa note : +3 sur un do en do majeur → do ré mi fa do ré mi fa… ; −2 → do si la do si la… L'écart s'ajoute à NOTE avant TRSP et MUTA.
+  - Un compteur par pas et par piste. Il avance quand le pas joue (probabilité, condition et Fill passés), **même si la piste est en mute**, une fois par passage (les retrigs gardent la note de leur passage).
+  - Remis à zéro par le départ du séquenceur (RESET) et par un changement de pattern de la piste.
+- **Pads maintenus + 1** (vue des pas) : les pas reviennent aux réglages de la piste : verrous de son effacés, valeurs TRIG = valeurs actuelles de la piste, **sauf NOTE** (la mélodie est gardée). « STEP RESET ».
+- **A-H maintenu + 1** : la même chose sur tous les pas du pattern joué (les pas restent posés). « STEPS RESET: A … ».
+- **A-H maintenu + 2** : efface les trigs du pattern (l'ancien A-H + 1 de SeqSampler). « TRIGS CLEARED: A … ».
+- **Flèche bas maintenue + potard** (remplace l'embrayage de SeqSampler), sur le pattern joué de la piste sélectionnée :
+  - paramètre de pas (page TRIG : NOTE VEL LEN PROB COND RTRG MICR MUTA SLID ACCU) : la valeur de la piste est réglée et **écrite sur tous les pas posés** (Fill compris), en écrasant leurs valeurs ;
+  - paramètre de son (TWIN / SYN, FLTR, AMP, LFO, SND) : la valeur de la piste est réglée et **ses verrous sont effacés sur tous les pas** ;
+  - avec un pad de page maintenu en plus : sur toutes les pistes ; les autres paramètres (SPD, MIX, SETUP…) se règlent normalement. « ALL STEPS: <param> ».
 
 # 3. Pool de sons
 

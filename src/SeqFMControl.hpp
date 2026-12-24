@@ -78,14 +78,18 @@ struct OutQueue {
 
 // Grid modes, chosen by a short press on the top buttons 1-8: 1 STEPS, 2 FILL, 3 PATTERN, 4 KEYS,
 // 5 SOUNDS (again: slots 65-128), 6 REC, 7 SOLO, 8 MUTE. Held, they are modifiers (GridTrig):
-//   1 + pads: first / last step; 1 + A-H: clears the track (REC: erases while held); A-H + 1: clears
-//   the trigs of the pattern; 1 + 2: continuous Fill
+//   1 + pads: first / last step; 1 + A-H: clears the track (REC: erases while held); pads held + 1:
+//   steps back to the track's settings (locks removed, TRIG values of the track but NOTE);
+//   A-H + 1: the same on every step of the pattern; A-H + 2: clears the trigs of the pattern;
+//   1 + 2: continuous Fill
 //   2 + pad n: Euclidean fill (n steps over the range); 2 + 1 / 2 + 3: rotation; 2 + A-H: Fill
 //   3 + pad of column c: all tracks to pattern c; 3 + 1: temporary save; 3 + 2: recall
 //   6 + A-H: random notes in the scale; 7 / 8 + A-H: solo / mute, applied when 7 / 8 is released
 // REC: the grid is the keyboard of the selected track and A-H play their tracks; while playing,
 // the hits are written on the nearest step (QUANT) and the knobs of SRC / AMP lock the steps passed.
-// Knob controller: a page pad held + a knob = the same change on all tracks.
+// Knob controller: a page pad held + a knob = the same change on all tracks. DOWN held + a knob of a
+// step parameter: the value on all the steps that are on; of a sound parameter: the track value,
+// its locks removed from all the steps (both on the pattern played).
 // SOUNDS: a pad with a sound loads it into the selected track (heard); an empty pad saves the
 // track's sound there; 6 held + pad saves over it; 1 held + pad clears the slot.
 enum GridMode { GM_STEPS, GM_FILL, GM_PATTERN, GM_KEYS, GM_SOUNDS, GM_SOLO, GM_MUTE, GM_REC, kGridModes };
@@ -167,7 +171,7 @@ struct Control {
     int lastKnob = -1;
     float lastKnobAge = 1e9f;
     bool arrow[kArrows] = {};
-    bool clutch() const { return arrow[AR_DOWN]; }
+    bool clutch() const { return arrow[AR_DOWN]; }   // DOWN held: knobs act on all the steps
     bool pagePad[kPads] = {};                 // page pads held
     bool lastKnobAll = false;
     bool allTracks() const { return pagePad[page]; }
@@ -516,7 +520,25 @@ struct Control {
                 seq->track[selected].p().rotate(b == 0);
                 message(b == 0 ? "ROTATE LEFT" : "ROTATE RIGHT");
                 topUsed[1] = topUsed[b] = true;
-            } else if (b == 0 && lettersOnly()) {          // A-H held + 1: clear the trigs of the pattern
+            } else if (b == 0 && nHeld > 0 && stepView(mode)) {   // pads held + 1: steps reset
+                for (int j = 0; j < nHeld; j++) {
+                    seq->resetStep(selected, holdOrder[j]);
+                    used[holdOrder[j]] = true;
+                }
+                message(nHeld > 1 ? "STEPS RESET" : "STEP RESET");
+                topUsed[0] = true;
+            } else if (b == 0 && lettersOnly()) {          // A-H held + 1: all the steps of the pattern reset
+                char m[40] = "STEPS RESET:";
+                for (int t = 0; t < kTracks; t++) {
+                    if (!letterHeld[t]) continue;
+                    seq->resetSteps(t);
+                    letterUsed[t] = true;
+                    const size_t n = std::strlen(m);
+                    if (n + 2 < sizeof(m)) { m[n] = ' '; m[n + 1] = (char)('A' + t); m[n + 2] = 0; }
+                }
+                message(m);
+                topUsed[0] = true;
+            } else if (b == 1 && lettersOnly(1)) {         // A-H held + 2: clear the trigs of the pattern
                 char m[40] = "TRIGS CLEARED:";
                 for (int t = 0; t < kTracks; t++) {
                     if (!letterHeld[t]) continue;
@@ -529,7 +551,7 @@ struct Control {
                     if (n + 2 < sizeof(m)) { m[n] = ' '; m[n + 1] = (char)('A' + t); m[n + 2] = 0; }
                 }
                 message(m);
-                topUsed[0] = true;
+                topUsed[1] = true;
             } else if ((b == 0 || b == 1) && topHeld[TB_PATTERN]) {   // 3 + 1: save, 3 + 2: recall
                 if (b == 0) { seq->saveSnapshot(); message("ALL TRACKS SAVED"); }
                 else message(seq->recallSnapshot() ? "ALL TRACKS RECALLED" : "NOTHING SAVED");
@@ -548,9 +570,9 @@ struct Control {
         if (!topUsed[b] && now - topAt[b] < kShortPress && buttonMode(b) >= 0) setMode(buttonMode(b));
     }
 
-    // a letter held and no top button (other than the one just pressed)
-    bool lettersOnly() const {
-        for (int b = 1; b < 8; b++) if (topHeld[b]) return false;
+    // a letter held and no top button (other than 1 and except, the one just pressed)
+    bool lettersOnly(int except = 0) const {
+        for (int b = 1; b < 8; b++) if (b != except && topHeld[b]) return false;
         for (int t = 0; t < kTracks; t++) if (letterHeld[t]) return true;
         return false;
     }
@@ -600,7 +622,7 @@ struct Control {
             if (d1 >= 21 && d1 <= 28) k = d1 - 21;
             else if (d1 >= 41 && d1 <= 48) k = 8 + d1 - 41;
             if (k >= 0) {
-                if (raw[k] >= 0 && !clutch()) knob(k, raw[k], d2);
+                if (raw[k] >= 0) knob(k, raw[k], d2);
                 raw[k] = d2;
                 return;
             }
@@ -654,8 +676,9 @@ struct Control {
         const int n = def(p).count;
         const int t = knobTrack(pg, k, selected);
         const bool all = allTracks() && !isGlobalParam(p) && p != P_SND;
+        const bool spread = clutch() && pg != PG_MIX && (isStepParam(p) || isLockable(p));   // DOWN held
         lastKnobAll = all;
-        if (!all && mode == GM_REC && seq->running && isLockable(p)) {   // REC: automation
+        if (!all && !spread && mode == GM_REC && seq->running && isLockable(p)) {   // REC: automation
             if (recAge[k] >= kKnobMoving || recParam[k] != p || recTrack[k] != t) {
                 double off;
                 recVal[k] = (float)seq->get(p, t, seq->nearestStep(t, off));
@@ -666,7 +689,7 @@ struct Control {
             recLock(k);
             return;
         }
-        const bool onSteps = !all && nHeld > 0 && stepView(mode) && page != PG_MIX && (isStepParam(p) || isLockable(p));
+        const bool onSteps = !all && !spread && nHeld > 0 && stepView(mode) && page != PG_MIX && (isStepParam(p) || isLockable(p));
         const int ref = onSteps ? holdOrder[0] : -1;
         const int cur = seq->get(p, t, ref);
         const float nf = scaled(cur + frac[k], n, r0, r1);
@@ -677,6 +700,12 @@ struct Control {
         if (frac[k] > 0.5f || frac[k] < -0.5f) frac[k] = 0.f;
         const int steps = nv - cur;
         if (steps == 0) return;
+        if (spread) {
+            for (int j = 0; j < nHeld; j++) used[holdOrder[j]] = true;   // held pads stay as they are
+            char b[32];
+            std::snprintf(b, sizeof(b), "ALL STEPS: %s", def(p).name);
+            message(b);
+        }
         if (onSteps) {
             for (int j = 0; j < nHeld; j++) {
                 const int s = holdOrder[j];
@@ -686,9 +715,13 @@ struct Control {
                 seq->set(p, t, s == ref ? nv : seq->get(p, t, s) + steps, s);
             }
         } else if (all) {                                  // the same change on every track
-            for (int tr = 0; tr < kTracks; tr++) seq->set(p, tr, tr == t ? nv : seq->get(p, tr) + steps);
+            for (int tr = 0; tr < kTracks; tr++) {
+                seq->set(p, tr, tr == t ? nv : seq->get(p, tr) + steps);
+                if (spread) seq->spread(tr, p);
+            }
         } else {
             seq->set(p, t, nv);
+            if (spread) seq->spread(t, p);
             if (p == P_SND && pool && pool->get(nv)) loadSound(nv - 1, t, false);   // browsing the pool
         }
     }

@@ -11,7 +11,7 @@ namespace sfm {
 
 enum ParamId {
     // TRIG page: step parameters (defaults of new steps when no pad is held)
-    P_NOTE, P_VEL, P_LEN, P_PROB, P_COND, P_RTRG, P_MICR, P_MUTA, P_SLID,
+    P_NOTE, P_VEL, P_LEN, P_PROB, P_COND, P_RTRG, P_MICR, P_MUTA, P_SLID, P_ACCU,
     // TRIG page, bottom row: track settings (not lockable)
     P_SPD, P_SWNG, P_FIRST, P_LAST, P_TRSP,
     // SYN1 page (sound, lockable): operators
@@ -33,7 +33,7 @@ enum ParamId {
     P_COUNT
 };
 
-constexpr int kStepParams = P_SLID + 1;                 // stored in each step
+constexpr int kStepParams = P_ACCU + 1;                 // stored in each step
 constexpr int kFirstLockable = P_ALGO;
 constexpr int kLockables = P_L2SYNC - P_ALGO + 1;       // 52 (SYN1, SYN2, FLTR, AMP, LFO)
 constexpr uint8_t kNoLock = 0xFF;
@@ -207,6 +207,7 @@ inline const ParamDef& def(int p) {
         {"MICR", "Micro timing (1/48 step)", 47, 23, F_MICRO, -23},
         {"MUTA", "Mutate (nearby note)",   101, 0, F_PCT, 0},
         {"SLID", "Slide (glide, legato)",    2, 0, F_ONOFF, 0},
+        {"ACCU", "Accumulate (degrees per pass)", 9, 4, F_BIP, -4},
         {"SPD",  "Track speed",            kRates, kRateX1, F_RATE, 0},
         {"SWNG", "Swing",                   26, 0, F_SWING, 50},
         {"STRT", "First step",              64, 0, F_STEP, 1},
@@ -401,7 +402,7 @@ inline bool pageAvailable(int pg) { return pg >= 0 && pg < kPages; }
 // Knob k of page pg: parameter id, -1 if none. On MIX, knob k targets track k % 8 (see knobTrack).
 inline int knobParam(int pg, int k) {
     static const int8_t t[kPages][kKnobs] = {
-        {P_NOTE, P_VEL, P_LEN, P_PROB, P_COND, P_RTRG, P_MICR, P_MUTA,   P_SPD, P_SWNG, P_FIRST, P_LAST, P_TRSP, P_SLID, -1, -1},
+        {P_NOTE, P_VEL, P_LEN, P_PROB, P_COND, P_RTRG, P_MICR, P_MUTA,   P_SPD, P_SWNG, P_FIRST, P_LAST, P_TRSP, P_SLID, P_ACCU, -1},
         {P_ALGO, P_RATC, P_RATA, P_RATB1, P_RATB2, P_HARM, P_DTUN, P_FDBK,   P_OMIX, P_BRIG, P_TUNE, P_FINE, P_SND, -1, -1, -1},
         {P_AATK, P_ADEC, P_AEND, P_ALEV, P_BATK, P_BDEC, P_BEND, P_BLEV,   -1, -1, -1, -1, -1, -1, -1, -1},
         {P_CUT, P_RES, P_TYPE, P_FENV, P_FATK, P_FDEC, P_KTRK, P_DRIV,   -1, -1, -1, -1, -1, -1, -1, -1},
