@@ -49,6 +49,10 @@ class PaletteVoice {
   // sorties flottantes dans [-1, 1]. Aucune allocation, aucun verrou.
   void render(const Controls& c, float* out, float* aux, size_t n);
 
+  // Le prochain rendu applique la selection tout de suite, sans fondu (SeqTwine : une note qui
+  // part du silence, eventuellement avec un autre son).
+  void jump();
+
   int activeEngine() const;     // indice de moteur applique, -1 avant le premier rendu
   bool switching() const;       // fondu de changement de son en cours
   int appliedFmBank() const;    // -1 si le mode classique est actif

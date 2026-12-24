@@ -93,6 +93,11 @@ struct PaletteVoice::Impl {
 PaletteVoice::PaletteVoice() : impl_(new Impl()) {}
 PaletteVoice::~PaletteVoice() {}
 
+void PaletteVoice::jump() {
+  impl_->started = false;
+  impl_->fader = SwitchFader();
+}
+
 int PaletteVoice::activeEngine() const { return impl_->started ? impl_->applied.engine : -1; }
 bool PaletteVoice::switching() const { return !impl_->fader.idle(); }
 int PaletteVoice::appliedFmBank() const { return impl_->applied.fmBank; }
