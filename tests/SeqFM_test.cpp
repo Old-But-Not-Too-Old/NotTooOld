@@ -201,6 +201,9 @@ static void testSeqValues() {
 static void testControl() {
     Rig r;
     Control& c = r.ctrl;
+    // the factory sounds fill page 1 of the pool: keep the first 25, the gestures on empty slots
+    // are tested on page 1
+    for (int i = 25; i < kSlots; i++) r.pool.remove(i);
     // mode 5 = SOUNDS; a pad with a sound loads it into the selected track
     topTap(c, TB_SOUNDS);
     CHECK(c.mode == GM_SOUNDS);
@@ -370,6 +373,29 @@ static void testVoice() {
             for (float x : v) if (!(std::fabs(x) < 10.f)) finite = false;
             if (verbose) std::printf("  %-14s peak %.2f\n", r.pool.get(i)->name, p);
             CHECK(finite && p > 0.05f && p < 3.f);
+        }
+    }
+    // drum sounds: pitch drop made by the two LFOs (LFO 1 on TUNE, slowed down to a stop by LFO 2):
+    // PUNCH KICK starts well above its TUNE and settles on it (zero crossings of a sine)
+    {
+        int kick = 0;
+        for (int i = 0; i < kFactorySounds; i++) if (!std::strcmp(factorySound(i).name, "PUNCH KICK")) kick = i + 1;
+        CHECK(kick > 0);
+        if (kick > 0) {
+            Rig r;
+            r.ctrl.loadSound(kick - 1, 0, false);
+            r.seq.track[0].tp[li(P_ALEV)] = 0;   // pure sine: one zero crossing per period
+            r.trigger(0, -1, -1, 0, 100, 0.2f, false);
+            std::vector<float> v = r.run(48000 / 4);
+            auto hz = [&](int from, int to) {    // mean frequency between the first and last rising crossings
+                int first = -1, last = -1, n = 0;
+                for (int i = from + 1; i < to; i++) if (v[i - 1] < 0.f && v[i] >= 0.f) { if (first < 0) first = i; last = i; n++; }
+                return n > 1 ? SR * (n - 1) / (last - first) : 0.f;
+            };
+            const float start = hz(0, 480), end = hz(7200, 12000);
+            const float tune = 261.6256f * std::pow(2.f, (r.seq.track[0].tp[li(P_TUNE)] + def(P_TUNE).offset) / 12.f);
+            if (verbose) std::printf("  PUNCH KICK pitch: %.0f Hz -> %.1f Hz (TUNE %.1f Hz)\n", start, end, tune);
+            CHECK(start > 2.f * end && std::fabs(end / tune - 1.f) < 0.03f);
         }
     }
     // idle voices: nothing is computed (the engine is not called)

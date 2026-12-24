@@ -32,7 +32,7 @@ In short:
 - **KEYS** mode in a scale (27 scales) and **REC** mode to record while playing;
 - one FM voice per track: 8 algorithms, 4 operators, two modulation envelopes, overdrive, 24 or 12 dB
   filter, ADSR envelope, glide;
-- a **pool of 128 named sounds**, 25 factory sounds, pool files and a default pool.
+- a **pool of 128 named sounds**, 64 factory sounds (two drum kits among them), pool files and a default pool.
 
 ## Contents
 
@@ -74,14 +74,14 @@ Without controllers, the module plays the patterns saved in the patch (PLAY, RUN
    Otherwise, choose them in the module menu (§ 12).
 2. If the knobs do nothing, choose *Select knob template: factory 1 (SysEx)* in the menu: the knob
    controller switches to the template that sends on channel 9.
-3. Press button **5** on the grid (SOUNDS mode): the pool slots that hold a sound light up (25 factory
+3. Press button **5** on the grid (SOUNDS mode): the pool slots that hold a sound light up (64 factory
    sounds to begin with). Press a slot: its sound is loaded onto the selected track (A) and you hear it.
 4. Press button **1** (STEPS mode) and a few pads: these are the steps of track A.
 5. Start playback: the **▲** arrow of the knob controller, the PLAY button or the RUN input.
 6. Go to track B with **B** (right of the grid) or **►**, load a sound onto it, place some steps.
 7. Turn the knobs: page **SYN1** (pad 2) for the FM timbre, **FLTR** (pad 4) for the filter, **AMP**
    (pad 5) for the envelope and the volume.
-8. When you like a sound, store it in an empty pool slot (SOUNDS mode, § 11).
+8. When you like a sound, store it in an empty pool slot (SOUNDS mode, page 2: press 5 again, § 11).
 
 ## 3. The two controllers
 
@@ -632,9 +632,9 @@ again (in a 7-note scale, +7 = an octave). That is the setting of the screen abo
 - **Footer**:
   - the track's sound: slot number and name (`001 FM BASS`), followed by **`*`** if the track's settings
     no longer match the slot (a knob was turned since loading); with a held step that carries a sound
-    lock, "LOCK 012 BELL";
+    lock, "LOCK 004 BELL";
   - the grid mode (or FILL in red);
-  - messages ("A: 003 E-PIANO", "A SAVED TO 026", "SLOT 026 CLEARED", "STEP RESET", "TRACK A: CHAIN 1-3", "ALL STEPS: VEL",
+  - messages ("A: 003 E-PIANO", "A SAVED TO 065", "SLOT 065 CLEARED", "STEP RESET", "TRACK A: CHAIN 1-3", "ALL STEPS: VEL",
     "TRIGS CLEARED: A", "FACTORY SOUNDS LOADED"…) and the full name of the scale;
   - the full name and value of the last knob turned.
 
@@ -677,27 +677,51 @@ name of up to 16 characters. The **pool** holds **128 slots** of sounds, shared 
 
 ### 11.3 Storing a sound, emptying a slot
 
-- **SOUNDS mode, press on an empty slot**: the track's sound is stored there ("A SAVED TO 026"). It keeps
-  the name of the sound it came from, otherwise it is called "USER 026". The track's SND then points to
+- **SOUNDS mode, press on an empty slot**: the track's sound is stored there ("A SAVED TO 065"). It keeps
+  the name of the sound it came from, otherwise it is called "USER 065". The track's SND then points to
   this slot.
 - **Hold 6 + slot**: stores the track's sound in a slot, **even a full one** (its content is replaced).
   Handy to update a sound you have just retouched: 6 + its own slot.
-- **Hold 1 + slot**: empties the slot ("SLOT 026 CLEARED"). Tracks that came from it keep their settings.
+- **Hold 1 + slot**: empties the slot ("SLOT 065 CLEARED"). Tracks that came from it keep their settings.
 - **Renaming**: module menu, field *Rename sound nnn (track X), then Enter*: it renames the slot of the
   selected track's sound.
 
 ### 11.4 Sound lock
 
-Held step pad + **SND**: the step plays **another sound from the pool** ("LOCK 012 BELL" in the footer),
+Held step pad + **SND**: the step plays **another sound from the pool** ("LOCK 004 BELL" in the footer),
 for the duration of this step. The step's own locks still take priority over that sound: you can lock a
 bell sound on a step and, on top of it, its cutoff. A whole drum kit can fit on one track this way:
 factory kick, snare and hi-hat locked on different steps.
 
 ### 11.5 Factory sounds, pool files, default pool
 
-- **25 factory sounds**: FM BASS, ACID FM, E-PIANO, BELL, PLUCK, SOFT PAD, ORGAN, BRASS, DIGI LEAD, FM KICK,
-  FM SNARE, METAL HAT, WOOD TOM, then 12 drone and pad sounds. *Factory sounds (replaces the pool)* brings
-  them back (replacing the whole pool).
+- **64 factory sounds**, filling the first page of the grid (one row per family from slot 26 on).
+  *Factory sounds (replaces the pool)* brings them back (replacing the whole pool).
+
+  | Slots | Sounds |
+  |---|---|
+  | 1–13 | FM BASS, ACID FM, E-PIANO, BELL, PLUCK, SOFT PAD, ORGAN, BRASS, DIGI LEAD, FM KICK, FM SNARE, METAL HAT, WOOD TOM |
+  | 14–25 | 12 drones and pads: DARK BREATH, SLOW CHOIR, GLASS ORGAN, IRON WIND, DEEP RUMBLE, WARM FIFTHS, HOLLOW PIPES, NOISE TIDE, OPENING PAD, BOWED METAL, SOLID BASS, SOFT KEYS |
+  | 26–32 | basses: SUB BASS, DX BASS, SLAP BASS, PICK BASS, ROLLING BASS, WOBBLE BASS, DRONE BASS |
+  | 33–40 | drum kit 1: PUNCH KICK, SNARE, CLAP, CLOSED HAT, OPEN HAT, LOW TOM, MID TOM, HI TOM |
+  | 41–48 | drum kit 2: BOOM KICK, HARD KICK, RIM SHOT, SNAP SNARE, RIDE, CRASH, SHAKER, COWBELL |
+  | 49–56 | percussion and mallets: CONGA, CLAVE, WOOD BLOCK, MARIMBA, KALIMBA, GLOCK, VIBES, STEEL DRUM |
+  | 57–64 | keys, leads, pads, drones: HARP, CLAV, SQUARE LEAD, FM FLUTE, GLASS PAD, WARM STRINGS, DARK DRONE, SHIMMER DRONE |
+
+  The empty slots are then on page 2 (65–128, press 5 again): save your own sounds there, or in a slot
+  of page 1 that you have cleared.
+
+  **Drum kits.** The drum sounds are edited like any other and follow NOTE (toms and congas can be
+  tuned). Two recipes are used:
+  - **pitch drop** (kicks, toms, CONGA, body of SNARE): LFO 1 (TRI, 10 Hz, TRIG mode, starting at its
+    top) modulates TUNE, and LFO 2, standing still, brings the speed of LFO 1 down (destination SPD of the
+    other LFO) through its FADE. LFO 1 slows down and stops: the pitch starts at TUNE + DEPT of LFO 1 and
+    falls back onto TUNE. DEPT of LFO 1 sets the size of the drop, FADE of LFO 2 its length (beyond about
+    0.17 s, the pitch ends below TUNE). These sounds therefore use both their LFOs;
+  - **noise** (snares, clap, hi-hats, cymbals, shaker): algorithm 5 with the four operators detuned (high
+    DTUN), FDBK at maximum and high LEVEL A / B. When envelopes A and B fall, the noise turns back into
+    the sine of C: the body of the snare.
+  For a clap made of several claps, add retrigs (RTRG) on its step.
 - **Pool files** (`.sfmpool`): *Save the sound pool…* writes the pool to a file; *Load a sound pool
   (replaces the pool)…* loads it back, each sound in its original slot (the tracks, which point to slots,
   find their sounds again). To keep sets of sounds from one song to the next.
@@ -711,7 +735,7 @@ factory kick, snare and hi-hat locked on different steps.
 |---|---|
 | *Save the sound pool…* | writes a `.sfmpool` pool file (§ 11.5) |
 | *Load a sound pool (replaces the pool)…* | replaces the pool with the file's, each sound in its slot |
-| *Factory sounds (replaces the pool)* | replaces the pool with the 25 factory sounds |
+| *Factory sounds (replaces the pool)* | replaces the pool with the 64 factory sounds |
 | *Save the pool as the default of new modules* | starting pool of new modules |
 | *Forget the default pool (factory sounds)* | new modules start from the factory sounds |
 | *Rename sound nnn (track X), then Enter* | renames the slot of the selected track's sound (16 characters, upper case) |

@@ -34,7 +34,7 @@ Au programme :
 - mode **CLAVIER** dans une gamme (27 gammes) et mode **REC** pour enregistrer en jouant ;
 - une voix FM par piste : 8 algorithmes, 4 opérateurs, deux enveloppes de modulation, overdrive,
   filtre 24 ou 12 dB, enveloppe ADSR, glissando ;
-- un **pool de 128 sons** nommés, 25 sons d'usine, des fichiers de pool et un pool par défaut.
+- un **pool de 128 sons** nommés, 64 sons d'usine (dont deux batteries), des fichiers de pool et un pool par défaut.
 
 ## Sommaire
 
@@ -77,14 +77,14 @@ Sans contrôleur, le module joue les patterns enregistrés dans le patch (PLAY, 
 2. Si les potards ne réagissent pas, choisissez *Select knob template: factory 1 (SysEx)* dans le menu :
    le contrôleur de potards passe sur le template qui envoie sur le canal 9.
 3. Appuyez sur le bouton **5** de la grille (mode SONS) : les cases du pool qui contiennent un son
-   s'allument (25 sons d'usine au départ). Appuyez sur une case : son son est chargé sur la piste
-   sélectionnée (A) et on l'entend.
+   s'allument (64 sons d'usine au départ : toute la première page). Appuyez sur une case : son son est
+   chargé sur la piste sélectionnée (A) et on l'entend.
 4. Appuyez sur le bouton **1** (mode PAS) et sur quelques pads : ce sont les pas de la piste A.
 5. Lancez la lecture : flèche **▲** du contrôleur de potards, bouton PLAY ou entrée RUN.
 6. Passez à la piste B avec **B** (à droite de la grille) ou **►**, chargez-lui un son, posez des pas.
 7. Tournez les potards : page **SYN1** (pad 2) pour le timbre FM, **FLTR** (pad 4) pour le filtre,
    **AMP** (pad 5) pour l'enveloppe et le volume.
-8. Quand un son vous plaît, rangez-le dans une case vide du pool (mode SONS, § 11).
+8. Quand un son vous plaît, rangez-le dans une case vide du pool (mode SONS, page 2 : nouvel appui sur 5, § 11).
 
 ## 3. Les deux contrôleurs
 
@@ -651,9 +651,9 @@ ci-dessus. Avec LEN 1 et OFS1 à 0, l'arpège parcourt simplement les octaves.
 - **Pied** :
   - le son de la piste : numéro de case et nom (`001 FM BASS`), suivi de **`*`** si les réglages de la
     piste ne sont plus ceux de la case (on a tourné un potard depuis le chargement) ; avec un pas tenu qui
-    porte un verrou de son, « LOCK 012 BELL » ;
+    porte un verrou de son, « LOCK 004 BELL » ;
   - le mode de la grille (ou FILL en rouge) ;
-  - les messages (« A: 003 E-PIANO », « A SAVED TO 026 », « SLOT 026 CLEARED », « STEP RESET », « TRACK A: CHAIN 1-3 »,
+  - les messages (« A: 003 E-PIANO », « A SAVED TO 065 », « SLOT 065 CLEARED », « STEP RESET », « TRACK A: CHAIN 1-3 »,
     « ALL STEPS: VEL », « TRIGS CLEARED: A », « FACTORY SOUNDS LOADED »…) et le nom complet de la gamme ;
   - le nom complet et la valeur du dernier potard tourné.
 
@@ -698,27 +698,51 @@ pistes.
 
 ### 11.3 Ranger un son, vider une case
 
-- **Mode SONS, appui sur une case vide** : le son de la piste y est rangé (« A SAVED TO 026 »). Il garde
-  le nom du son dont il vient, sinon il s'appelle « USER 026 ». SND de la piste désigne alors cette case.
+- **Mode SONS, appui sur une case vide** : le son de la piste y est rangé (« A SAVED TO 065 »). Il garde
+  le nom du son dont il vient, sinon il s'appelle « USER 065 ». SND de la piste désigne alors cette case.
 - **6 maintenu + case** : range le son de la piste dans une case, **même pleine** (son contenu est
   remplacé). Pratique pour mettre à jour un son qu'on vient de retoucher : 6 + sa propre case.
-- **1 maintenu + case** : vide la case (« SLOT 026 CLEARED »). Les pistes qui en venaient gardent leurs
+- **1 maintenu + case** : vide la case (« SLOT 065 CLEARED »). Les pistes qui en venaient gardent leurs
   réglages.
 - **Renommer** : menu du module, champ *Rename sound nnn (track X), then Enter* : il renomme la case du
   son de la piste sélectionnée.
 
 ### 11.4 Verrou de son (sound lock)
 
-Pad de pas maintenu + **SND** : le pas joue **un autre son du pool** (« LOCK 012 BELL » en pied d'écran),
+Pad de pas maintenu + **SND** : le pas joue **un autre son du pool** (« LOCK 004 BELL » en pied d'écran),
 le temps de ce pas. Les verrous propres du pas restent prioritaires sur ce son : on peut verrouiller un son
 de cloche sur un pas et, en plus, sa coupure. Une batterie entière peut ainsi tenir sur une seule piste :
 grosse caisse, caisse claire et charley d'usine verrouillés sur des pas différents.
 
 ### 11.5 Sons d'usine, fichiers de pool, pool par défaut
 
-- **25 sons d'usine** : FM BASS, ACID FM, E-PIANO, BELL, PLUCK, SOFT PAD, ORGAN, BRASS, DIGI LEAD, FM KICK,
-  FM SNARE, METAL HAT, WOOD TOM, puis 12 sons de drones et de nappes. *Factory sounds (replaces the pool)*
-  les remet (en remplaçant tout le pool).
+- **64 sons d'usine**, qui remplissent la première page de la grille (une rangée par famille à partir
+  de la case 26). *Factory sounds (replaces the pool)* les remet (en remplaçant tout le pool).
+
+  | Cases | Sons |
+  |---|---|
+  | 1–13 | FM BASS, ACID FM, E-PIANO, BELL, PLUCK, SOFT PAD, ORGAN, BRASS, DIGI LEAD, FM KICK, FM SNARE, METAL HAT, WOOD TOM |
+  | 14–25 | 12 drones et nappes : DARK BREATH, SLOW CHOIR, GLASS ORGAN, IRON WIND, DEEP RUMBLE, WARM FIFTHS, HOLLOW PIPES, NOISE TIDE, OPENING PAD, BOWED METAL, SOLID BASS, SOFT KEYS |
+  | 26–32 | basses : SUB BASS, DX BASS, SLAP BASS, PICK BASS, ROLLING BASS, WOBBLE BASS, DRONE BASS |
+  | 33–40 | batterie 1 : PUNCH KICK, SNARE, CLAP, CLOSED HAT, OPEN HAT, LOW TOM, MID TOM, HI TOM |
+  | 41–48 | batterie 2 : BOOM KICK, HARD KICK, RIM SHOT, SNAP SNARE, RIDE, CRASH, SHAKER, COWBELL |
+  | 49–56 | percussions et lames : CONGA, CLAVE, WOOD BLOCK, MARIMBA, KALIMBA, GLOCK, VIBES, STEEL DRUM |
+  | 57–64 | claviers, leads, nappes, drones : HARP, CLAV, SQUARE LEAD, FM FLUTE, GLASS PAD, WARM STRINGS, DARK DRONE, SHIMMER DRONE |
+
+  Les cases vides sont alors en page 2 (65–128, nouvel appui sur 5) : c'est là qu'on range ses propres
+  sons, ou dans une case de la page 1 qu'on a vidée.
+
+  **Batteries.** Les sons de batterie se règlent comme les autres et suivent NOTE (toms et congas
+  accordables). Deux recettes y servent :
+  - **chute de hauteur** (kicks, toms, CONGA, corps de SNARE) : le LFO 1 (TRI, 10 Hz, mode TRIG, départ en
+    haut) module TUNE et le LFO 2, immobile, fait tomber la vitesse du LFO 1 (destination SPD de l'autre
+    LFO) avec son FADE. Le LFO 1 freine et s'arrête : la hauteur part de TUNE + DEPT du LFO 1 et retombe
+    sur TUNE. DEPT du LFO 1 règle l'ampleur de la chute, FADE du LFO 2 sa durée (au-delà d'environ
+    0,17 s, la hauteur finit sous TUNE). Ces sons utilisent donc leurs deux LFO ;
+  - **bruit** (caisses claires, clap, charleys, cymbales, shaker) : l'algorithme 5 avec les quatre
+    opérateurs désaccordés (DTUN haut), FDBK au maximum et LEVEL A / B élevés. Quand les enveloppes A et
+    B retombent, le bruit redevient le sinus de C : c'est le corps de la caisse claire.
+  Pour un clap en plusieurs claquements, ajoutez des retrigs (RTRG) sur son pas.
 - **Fichiers de pool** (`.sfmpool`) : *Save the sound pool…* écrit le pool dans un fichier ; *Load a sound
   pool (replaces the pool)…* le recharge, chaque son dans sa case d'origine (les pistes, qui désignent des
   cases, retrouvent leurs sons). Pour garder des jeux de sons d'un morceau à l'autre.
@@ -733,7 +757,7 @@ grosse caisse, caisse claire et charley d'usine verrouillés sur des pas différ
 |---|---|
 | *Save the sound pool…* | écrit un fichier de pool `.sfmpool` (§ 11.5) |
 | *Load a sound pool (replaces the pool)…* | remplace le pool par celui du fichier, chaque son dans sa case |
-| *Factory sounds (replaces the pool)* | remplace le pool par les 25 sons d'usine |
+| *Factory sounds (replaces the pool)* | remplace le pool par les 64 sons d'usine |
 | *Save the pool as the default of new modules* | pool de départ des nouveaux modules |
 | *Forget the default pool (factory sounds)* | les nouveaux modules repartent des sons d'usine |
 | *Rename sound nnn (track X), then Enter* | renomme la case du son de la piste sélectionnée (16 caractères, majuscules) |
