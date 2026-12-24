@@ -385,7 +385,7 @@ LFO 1 sur la rangée haute, LFO 2 sur la rangée basse. La zone graphique montre
 |---|---|---|
 | 1 / 9 | **SPD** | vitesse : 0,01 à 10 Hz (SYNC = FREE), ou durée d'un cycle au tempo (SYNC = BPM) : 1 à 512 pas, affichée en pas (`1` à `12`), puis en mesures de 16 pas (`1B`, `1.5B`… `32B`) |
 | 2 / 10 | **WAVE** | SIN (sinus), TRI (triangle), RND (paliers aléatoires), SRND (aléatoire lissé) |
-| 3 / 11 | **DEST** | destination : `---`, TUNE, FINE, STRT, LEN, LOOP, BITS, SRR, LEV, OVER, PAN, VOL |
+| 3 / 11 | **DEST** | destination : `---`, TUNE, FINE, STRT, LEN, LOOP, BITS, SRR, LEV, OVER, PAN, VOL, puis la vitesse ou la profondeur de l'autre LFO de la piste : L2SP, L2DP pour LFO 1, L1SP, L1DP pour LFO 2 |
 | 4 / 12 | **DEPT** | profondeur, −64 à +63 (négatif = inversé ; ±64 = toute la plage du paramètre) |
 | 5 / 13 | **MODE** | FREE (tourne sans arrêt, recalé au PLAY), TRIG (repart à chaque déclenchement), ONE (un seul cycle par déclenchement), HOLD (valeur prise au déclenchement et tenue) |
 | 6 / 14 | **FADE** | fondu d'entrée de la modulation après chaque déclenchement : 0, puis 2 ms à 10 s |
@@ -395,6 +395,11 @@ LFO 1 sur la rangée haute, LFO 2 sur la rangée basse. La zone graphique montre
 TUNE, FINE, BITS, SRR, LEV, OVER, PAN et VOL suivent le LFO pendant le son ; STRT, LEN et LOOP prennent la
 valeur du LFO au moment du déclenchement. Deux LFO sur la même destination s'additionnent. Les 16 réglages
 LFO sont verrouillables par pas.
+
+Un LFO peut aussi moduler la vitesse (SP) ou la profondeur (DP) de l'autre LFO : LFO 1 sur L2SP fait
+accélérer et ralentir LFO 2 ; LFO 1 sur L2DP fait apparaître et disparaître la modulation de LFO 2, même
+réglé à DEPT 0. La vitesse modulée varie sans palier (en mode BPM, elle passe d'une durée de cycle à la
+suivante). Les deux LFO peuvent se moduler l'un l'autre.
 
 ### 8.5 MIX (pad 7) : niveaux et panoramiques
 

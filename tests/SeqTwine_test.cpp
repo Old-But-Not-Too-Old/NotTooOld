@@ -175,7 +175,7 @@ static void testParams() {
         for (int s = 0; s < size; s++) CHECK(twineSound(MODE_CLASSIC, size, twineSoundValue(MODE_CLASSIC, size, s)) == s);
     }
     CHECK(twineSound(MODE_FM, 32, 17) == 17);
-    for (int i = 0; i < kLfoDests; i++) CHECK(lfoDestParam(i) < 0 || isLockable(lfoDestParam(i)));
+    for (int i = 0; i < kLfoDests; i++) CHECK(lfoDestParam(0, i) < 0 || isLockable(lfoDestParam(0, i)));
 }
 
 static void testFactory() {
@@ -636,6 +636,8 @@ static void render(const std::string& dir) {
     std::printf("wrote %s/demo_pattern.wav\n", dir.c_str());
 }
 
+#include "SeqLfo_crossmod.inc"
+
 int main(int argc, char** argv) {
     if (argc >= 3 && !std::strcmp(argv[1], "render")) { render(argv[2]); return 0; }
     if (argc >= 2 && !std::strcmp(argv[1], "cpu")) { cpuEngines(); testCpu(); return 0; }
@@ -646,6 +648,7 @@ int main(int argc, char** argv) {
     testSeqValues();
     testControl();
     testSeqAdditions();
+    testLfoCrossMod();
     testVoice();
     testPolyphony();
     testCpu();

@@ -50,7 +50,7 @@ Toutes les valeurs sont des entiers 0–127 (sauf mention), verrouillables par p
 
 - Temps (`fmTime`) : 0 → 0,5 ms ; 1–127 → 2 ms à 30 s, loi exponentielle. Coupure : 20 Hz à 20 kHz, logarithmique. Ratios : tables de FM-LAB.
 - **SND** sans pas tenu : parcourt le pool (charge le son de la case sur la piste). Avec un pas tenu : **verrou de son** — le pas joue avec les valeurs du son (les verrous du pas restent prioritaires). « LOCK nnn » dans le pied de l'écran.
-- **Destinations LFO** (16, toutes continues) : ---, TUNE, FINE, RATA, HARM, DTUN, FDBK, MIX (OMIX), BRIG, ALEV, BLEV, CUT, RES, DRIV, PAN, VOL. Formes, modes, fondu, phase, synchro : SeqSampler § 4.1.
+- **Destinations LFO** (18) : ---, TUNE, FINE, RATA, HARM, DTUN, FDBK, MIX (OMIX), BRIG, ALEV, BLEV, CUT, RES, DRIV, PAN, VOL (toutes continues), puis la vitesse / profondeur de l'autre LFO : L2SP, L2DP (LFO 1), L1SP, L1DP (LFO 2) (modulation croisée, SeqSampler § 4.1). Formes, modes, fondu, phase, synchro : SeqSampler § 4.1.
 - Les entrées CV de FM-LAB sont remplacées par les LFO.
 
 

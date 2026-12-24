@@ -14,7 +14,13 @@ namespace ss {
 
 struct LfoSettings {
     int v[kLfoParams];
+    float spdMod = 0.f, deptMod = 0.f;   // from the LFOs aimed at this one's SPD / DEPT (parameter steps)
     int operator[](int k) const { return v[k]; }
+    float speed() const { const float x = v[LK_SPD] + spdMod; return x < 0.f ? 0.f : x > 127.f ? 127.f : x; }
+    float depth() const {                // -64..63
+        const float x = v[LK_DEPT] + deptMod;
+        return (x < 0.f ? 0.f : x > 127.f ? 127.f : x) + def(P_L1DEPT).offset;
+    }
 };
 
 // shape of a wave over one cycle (x 0..1), for the screen; RND / SRND from a fixed table
@@ -43,9 +49,8 @@ struct Lfo {
     float held = 0.f;         // mode HOLD
     float since = 1e9f;       // seconds since the trigger (fade in)
     Rng rng;
-    // speed in Hz and fade time, recomputed only when their setting changes (pow is costly)
-    int hzSpd = -1, hzSync = -1, fadeIdx = -1;
-    double hzStep = -1.0, hzValue = 0.0;
+    // fade time, recomputed only when its setting changes (pow is costly)
+    int fadeIdx = -1;
     float fadeTime = 0.f;
 
     void newRandom() { rPrev = rNext; rNext = rng.uniform() * 2.f - 1.f; }
@@ -78,12 +83,10 @@ struct Lfo {
             held = wave(s[LK_WAVE]);
         }
     }
-    double hz(const LfoSettings& s, double stepSeconds) {
-        if (s[LK_SPD] != hzSpd || s[LK_SYNC] != hzSync || (s[LK_SYNC] && stepSeconds != hzStep)) {
-            hzSpd = s[LK_SPD]; hzSync = s[LK_SYNC]; hzStep = stepSeconds;
-            hzValue = hzSync ? 1.0 / (lfoSyncSteps(hzSpd) * stepSeconds) : lfoHz(hzSpd);
-        }
-        return hzValue;
+    // speed: SPD (modulated) through a table; SYNC = BPM: the nearest division
+    static double hz(const LfoSettings& s, double stepSeconds) {
+        const float x = s.speed();
+        return s[LK_SYNC] ? 1.0 / (lfoSyncSteps((int)(x + 0.5f)) * stepSeconds) : (double)lfoHz(x);
     }
     void advance(const LfoSettings& s, float dt, double stepSeconds) {
         if (since < 1e8f) since += dt;
@@ -120,6 +123,9 @@ struct TrackLfos {
     float mod[kLockables] = {};       // modulation, parameter steps (index p - kFirstLockable)
     bool continuous = false;          // a destination followed during the sound is modulated
     float out[kLfos] = {};            // LFO values (screen)
+    // modulation of the LFOs' own SPD / DEPT by the LFOs aimed at them (parameter steps), from the
+    // previous computation: the order of the LFOs does not matter and loops stay stable
+    float xs[kLfos] = {}, xd[kLfos] = {};
 
     LfoSettings settings(const Seq& seq, int tr, int k) const {
         LfoSettings s;
@@ -130,19 +136,31 @@ struct TrackLfos {
     void compute(const LfoSettings* s) {
         for (int i = 0; i < kLockables; i++) mod[i] = 0.f;
         continuous = false;
+        float ns[kLfos] = {}, nd[kLfos] = {};
         for (int k = 0; k < kLfos; k++) {
-            const int p = lfoDestParam(s[k][LK_DEST]);
-            const int depth = s[k][LK_DEPT] + def(P_L1DEPT).offset;
-            if (p < 0 || depth == 0) { out[k] = 0.f; continue; }   // no effect: value not needed
+            const int p = lfoDestParam(k, s[k][LK_DEST]);
+            const float depth = s[k].depth();
+            if (p < 0 || depth == 0.f) { out[k] = 0.f; continue; }   // no effect: value not needed
             out[k] = l[k].value(s[k]);
+            if (isLfoParam(p)) {                                      // SPD / DEPT of an LFO
+                const int j = (p - P_L1SPD) / kLfoParams;
+                ((p - P_L1SPD) % kLfoParams == LK_SPD ? ns : nd)[j] += out[k] * depth / 64.f * (def(p).count - 1);
+                continue;
+            }
             mod[p - kFirstLockable] += out[k] * depth / 64.f * (def(p).count - 1);
             if (!lfoAtTrigger(p)) continuous = true;
         }
+        for (int k = 0; k < kLfos; k++) { xs[k] = ns[k]; xd[k] = nd[k]; }
     }
     void resolve(const Seq& seq, int tr, LfoSettings* s) const {
-        for (int k = 0; k < kLfos; k++) s[k] = settings(seq, tr, k);
+        for (int k = 0; k < kLfos; k++) {
+            s[k] = settings(seq, tr, k);
+            s[k].spdMod = xs[k];
+            s[k].deptMod = xd[k];
+        }
     }
     void reset(const Seq& seq, int tr) {
+        for (int k = 0; k < kLfos; k++) xs[k] = xd[k] = 0.f;
         LfoSettings s[kLfos];
         resolve(seq, tr, s);
         for (int k = 0; k < kLfos; k++) l[k].reset(s[k]);

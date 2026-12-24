@@ -55,7 +55,7 @@ Ce document ne décrit que ce qui diffère de SeqFM ; tout le reste (contrôleur
 - **SND** : 32 valeurs dans les deux modes. En FM, une valeur par patch (32 par banque). En classique, les 32 valeurs se répartissent sur les moteurs de la banque (8, la banque 12 en a 7) : toute la course du potard parcourt la banque. La case affiche le numéro du moteur ou du patch, le pied de l'écran son nom.
 - **AUX** : mélange de la sortie OUT de Twine (0) vers sa sortie AUX (127), variante propre à chaque moteur.
 - **POOL** (potard 13 de TWIN, à la place de SND sur SYN1 dans SeqFM) : sans pas tenu, parcourt le pool ; avec un pas tenu, verrou de son.
-- **Destinations LFO** (14) : ---, FREQ, FINE, HARM, TIMB, MORP, AUX, SND, CUT, RES, FENV, DRIV, PAN, VOL. Un LFO sur SND balaie les sons de la banque (fondu à chaque changement).
+- **Destinations LFO** (20) : ---, FREQ, FINE, HARM, TIMB, MORP, AUX, SND, CUT, RES, FENV, DRIV, PAN, VOL, puis la vitesse / profondeur des 3 autres LFO de la piste, dans l'ordre (LFO 1 : L2SP, L2DP, L3SP, L3DP, L4SP, L4DP ; LFO 2 : L1SP, L1DP, L3SP… ; modulation croisée, `SeqSampler_Specs.md` § 4.1). Un LFO sur SND balaie les sons de la banque (fondu à chaque changement).
 - Temps, coupure : lois de SeqFM.
 
 # 3. Pool de sons

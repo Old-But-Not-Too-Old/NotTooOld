@@ -373,7 +373,7 @@ depth), its current value (red dot), its destination and its speed.
 |---|---|---|
 | 1 / 9 | **SPD** | speed: 0.01 to 10 Hz (SYNC = FREE), or length of a cycle at the tempo (SYNC = BPM): 1 to 512 steps, shown in steps (`1` to `12`), then in bars of 16 steps (`1B`, `1.5B`… `32B`) |
 | 2 / 10 | **WAVE** | SIN (sine), TRI (triangle), RND (random steps), SRND (smooth random) |
-| 3 / 11 | **DEST** | destination: `---`, TUNE, FINE, STRT, LEN, LOOP, BITS, SRR, LEV, OVER, PAN, VOL |
+| 3 / 11 | **DEST** | destination: `---`, TUNE, FINE, STRT, LEN, LOOP, BITS, SRR, LEV, OVER, PAN, VOL, then the speed or depth of the track's other LFO: L2SP, L2DP for LFO 1, L1SP, L1DP for LFO 2 |
 | 4 / 12 | **DEPT** | depth, −64 to +63 (negative = inverted; ±64 = the parameter's whole range) |
 | 5 / 13 | **MODE** | FREE (runs freely, realigned on PLAY), TRIG (restarts on each trigger), ONE (a single cycle per trigger), HOLD (value taken at the trigger and held) |
 | 6 / 14 | **FADE** | fade-in of the modulation after each trigger: 0, then 2 ms to 10 s |
@@ -383,6 +383,11 @@ depth), its current value (red dot), its destination and its speed.
 TUNE, FINE, BITS, SRR, LEV, OVER, PAN and VOL follow the LFO during the sound; STRT, LEN and LOOP take the
 LFO's value at the trigger. Two LFOs on the same destination add up. The 16 LFO settings can be locked per
 step.
+
+An LFO can also modulate the speed (SP) or the depth (DP) of the other LFO: LFO 1 on L2SP makes LFO 2
+speed up and slow down; LFO 1 on L2DP makes LFO 2's modulation come and go, even with its DEPT at 0. The
+modulated speed moves without steps (in BPM mode, it goes from one cycle length to the next). The two LFOs
+can modulate each other.
 
 ### 8.5 MIX (pad 7): levels and pans
 

@@ -521,6 +521,8 @@ static void render(const std::string& dir) {
     std::printf("wrote %s/demo_pattern.wav\n", dir.c_str());
 }
 
+#include "SeqLfo_crossmod.inc"
+
 int main(int argc, char** argv) {
     if (argc >= 3 && !std::strcmp(argv[1], "render")) { render(argv[2]); return 0; }
     verbose = argc > 1 && !std::strcmp(argv[1], "-v");
@@ -529,6 +531,7 @@ int main(int argc, char** argv) {
     testSeqValues();
     testControl();
     testSeqAdditions();
+    testLfoCrossMod();
     testVoice();
     testPolyphony();
     testCpu();

@@ -907,7 +907,7 @@ static void testLfo() {
     formatValue(P_L2WAVE, 3, b, sizeof(b)); CHECK(!std::strcmp(b, "SRND"));
     CHECK(kLockables == 32 && isLockable(P_L2SYNC) && !isLockable(P_MIX));
     CHECK(pageAvailable(PG_LFO) && knobParam(PG_LFO, 0) == P_L1SPD && knobParam(PG_LFO, 9) == P_L2WAVE && lfoParam(1, LK_SYNC) == P_L2SYNC);
-    for (int i = 1; i < kLfoDests; i++) CHECK(isLockable(lfoDestParam(i)));
+    for (int i = 1; i < kLfoDests; i++) CHECK(isLockable(lfoDestParam(0, i)));
 
     const float dt = 32.f / SR;
     const double stepSec = 15.0 / 120;
@@ -1405,6 +1405,8 @@ static void testSampling() {
     }
 }
 
+#include "SeqLfo_crossmod.inc"
+
 int main(int argc, char** argv) {
     verbose = argc > 1 && !std::strcmp(argv[1], "-v");
     testParams();
@@ -1413,6 +1415,7 @@ int main(int argc, char** argv) {
     testControl();
     testRec();
     testLfo();
+    testLfoCrossMod();
     testPoolVoice();
     testSampling();
     std::printf("%d checks, %d failures\n", checks, failures);

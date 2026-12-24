@@ -154,10 +154,17 @@ inline int lfoParam(int l, int k) { return P_L1SPD + l * kLfoParams + k; }
 inline bool isLfoParam(int p) { return p >= P_L1SPD && p <= P_L2SYNC; }
 enum { LW_SIN, LW_TRI, LW_RND, LW_SRND, kLfoWaves };
 enum { LM_FREE, LM_TRIG, LM_ONE, LM_HOLD, kLfoModes };
-constexpr int kLfoDests = 12;
-inline int lfoDestParam(int d) {   // -1: none
-    static const int8_t t[kLfoDests] = {-1, P_TUNE, P_FINE, P_STRT, P_SLEN, P_LOOP, P_BITS, P_SRR, P_LEV, P_OVER, P_PAN, P_VOL};
-    return d >= 0 && d < kLfoDests ? t[d] : -1;
+constexpr int kLfoDestsVoice = 12;                    // parameters of the voice
+constexpr int kLfoDests = kLfoDestsVoice + 2 * (kLfos - 1);   // then SPD and DEPT of the other LFOs
+// parameter aimed at by destination d of LFO k (-1: none)
+inline int lfoDestParam(int k, int d) {
+    static const int8_t t[kLfoDestsVoice] = {-1, P_TUNE, P_FINE, P_STRT, P_SLEN, P_LOOP, P_BITS, P_SRR, P_LEV, P_OVER, P_PAN, P_VOL};
+    if (d >= kLfoDestsVoice && d < kLfoDests) {      // the other LFOs, in order (not itself)
+        int j = (d - kLfoDestsVoice) / 2;
+        if (j >= k) j++;
+        return lfoParam(j, (d - kLfoDestsVoice) % 2 ? LK_DEPT : LK_SPD);
+    }
+    return d >= 0 && d < kLfoDestsVoice ? t[d] : -1;
 }
 // destinations taken at the trigger (moving them during the sound would make the play head jump)
 inline bool lfoAtTrigger(int p) { return p == P_STRT || p == P_SLEN || p == P_LOOP; }
@@ -167,7 +174,32 @@ inline int lfoSyncSteps(int spd) {   // SYNC = BPM: cycle in steps, 8 knob value
     const int i = spd / 8;
     return t[i < 0 ? 0 : i >= kLfoSyncs ? kLfoSyncs - 1 : i];
 }
-inline float lfoHz(int spd) { return 0.01f * std::pow(1000.f, (float)spd / 127.f); }   // SYNC = FREE    // pitch of a trigger, semitones from the sample pitch
+// LFO speed in Hz (SYNC = FREE): 0.01 Hz to 10 Hz, exponential. A table (no pow at the control
+// rate), linear between the knob values: SPD modulated by another LFO moves without steps.
+inline float lfoHz(float spd) {
+    static const float t[128] = {
+        0.01f, 0.01055898f, 0.01114921f, 0.01177243f, 0.01243049f, 0.01312533f, 0.01385901f, 0.01463371f,
+        0.0154517f, 0.01631543f, 0.01722743f, 0.01819041f, 0.01920722f, 0.02028087f, 0.02141454f, 0.02261157f,
+        0.02387552f, 0.02521011f, 0.02661931f, 0.02810729f, 0.02967843f, 0.0313374f, 0.03308911f, 0.03493873f,
+        0.03689174f, 0.03895392f, 0.04113138f, 0.04343054f, 0.04585823f, 0.04842163f, 0.05112831f, 0.05398629f,
+        0.05700402f, 0.06019045f, 0.06355498f, 0.06710759f, 0.07085878f, 0.07481966f, 0.07900195f, 0.08341801f,
+        0.08808093f, 0.09300449f, 0.09820328f, 0.1036927f, 0.1094889f, 0.1156091f, 0.1220715f, 0.128895f,
+        0.1361f, 0.1437078f, 0.1517408f, 0.1602228f, 0.169179f, 0.1786358f, 0.1886212f, 0.1991648f,
+        0.2102978f, 0.222053f, 0.2344654f, 0.2475716f, 0.2614104f, 0.2760228f, 0.2914519f, 0.3077436f,
+        0.3249459f, 0.3431098f, 0.362289f, 0.3825403f, 0.4039236f, 0.4265022f, 0.4503429f, 0.4755162f,
+        0.5020967f, 0.530163f, 0.5597982f, 0.5910899f, 0.6241308f, 0.6590185f, 0.6958565f, 0.7347536f,
+        0.775825f, 0.8191922f, 0.8649836f, 0.9133346f, 0.9643884f, 1.018296f, 1.075217f, 1.13532f,
+        1.198782f, 1.265792f, 1.336547f, 1.411258f, 1.490144f, 1.573441f, 1.661393f, 1.754262f,
+        1.852322f, 1.955864f, 2.065193f, 2.180633f, 2.302527f, 2.431234f, 2.567136f, 2.710634f,
+        2.862153f, 3.022143f, 3.191075f, 3.36945f, 3.557796f, 3.756671f, 3.966662f, 4.188391f,
+        4.422515f, 4.669725f, 4.930755f, 5.206375f, 5.497402f, 5.804697f, 6.129169f, 6.471778f,
+        6.833539f, 7.215521f, 7.618856f, 8.044736f, 8.494422f, 8.969245f, 9.47061f, 10.f,
+    };
+    if (spd <= 0.f) return t[0];
+    if (spd >= 127.f) return t[127];
+    const int i = (int)spd;
+    return t[i] + (t[i + 1] - t[i]) * (spd - (float)i);
+}
 
 constexpr int kBpmMin = 30, kBpmMax = 300;
 constexpr int kSlots = 128;      // sample pool
@@ -278,8 +310,11 @@ inline void formatValue(int p, int v, char* buf, int n, int scale = 0, int sync 
             break;
         case F_LWAVE: { static const char* t[kLfoWaves] = {"SIN", "TRI", "RND", "SRND"}; std::snprintf(buf, n, "%s", t[clampValue(p, v)]); break; }
         case F_LDEST: {
-            static const char* t[kLfoDests] = {"---", "TUNE", "FINE", "STRT", "LEN", "LOOP", "BITS", "SRR", "LEV", "OVER", "PAN", "VOL"};
-            std::snprintf(buf, n, "%s", t[clampValue(p, v)]);
+            static const char* t[kLfoDestsVoice] = {"---", "TUNE", "FINE", "STRT", "LEN", "LOOP", "BITS", "SRR", "LEV", "OVER", "PAN", "VOL"};
+            const int d = clampValue(p, v);
+            if (d < kLfoDestsVoice) { std::snprintf(buf, n, "%s", t[d]); break; }
+            const int q = lfoDestParam((p - P_L1SPD) / kLfoParams, d) - P_L1SPD;   // L2SP: speed of LFO 2
+            std::snprintf(buf, n, "L%d%s", q / kLfoParams + 1, q % kLfoParams == LK_SPD ? "SP" : "DP");
             break;
         }
         case F_LMODE: { static const char* t[kLfoModes] = {"FREE", "TRIG", "ONE", "HOLD"}; std::snprintf(buf, n, "%s", t[clampValue(p, v)]); break; }
