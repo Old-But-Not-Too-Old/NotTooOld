@@ -1,0 +1,695 @@
+# SEQFM — User Guide
+
+**Module: SeqFM** · 28 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · FM groovebox, played on two MIDI controllers
+
+<p align="center"><img src="img/SeqFM_panel.png" alt="SeqFM panel in VCV Rack" width="504"></p>
+
+SeqFM is an **eight-track FM groovebox**. Each track has a 64-step sequencer with *parameter locks*, a
+four-operator FM voice followed by an overdrive, a filter and an amp envelope, and two LFOs. The settings
+of a voice make a **sound**, stored in a pool of 128 sounds that you load onto a track or put on a single
+step. SeqFM is inspired by the Elektron Digitone: it is an independent work, neither affiliated with nor
+endorsed by Elektron.
+
+The module is played **entirely on two MIDI controllers**, which it drives itself (it lights every LED):
+
+- an **8 × 8 grid** with two-colour LEDs (Novation Launchpad Mini, first generation), on channel 1: the
+  steps, the patterns, a keyboard, the sound pool, the modes;
+- a **16-knob controller** with 8 pads and 4 arrows (Novation Launch Control, first generation, factory
+  template 1), on channel 9: the parameter pages.
+
+The module's screen shows what the knobs set: values, FM algorithm, envelopes, filter, LFOs, levels.
+
+In short:
+
+- 8 tracks, **7 patterns** per track, 64 steps, play range, speed and swing per track;
+- per step: note, velocity, length, probability, condition, retrigs, micro timing, mutation, slide and
+  **accumulation** (a note that climbs on each pass);
+- **parameter locks** on every parameter of the voice and the LFOs, including the whole sound (*sound
+  lock*);
+- **Fill** layer, **Euclidean** fill, rotation, random notes, solo and mute;
+- **KEYS** mode in a scale (27 scales) and **REC** mode to record while playing;
+- one FM voice per track: 8 algorithms, 4 operators, two modulation envelopes, overdrive, 24 or 12 dB
+  filter, ADSR envelope, glide;
+- a **pool of 128 named sounds**, 25 factory sounds, pool files and a default pool.
+
+## Contents
+
+1. [Panel](#1-panel)
+2. [Getting started](#2-getting-started)
+3. [The two controllers](#3-the-two-controllers)
+4. [Tracks, patterns and steps](#4-tracks-patterns-and-steps)
+5. [The grid: the modes](#5-the-grid-the-modes)
+6. [Gestures with a held button](#6-gestures-with-a-held-button)
+7. [The knob controller](#7-the-knob-controller)
+8. [The voice and the parameter pages](#8-the-voice-and-the-parameter-pages)
+9. [The screen](#9-the-screen)
+10. [Recording while playing (REC mode)](#10-recording-while-playing-rec-mode)
+11. [Sounds and the pool](#11-sounds-and-the-pool)
+12. [Module menu (right click)](#12-module-menu-right-click)
+13. [Outputs, clock and saving](#13-outputs-clock-and-saving)
+14. [Appendix: 4ms MetaModule](#appendix-4ms-metamodule)
+
+## 1. Panel
+
+| Element | Role |
+|---|---|
+| **Screen** | Page shown, values of the 16 knobs, messages (§ 9) |
+| **MIDI GRID / KNOBS** | Activity LEDs: blink on each message received from the grid / the knobs |
+| **PLAY** | Play / stop (the LED is lit while playing). PLAY always restarts from the beginning |
+| **BPM** | Tempo, 30 to 300 BPM (linked to the BPM setting of the SETUP page: the last one touched wins) |
+| **VOLUME** | Main volume (linked to the MAIN setting of the SETUP page) |
+| **RUN** (input) | Gate: high = play, low = stop |
+| **CLOCK / RESET / RUN** (outputs) | Clock (rate in the menu), pulse when playback starts, play gate (§ 13) |
+| **A to H** | One mono output per track. **A patched output removes its track from the main mix** |
+| **MAIN L / R** | Stereo mix (±5 V, soft saturation beyond) |
+
+Without controllers, the module plays the patterns saved in the patch (PLAY, RUN, BPM, VOLUME).
+
+## 2. Getting started
+
+1. **Plug both controllers** in over USB, then add SeqFM. The module picks by itself the first device whose
+   name contains "Launchpad" for the grid and "Launch Control" for the knobs, for input and output.
+   Otherwise, choose them in the module menu (§ 12).
+2. If the knobs do nothing, choose *Select knob template: factory 1 (SysEx)* in the menu: the knob
+   controller switches to the template that sends on channel 9.
+3. Press button **5** on the grid (SOUNDS mode): the pool slots that hold a sound light up (25 factory
+   sounds to begin with). Press a slot: its sound is loaded onto the selected track (A) and you hear it.
+4. Press button **1** (STEPS mode) and a few pads: these are the steps of track A.
+5. Start playback: the **▲** arrow of the knob controller, the PLAY button or the RUN input.
+6. Go to track B with **B** (right of the grid) or **►**, load a sound onto it, place some steps.
+7. Turn the knobs: page **SYN1** (pad 2) for the FM timbre, **FLTR** (pad 4) for the filter, **AMP**
+   (pad 5) for the envelope and the volume.
+8. When you like a sound, store it in an empty pool slot (SOUNDS mode, § 11).
+
+## 3. The two controllers
+
+<p align="center"><img src="img/SeqFM_en_controllers.svg" alt="The grid and the knob controller" width="640"></p>
+
+The module sorts the messages **by MIDI channel**, whatever port they come from: channel 1 = grid,
+channel 9 = knobs. So you can plug each controller into its own port, or both into one MIDI interface
+that merges them.
+
+**The grid** has 64 square pads, 8 round buttons on top (**1 to 8**) and 8 on the right (**A to H**):
+
+- buttons **1 to 8** choose the grid **mode** with a short press, and act as modifiers when held (§ 6);
+- buttons **A to H** are the 8 tracks;
+- the **pads** show what the mode asks for: the track's steps, the patterns, a keyboard, the pool…
+
+**The knob controller** has 16 knobs, 8 pads and 4 arrows:
+
+- the **8 pads** choose the parameter **page**: TRIG, SYN1, SYN2, FLTR, AMP, LFO, MIX, SETUP;
+- the **16 knobs** set the parameters of that page (top row = 1 to 8, bottom row = 9 to 16);
+- **▲** starts or stops playback, **▼ + knob** sets all steps at once, **◄ ►** change track (§ 7).
+
+The module sends the LEDs on every change, plus a slow continuous refresh. If a controller was unplugged,
+*Resync controller LEDs* sends them all again.
+
+## 4. Tracks, patterns and steps
+
+- **8 tracks** A to H. Each track has its FM voice and its sound (the settings of pages SYN1 to LFO). A
+  track is **monophonic**: a new trigger takes over the voice (without a click); with SLID, the note
+  glides to the next one.
+- **7 patterns** per track. Each track chooses its pattern on its own; a pattern change waits for the end
+  of the loop (immediate when stopped).
+- **64 steps** per pattern, played from a **first step** to a **last step** (1 to 16 by default). A step
+  is a sixteenth note at speed ×1.
+- A step has a **state**: off, **STEP** (always plays), **FILL** (plays only in Fill), **NO FILL** (silent
+  in Fill). A step is called active if it plays outside Fill.
+- Each step has its **values** (note, velocity, length, probability, condition, retrigs, micro timing,
+  mutation, slide, accumulation: TRIG page, § 8.1) and its **locks**: values of the voice's parameters for
+  this step only (§ 7.2).
+- Notes count in **degrees of the scale** chosen (SETUP page): changing the scale reharmonises the
+  melodies. Degree 0 is the track's note: C4, plus the TUNE setting (SYN1 page) and the TRSP
+  transposition. In the Chromatic scale, one degree = one semitone.
+
+## 5. The grid: the modes
+
+<p align="center"><img src="img/SeqFM_en_modes.svg" alt="The 8 grid modes" width="760"></p>
+
+A **short press** (under 0.4 s, with no other button) on a button 1 to 8 chooses the mode, on release. A
+short press on the current mode goes back to STEPS mode (except SOUNDS: it switches to slots 65–128).
+The current mode's button is amber (REC: red), the others faint green; a held button is amber.
+
+### 5.1 STEPS (button 1)
+
+<p align="center"><img src="img/SeqFM_en_view_steps.svg" alt="STEPS mode: colours of the steps and tracks" width="700"></p>
+
+The 64 pads are the 64 steps of the selected track, left to right then top to bottom.
+
+- **Press on an off step**: it turns on (with the track's default TRIG values, § 8.1); a FILL step
+  becomes STEP.
+- **Press on a lit step**: it turns off on release, unless a knob was turned during the press (you were
+  setting a lock) or another button was used.
+- **Held pad + knob**: parameter lock on this step (§ 7.2). You can hold several pads.
+- **Held pads + 1**: these steps go back to the track's settings (§ 6).
+- **A–H**: track selection.
+
+### 5.2 FILL (button 2)
+
+<p align="center"><img src="img/SeqFM_en_view_fill.svg" alt="FILL mode" width="700"></p>
+
+The grid shows the **Fill layer**: green = STEP (always plays), amber = FILL (only in Fill), faint red =
+NO FILL (silent in Fill).
+
+- **Press on a step that does not play in Fill**: it will, right on the press (an off step becomes
+  FILL, a NO FILL step becomes STEP again).
+- **Press on a step that plays in Fill**: it will not any more, on release (a STEP becomes NO FILL, a
+  FILL step turns off).
+- Held pad + knob: locks, as in STEPS mode (an off step becomes FILL).
+
+Fill is on for a track when:
+
+- its **A–H button is held** in FILL mode (for as long as it is held; a short press also selects it);
+- the **temporary Fill** 2 + A–H is held (§ 6);
+- the **continuous Fill** 1 + 2 is on (all tracks).
+
+Button 2 blinks amber while a track is in Fill. Fill is checked at the moment the step plays.
+
+### 5.3 PATTERN (button 3)
+
+<p align="center"><img src="img/SeqFM_en_view_pattern.svg" alt="PATTERN mode" width="700"></p>
+
+Each **row is a track** (A at the top), **columns 1 to 7 are its patterns**.
+
+- **Press on a pad**: the track of this row will switch to that pattern at the end of its loop (right away
+  when stopped). The requested pattern blinks amber.
+- **Copy**: hold a pad of **column 8**, press the source pattern (it blinks red), then the destination
+  pattern, on the same track or another. Steps, locks and range are copied, not the track's sound. You
+  can chain several copies without releasing column 8.
+- From any mode, **holding 3** shows this view; **3 + a pad of column c** switches **all 8 tracks** to
+  pattern c (§ 6).
+
+### 5.4 KEYS (button 4)
+
+<p align="center"><img src="img/SeqFM_en_view_keys.svg" alt="KEYS mode in the Major scale" width="700"></p>
+
+The grid becomes a keyboard that plays the selected track, **only on the notes of the scale**: each pad
+to the right goes up one degree, each row up about a fourth (5 semitones in Chromatic, 3 degrees for a
+7-note scale, 2 or 3 for 5 or 6 notes). The bottom-left pad is an octave below the track's note.
+
+- The **full amber** pad(s) play the track's note (degree 0, TRSP included); the other tonics are faint
+  amber.
+- The velocity is the track's default (TRIG page). The sound lasts while the pad is pressed, then the
+  envelope goes into its release (REL, AMP page).
+- Nothing is recorded: to record while playing, see REC mode (§ 10).
+
+### 5.5 SOUNDS (button 5)
+
+<p align="center"><img src="img/SeqFM_en_view_sounds.svg" alt="SOUNDS mode" width="700"></p>
+
+The grid shows the **slots of the sound pool**: 1 to 64, then 65 to 128 after pressing 5 again (button 5
+turns red). The selected track's sound is amber, the other full slots faint green.
+
+- **Press on a full slot**: its sound is **loaded onto the selected track** and you hear it (0.3 s, at
+  the track's note).
+- **Press on an empty slot**: the track's sound is **stored** there (§ 11.3).
+- **Hold 6 + slot**: stores the track's sound in that slot, **replacing** what was there (empty slots
+  light faint red while 6 is held).
+- **Hold 1 + slot**: **empties the slot**.
+
+The pool, files and factory sounds are covered in § 11.
+
+### 5.6 REC (button 6)
+
+<p align="center"><img src="img/SeqFM_en_view_rec.svg" alt="REC mode" width="700"></p>
+
+REC mode records what you play during playback: the grid is the keyboard of the selected track, **A–H are
+drum pads** (each plays and records its own track). Details in § 10.
+
+### 5.7 SOLO and MUTE (buttons 7 and 8)
+
+The grid shows the steps, as in STEPS mode. Buttons A–H put tracks in **solo** (mode 7) or **mute**
+(mode 8): press one or more tracks together, the change happens when the last one is released. From
+another mode, **hold 7 / 8 + A–H** does the same without changing mode.
+
+| View | A–H |
+|---|---|
+| SOLO | green = soloed, faint red = muted, amber = pressed or marked |
+| MUTE | red = muted, faint green = soloed, amber = pressed or marked |
+| other modes | green = selected, red (faint if not selected) = muted, faint green = solo, brief amber = the track plays, blinking amber = Fill |
+
+## 6. Gestures with a held button
+
+**Hold** a button (white mark, 1) **then** press another (blue mark, 2). A button used as a modifier does
+not change mode on release.
+
+<p align="center"><img src="img/SeqFM_en_gestures_held.svg" alt="Gestures: range, back to the track's settings, clearing, Fill, Euclidean, rotation" width="760"></p>
+
+<p align="center"><img src="img/SeqFM_en_gestures_held2.svg" alt="Gestures: temporary Fill, patterns, temporary save, pool, random notes, solo and mute" width="760"></p>
+
+| Gesture | Action |
+|---|---|
+| **1 + first pad** | first step of the pattern playing (the last step follows if it was before) |
+| **1 + further pads** | last step, counted from the first pad |
+| **step pads + 1** | **these steps go back to the track's settings**: locks cleared, TRIG values = the track's, **except NOTE** ("STEP RESET") |
+| **1 + A–H** | **clears the track**: 7 patterns, track sound and settings, mute and solo |
+| **A–H + 1** | **all steps** of the pattern playing go back to the track's settings, as above; the steps stay in place ("STEPS RESET: A") |
+| **A–H + 2** | **clears the trigs** of this track's pattern playing (steps, values, locks); range and sound kept |
+| **1 + 2** | **continuous Fill** on / off, all tracks |
+| **2 + pad n** | **Euclidean**: n steps spread evenly over the range, from the first step (in FILL mode: in the Fill layer) |
+| **2 + 1 / 2 + 3** | **rotation** one step left / right, with values and locks |
+| **2 + A–H** | **temporary Fill** of these tracks, until 2 is released |
+| **3 + pad of column c** | **all 8 tracks** switch to pattern c (end of loop) |
+| **3 + 1** | **temporary save** of the 8 tracks (pattern playing, track sound and settings) |
+| **3 + 2** | **recall** of the temporary save ("NOTHING SAVED" if there is none) |
+| **6 + slot** (SOUNDS mode) | stores the track's sound in the slot, replacing its content |
+| **1 + slot** (SOUNDS mode) | empties the slot |
+| **6 + A–H** | **random notes** in the scale on the lit steps of these tracks (within an octave) |
+| **7 / 8 + A–H** | marked tracks, **solo / mute** toggled when 7 / 8 is released |
+
+Order matters: **1 then 2** = continuous Fill, **2 then 1** = rotate left; **3 then 2** = recall, **2
+then 3** = rotate right; **1 then A–H** clears the whole track, **A–H then 1** only resets its steps to
+the track's settings, **A–H then 2** clears its trigs; **1 then a pad** sets the range, **a pad then 1**
+resets that step to the track's settings.
+
+"Going back to the track's settings" is handy after trying out locks: the step plays the track's sound as
+it is now, with the velocity, length, probability… set on the TRIG page with no pad held. The note is
+kept, so the melody does not move. The temporary save is not saved in the patch: it is for trying changes
+and going back (like the *temp save* of Elektron machines, for all tracks).
+
+## 7. The knob controller
+
+<p align="center"><img src="img/SeqFM_en_launchcontrol.svg" alt="The knob controller and its LEDs" width="760"></p>
+
+- **Pads 1 to 8**: the page shown (TRIG, SYN1, SYN2, FLTR, AMP, LFO, MIX, SETUP).
+- **▲**: play / stop (green while playing).
+- **Hold ▼ + knob**: the setting applies to all steps of the track (§ 7.3).
+- **◄ ►**: previous / next track; with a step pad held, clearing of locks (§ 7.2).
+
+### 7.1 Knobs without value jumps
+
+The knobs serve every page and every track, so their position does not match the value shown. SeqFM
+**never makes a value jump**: only the movement counts, and the value catches up with the knob position as
+you turn. Turning up, what is left between the value and its maximum is spread over what is left of the
+knob's travel: the value reaches its maximum just as the knob reaches its end stop. From then on, knob and
+value are aligned until the next page change.
+
+### 7.2 Locks, and setting all tracks
+
+<p align="center"><img src="img/SeqFM_en_knob_gestures.svg" alt="Gestures between the grid and the knob controller" width="760"></p>
+
+- **Held step pad + knob**: a **lock** (*parameter lock*). The parameter takes, for this step only, a
+  value other than the track's. Several pads held: each receives the same change from its own value. An
+  off step held while turning a knob turns on.
+- The locked step lights **amber** on the grid; on the screen, the parameter's box is **filled amber**.
+  The page pads that hold a lock of this step light faint red.
+- Lockable parameters: pages **SYN1** (including **SND**: another sound from the pool on this step,
+  § 11.4), **SYN2**, **FLTR**, **AMP** and **LFO**. The TRIG page parameters belong to the step itself
+  (pad held = the step's value).
+- **Held step pad + ◄**: clears the locks of the page shown for this step; **+ ►**: all the step's locks.
+  **Held pad + 1** (grid) also resets its TRIG values to the track's (§ 6).
+- **Held page pad + knob**: **all tracks**. The same change is applied to the 8 tracks, each from its own
+  value (the screen shows "ALL" in red). On the MIX page, a knob acts on its column for all tracks. Global
+  settings (SETUP) and SND are not affected.
+
+### 7.3 Setting all steps at once (▼ + knob)
+
+While **▼** is held, a knob acts on **all steps of the pattern playing** on the selected track ("ALL
+STEPS: VEL" at the foot of the screen):
+
+- **TRIG page**, step parameter (NOTE, VEL, LEN, PROB, COND, RTRG, MICR, MUTA, SLID, ACCU): the track's
+  value is set as usual, and it is **written to all placed steps** (FILL steps included), overwriting
+  their own values. Example: ▼ + VEL to give a whole hi-hat line the same velocity, ▼ + NOTE to bring a
+  melody back to a single note;
+- **sound pages** (SYN1, SYN2, FLTR, AMP, LFO): the track's value is set, and **this parameter's locks
+  are cleared on all steps**. Example: ▼ + CUT takes back control of the whole track's cutoff when some
+  steps had their own;
+- with a **page pad held as well**, the same on all 8 tracks;
+- the other parameters (SPD, SWNG, MIX, SETUP…) are set as usual. Step pads held at the same time are
+  ignored, and stay lit.
+
+## 8. The voice and the parameter pages
+
+Each track has its voice:
+
+```
+4-operator FM ─► OVERDRIVE ─► FILTER ─► AMP (ADSR) ─► VOL, PAN, MIX
+ (SYN1, SYN2)      (FLTR)      (FLTR)      (AMP)        (AMP, MIX)
+```
+
+With no grid pad held, the knobs set the **selected track**; with a step pad held, they set **that step**
+(TRIG values or locks). Names fit in 4 characters on the screen; the full name of the last knob turned
+appears at the foot of the screen.
+
+### 8.1 TRIG (pad 1): the step and the track
+
+<p align="center"><img src="img/SeqFM_screen_trig.png" alt="TRIG page screen" width="480"></p>
+
+The graphic area shows the 64 steps as on the grid (locked steps in amber, first and last underlined,
+playhead), the pattern playing, the range, the requested pattern ("NEXT 2") and the held step
+("STEP 5").
+
+| Knob | Name | Role |
+|---|---|---|
+| 1 | **NOTE** | step note, ±24 degrees of the scale (shown in semitones) |
+| 2 | **VEL** | velocity: up to 100, acts on brightness (modulation depth) and level; above, on level only |
+| 3 | **LEN** | note length (gate time): 1/8 to 64 steps, INF (until the next note) |
+| 4 | **PROB** | probability of playing, 0 to 100 % |
+| 5 | **COND** | condition: `---` (always), then a:b = plays on loop a out of b (1:2, 2:2, 1:3…4:4) |
+| 6 | **RTRG** | retrigs: 1 to 8 triggers within the step |
+| 7 | **MICR** | micro timing: −23 to +23 forty-eighths of a step |
+| 8 | **MUTA** | mutation: on each pass, with this probability, the note is replaced by a nearby degree (up to an octave at 100 %); the written note does not change |
+| 9 | **SPD** | track speed: /8, /4, /3, /2, 2/3, 3/4, x1, 4/3, 3/2, x2, x3, x4 |
+| 10 | **SWNG** | track swing, 50 to 75 % (every other step delayed) |
+| 11 | **STRT** | first step of the pattern playing |
+| 12 | **END** | last step of the pattern playing |
+| 13 | **TRSP** | track transposition, ±24 degrees (also for the keyboard) |
+| 14 | **SLID** | slide: ON = the note glides from the previous one (GLID time, AMP page), and does not restart the envelopes if the previous one still sounds (legato) |
+| 15 | **ACCU** | accumulation, −4 to +4 (see below) |
+
+With no pad held, knobs 1 to 8, 14 and 15 set the **default values** taken by steps you turn on afterwards
+(and ▼ + knob writes them to all steps, § 7.3).
+
+**ACCU (accumulation)**: each time the step plays, its note climbs one more scale degree, up to N degrees,
+then returns to its note. With +3 on a C in C major: C, D, E, F, C, D, E, F…; with −2: C, B, A, C, B,
+A… Each step has its own counter:
+
+- it advances when the step really plays: a step skipped by its probability or its condition, or a FILL
+  step outside Fill, does not advance it; a muted track does (the melody resumes where it would be);
+- the retrigs of one pass play the same note;
+- stopping and restarting playback (and RESET) sets all counters back to zero, as does a pattern change
+  of the track;
+- the offset is added to NOTE before transposition and mutation.
+
+A few accumulating steps, with different lengths and different pattern ranges, make melodies that evolve
+over long cycles.
+
+### 8.2 SYN1 (pad 2): the FM timbre
+
+<p align="center"><img src="img/SeqFM_screen_syn1.png" alt="SYN1 page screen: algorithm 2" width="480"></p>
+
+The voice has **four oscillators**, A, B1, B2 and C. Depending on the **algorithm**, each one is:
+
+- a **carrier**: you hear it;
+- a **modulator**: it bends the sound of another oscillator, which adds harmonics.
+
+The carriers go to two listening outputs, **X** and **Y**, balanced by MIX. The graphic area draws the
+algorithm: an **amber** square is heard on X, a **white** square on Y, an **empty** square only modulates;
+a line links a modulator (above) to what it modulates; the small loop marks the oscillator that carries
+the feedback (repeated at the top right: "FB:B2"). Below the algorithm: the ratios and the X / Y mix bar.
+
+| Knob | Name | Role |
+|---|---|---|
+| 1 | **ALGO** | algorithm, 1 to 8 (table below); the change is crossfaded |
+| 2 | **C** | ratio of C: 0.25, 0.5, 0.75, then 1 to 16 |
+| 3 | **A** | ratio of A: in steps of 0.25 up to 5, 0.5 up to 10, then 11 to 16 (fractional ratios give bell sounds) |
+| 4 | **B1** | ratio of B1 (as C) |
+| 5 | **B2** | ratio of B2 (as C) |
+| 6 | **HARM** | harmonics, ±64: centred, sines; to the left, C's waveform gets richer (organ, square, saw); to the right, that of A and B1 |
+| 7 | **DTUN** | detunes A (up) and B2 (down): slow beating up to 64, then clear detuning up to about a semitone |
+| 8 | **FDBK** | feedback: the oscillator marked with a loop modulates itself (bright, then gritty) |
+| 9 | **MIX** | X / Y balance: 0 = X only, 127 = Y only |
+| 10 | **BRIG** | brightness: scales the A and B modulation levels (64 = 100 %, 127 ≈ 200 %); the knob to play live |
+| 11 | **TUNE** | track tuning, ±36 semitones around C4 |
+| 12 | **FINE** | fine tuning, ±50 cents |
+| 13 | **SND** | the track's pool sound (slot 1 to 128, `---` = none); with a pad held: sound lock (§ 11) |
+
+Each ratio multiplies the note played. A carrier's ratio changes the pitch you hear; a modulator's
+ratio mostly changes the colour. Whole-number ratios stay harmonic. "A → C" reads "A modulates C":
+
+| ALGO | Modulation A (LEV A) | Modulation B (LEV B) | Feedback | Character |
+|---|---|---|---|---|
+| **1** | A → C | B2 → B1 and B1 → C | A | versatile, rich |
+| **2** | A → C | B2 → B1 | B2 | two independent sounds, one on X and one on Y |
+| **3** | A → C, B2 and B1 | level of B2 on X | A | organ, chords |
+| **4** | A → C | B2 → B1 and B1 → A | B2 | four oscillators stacked: hard, growling |
+| **5** | A → C | B2 → B1, B1 → A and B2 → A | B1 | dense, textures |
+| **6** | A → C and A → B1 | B2 → C and B2 → B1 | A | metal, pads |
+| **7** | A → C, and level of A on X | B2 → B1, and level of B2 on Y | A | soft, additive |
+| **8** | A → C | level of B2 on X and of B1 on Y | B1 | separate layers |
+
+In algorithms 2, 4, 5 and 8, the feedback is on B1 or B2: raise the level of modulation B (SYN2 page) to
+hear it clearly; in 2 and 8, also turn MIX towards Y. In algorithm 8, Y stays silent while modulation B
+is at 0.
+
+### 8.3 SYN2 (pad 3): modulations A and B
+
+<p align="center"><img src="img/SeqFM_screen_syn2.png" alt="SYN2 page screen" width="480"></p>
+
+Each of the algorithm's two modulations has a **level** and an **envelope**, restarted on each note:
+modulation A on knobs 1 to 4, modulation B on knobs 5 to 8. The graphic area draws both envelopes and
+their live level (red bar).
+
+| Knob | Name | Role |
+|---|---|---|
+| 1 / 5 | **ATK** | envelope attack: 0.5 ms to 30 s |
+| 2 / 6 | **DEC** | decay towards END: 0.5 ms to 30 s |
+| 3 / 7 | **END** | final level, held until the next note (127 = the modulation stays at its level) |
+| 4 / 8 | **LEV** | modulation depth (what it modulates depends on the algorithm) |
+
+Low END: the sound is bright at the start of the note, then mellows (electric piano, bell, pluck bass).
+Long ATK: the timbre opens up gradually. The envelope runs its course even after the note ends.
+
+### 8.4 FLTR (pad 4): overdrive and filter
+
+<p align="center"><img src="img/SeqFM_screen_fltr.png" alt="FLTR page screen" width="480"></p>
+
+The overdrive sits **before** the filter: you can saturate hard, then soften. The graphic area shows the
+filter's response curve (cutoff as a vertical line) and, on the right, the filter envelope.
+
+| Knob | Name | Role |
+|---|---|---|
+| 1 | **CUT** | cutoff, 20 Hz to 20 kHz (in low-pass, fully open, the filter is taken out of the path) |
+| 2 | **RES** | resonance |
+| 3 | **TYPE** | LP24 (24 dB/octave low-pass), LP12 (gentler), HP12 (high-pass) |
+| 4 | **ENV** | amount of the filter envelope on the cutoff, ±64 (up to ±8 octaves) |
+| 5 | **FATK** | filter envelope attack |
+| 6 | **FDEC** | filter envelope decay (it always returns to CUT) |
+| 7 | **KTRK** | key tracking: the cutoff follows the note (64 ≈ 50 %, 127 = 100 %) |
+| 8 | **DRIV** | overdrive: warm saturation, at roughly constant volume (0 = no overdrive) |
+
+### 8.5 AMP (pad 5): envelope and volume
+
+<p align="center"><img src="img/SeqFM_screen_amp.png" alt="AMP page screen" width="480"></p>
+
+| Knob | Name | Role |
+|---|---|---|
+| 1 | **ATK** | attack: 0.5 ms to 30 s |
+| 2 | **DEC** | decay towards SUS |
+| 3 | **SUS** | sustain level, held as long as the note lasts (LEN) |
+| 4 | **REL** | release after the note ends; INF (127) = the sound stays at the SUS level until the next note (pads, drones) |
+| 5 | **PAN** | pan: L64 … C … R63 (the same as on the MIX page) |
+| 6 | **VOL** | track volume |
+| 7 | **GLID** | glide time of SLID steps |
+
+The graphic area draws the ADSR with the note length ("GATE 1" = LEN of one step) and, on the right, the
+live level of the voice.
+
+### 8.6 LFO (pad 6): two LFOs per track
+
+<p align="center"><img src="img/SeqFM_screen_lfo.png" alt="LFO page screen" width="480"></p>
+
+LFO 1 on the top row, LFO 2 on the bottom row. The graphic area shows one cycle of each LFO (amplitude =
+depth), its current value (red dot), its destination and its speed.
+
+| Knob | Name | Role |
+|---|---|---|
+| 1 / 9 | **SPD** | speed: 0.01 to 10 Hz (SYNC = FREE), or cycle length at the tempo (SYNC = BPM): 1 to 512 steps, shown in steps (`1` to `12`), then in bars of 16 steps (`1B`, `1.5B`… `32B`) |
+| 2 / 10 | **WAVE** | SIN (sine), TRI (triangle), RND (random steps), SRND (smooth random) |
+| 3 / 11 | **DEST** | destination: `---`, TUNE, FINE, RATA (ratio A), HARM, DTUN, FDBK, MIX, BRIG, ALEV, BLEV (levels of modulations A and B), CUT, RES, DRIV, PAN, VOL, then the speed or depth of the other LFO: L2SP, L2DP for LFO 1, L1SP, L1DP for LFO 2 |
+| 4 / 12 | **DEPT** | depth, −64 to +63 (negative = inverted; ±64 = the parameter's whole range) |
+| 5 / 13 | **MODE** | FREE (runs freely, realigned on PLAY), TRIG (restarts on each note of the track), ONE (a single cycle per note), HOLD (value taken at the note and held) |
+| 6 / 14 | **FADE** | fade-in of the modulation after each note: 0, then up to 30 s |
+| 7 / 15 | **PHAS** | start phase, 0 to 360° |
+| 8 / 16 | **SYNC** | FREE (Hz) or BPM (locked to the tempo) |
+
+Destinations follow the LFO while the sound plays. Two LFOs on the same destination add up. The 16 LFO
+settings can be locked per step and are part of the sound.
+
+An LFO can also modulate the speed (SP) or depth (DP) of the other LFO: LFO 1 on L2SP makes LFO 2 speed up
+and slow down; LFO 1 on L2DP makes LFO 2's modulation come and go, even with DEPT at 0. The modulated
+speed changes without steps (in BPM mode, it moves from one cycle length to the next). Both LFOs can
+modulate each other.
+
+A blue line under a box of another page (here under CUT, FLTR page) shows that an LFO modulates that
+parameter, and how far.
+
+### 8.7 MIX (pad 7): levels and pans
+
+<p align="center"><img src="img/SeqFM_screen_mix.png" alt="MIX page screen" width="480"></p>
+
+Here each knob sets **one track**: top row = mix level of tracks A to H, bottom row = their pan (the same
+as PAN on the AMP page). The screen shows a meter per track, the mix level (amber line), the muted tracks
+(red letter, here E) and those whose individual output is patched ("o": they no longer go through MAIN).
+
+### 8.8 SETUP (pad 8): global settings
+
+<p align="center"><img src="img/SeqFM_screen_setup.png" alt="SETUP page screen" width="480"></p>
+
+| Knob | Name | Role |
+|---|---|---|
+| 1 | **BPM** | tempo, 30 to 300 |
+| 2 | **MAIN** | main volume |
+| 3 | **CLK** | CLOCK output rate: 1/16, 1/8, 1/4, 24pq, 48pq |
+| 4 | **SCAL** | scale (27 scales, full name at the foot of the screen) |
+| 5 | **QUAN** | REC mode quantisation: ON (default) / OFF |
+| 6 | **CLIK** | metronome level in REC mode, OFF by default |
+
+Scales: Chromatic, Major, Minor, Harmonic minor, Melodic minor, Dorian, Phrygian, Lydian, Mixolydian,
+Locrian, Major / Minor pentatonic, Blues, Whole tone, Hirajoshi, In-sen, Iwato, Kumoi, Yo, Pelog,
+Chinese, Hungarian minor / major, Ukrainian dorian, Phrygian dominant, Double harmonic, Neapolitan minor.
+The graphic area shows the number of sounds in the pool, the processing quality (*Quality* menu, § 12),
+the number of voices sounding and the screen's frame rate.
+
+## 9. The screen
+
+<p align="center"><img src="img/SeqFM_en_screen_zones.svg" alt="The four zones of the screen" width="760"></p>
+
+- **Header**: track and pattern (`A1` = track A, pattern 1), page, status in red ("REC", "REC Q",
+  "ALL"), held step ("STEP 5", "STEP 5+" for several), tempo, playing (green triangle) or stopped.
+- **Graphic area**: depends on the page (§ 8).
+- **16 boxes**, laid out like the knobs, in four groups of four: name in grey, value in amber. Filled
+  amber box = lock of the held step; amber outline = last knob turned; blue line = modulated by an LFO.
+- **Footer**:
+  - the track's sound: slot number and name (`001 FM BASS`), followed by **`*`** if the track's settings
+    no longer match the slot (a knob was turned since loading); with a held step that carries a sound
+    lock, "LOCK 012 BELL";
+  - the grid mode (or FILL in red);
+  - messages ("A: 003 E-PIANO", "A SAVED TO 026", "SLOT 026 CLEARED", "STEP RESET", "ALL STEPS: VEL",
+    "TRIGS CLEARED: A", "FACTORY SOUNDS LOADED"…) and the full name of the scale;
+  - the full name and value of the last knob turned.
+
+## 10. Recording while playing (REC mode)
+
+1. Short press on **6**: REC mode. Button 6 is red and blinks during playback; the screen shows "REC"
+   ("REC Q" if QUAN = ON).
+2. With the sequence stopped, you can practise: the pads play without writing anything. Recording starts
+   when playback starts.
+3. **Play**: the grid is the keyboard of the selected track (◄ ► to change track), **A–H** are drum pads
+   that each play their track at its default TRIG note.
+4. Each hit is written on the **step nearest** to the track's playhead. QUAN = ON: exactly on the step;
+   QUAN = OFF: the offset is kept in the micro timing (MICR). The press duration gives the length LEN.
+5. **Automation**: during playback, turning a knob of a sound page (SYN1, SYN2, FLTR, AMP, LFO) places
+   locks on the lit steps the playhead crosses, as long as it turns.
+6. **Erasing while playing**: hold 1 + A–H erases this track's step as the playhead passes, as long as
+   A–H is held.
+7. **Metronome**: set CLIK (SETUP page); it clicks on each beat during playback in REC mode (higher on the
+   first beat of 4), in MAIN only.
+
+## 11. Sounds and the pool
+
+### 11.1 Track sound, pool
+
+A **sound** is the set of a voice's settings: pages SYN1, SYN2, FLTR, AMP and LFO (52 values), with a
+name of up to 16 characters. The **pool** holds **128 slots** of sounds, shared by the 8 tracks.
+
+- **Loading** a sound onto a track **copies** its values into the track: you can then retouch anything
+  without changing the slot. The **SND** setting (SYN1 page) remembers the slot the sound came from; the
+  footer adds `*` when the track has been retouched.
+- **Storing** a track's sound copies its values into a slot.
+- The pool is saved **in the patch**: a patch opened elsewhere finds its sounds again.
+
+### 11.2 Loading a sound
+
+- **SOUNDS mode** (button 5): press a full slot. The sound is loaded onto the selected track and played
+  for 0.3 s.
+- **SND knob** (SYN1 page), with no pad held: browses the pool, each full slot met is loaded onto the
+  track.
+
+### 11.3 Storing a sound, emptying a slot
+
+- **SOUNDS mode, press on an empty slot**: the track's sound is stored there ("A SAVED TO 026"). It keeps
+  the name of the sound it came from, otherwise it is called "USER 026". The track's SND then points to
+  this slot.
+- **Hold 6 + slot**: stores the track's sound in a slot, **even a full one** (its content is replaced).
+  Handy to update a sound you have just retouched: 6 + its own slot.
+- **Hold 1 + slot**: empties the slot ("SLOT 026 CLEARED"). Tracks that came from it keep their settings.
+- **Renaming**: module menu, field *Rename sound nnn (track X), then Enter*: it renames the slot of the
+  selected track's sound.
+
+### 11.4 Sound lock
+
+Held step pad + **SND**: the step plays **another sound from the pool** ("LOCK 012 BELL" in the footer),
+for the duration of this step. The step's own locks still take priority over that sound: you can lock a
+bell sound on a step and, on top of it, its cutoff. A whole drum kit can fit on one track this way:
+factory kick, snare and hi-hat locked on different steps.
+
+### 11.5 Factory sounds, pool files, default pool
+
+- **25 factory sounds**: FM BASS, ACID FM, E-PIANO, BELL, PLUCK, SOFT PAD, ORGAN, BRASS, DIGI LEAD, FM KICK,
+  FM SNARE, METAL HAT, WOOD TOM, then 12 drone and pad sounds. *Factory sounds (replaces the pool)* brings
+  them back (replacing the whole pool).
+- **Pool files** (`.sfmpool`): *Save the sound pool…* writes the pool to a file; *Load a sound pool
+  (replaces the pool)…* loads it back, each sound in its original slot (the tracks, which point to slots,
+  find their sounds again). To keep sets of sounds from one song to the next.
+- **Default pool**: *Save the pool as the default of new modules* saves the current pool as the starting
+  point of every new SeqFM (file `SeqFM_default.sfmpool` in the Rack user folder). *Forget the default
+  pool (factory sounds)* goes back to the factory sounds. Modules already in patches keep their own pool.
+
+## 12. Module menu (right click)
+
+| Option | Role |
+|---|---|
+| *Save the sound pool…* | writes a `.sfmpool` pool file (§ 11.5) |
+| *Load a sound pool (replaces the pool)…* | replaces the pool with the file's, each sound in its slot |
+| *Factory sounds (replaces the pool)* | replaces the pool with the 25 factory sounds |
+| *Save the pool as the default of new modules* | starting pool of new modules |
+| *Forget the default pool (factory sounds)* | new modules start from the factory sounds |
+| *Rename sound nnn (track X), then Enter* | renames the slot of the selected track's sound (16 characters, upper case) |
+| *Quality* | **HQ** (2× oversampling, fine control rate: the default) or **Eco (MetaModule)**: half the processing, slightly less clean highs on very bright sounds |
+| *Clock output* | CLOCK output rate: 1/16 (one pulse per step), 1/8, 1/4, 24 PPQN, 48 PPQN |
+| *Clear track X (patterns and sound)* | clears the selected track, like 1 + A–H |
+| *Grid MIDI input* / *Grid MIDI output (LEDs)* | grid port, input and output |
+| *Knobs MIDI input* / *Knobs MIDI output (LEDs)* | knob controller port, input and output |
+| *Resync controller LEDs* | sends all LEDs again (after replugging) |
+| *Select knob template: factory 1 (SysEx)* | puts the knob controller on factory template 1 (channel 9) |
+
+Both inputs feed the same channel sorting: if a MIDI interface merges both controllers, choose it for the
+grid and for the knobs.
+
+## 13. Outputs, clock and saving
+
+- **Outputs A to H**: the mono sound of each track, after the filter, the envelope and the MIX level,
+  before the pan. **A patched output removes its track from MAIN**: you can process a track separately
+  without hearing it twice in the mix.
+- **CLOCK**: 5 ms pulses at the chosen rate (*Clock output* menu or CLK, SETUP page). **RESET**: a pulse
+  when playback starts, together with the first clock pulse. **RUN**: gate high during playback. Enough
+  to drive another sequencer in phase with SeqFM.
+- **Voices**: one voice per track, so 8 voices. A voice whose sound has ended computes nothing: the cost
+  depends on how many tracks sound at the same time.
+- **The patch saves**: steps, locks and patterns, the tracks' sounds and settings, tempo and scale, the
+  sound pool, the quality, the MIDI ports, the track and page shown.
+
+## Appendix: 4ms MetaModule
+
+SeqFM works the same way on the MetaModule: same controllers, same modes, same pages, same screen (shown
+sharp when you open the module's screen, with plain yellow and amber text). The screen captures in this
+guide actually come from the MetaModule.
+
+### Connecting both controllers
+
+The MetaModule has a single USB host port. Both controllers go through a **USB host MIDI interface**
+(tested with the CME H4MIDI WC), itself plugged into the MetaModule:
+
+- in the interface's setup tool (HxMIDI Tools for the H4MIDI), route **both controllers to the USB port**
+  (merged), and **the USB port to both controllers** (for the LEDs);
+- the knob controller must arrive on **channel 9** (factory template 1, *Select knob template*) and the
+  grid on channel 1: do not let the interface change channels;
+- make sure the whole setup has enough power (otherwise, a separately powered interface or a powered
+  hub).
+
+Module menu: *Controllers MIDI input* (choose the interface, or *All ports*) and *Controllers MIDI output
+(LEDs)*. There is no automatic choice of the controllers on the MetaModule.
+
+### Processing and polyphony
+
+- Quality is **Eco** by default (*Quality*): the FM voice is not oversampled and envelopes, LFOs and
+  filters are updated every 32 samples.
+- **At most 6 voices** sound at once: all 8 tracks still play, but when a 7th track starts a note while 6
+  are sounding, the quietest voice (lowest envelope, preferably a released note) fades out in 2 ms. The
+  SETUP screen shows "VOICES SOUNDING n/6". With short sounds (drums, bass), the limit is not heard; with
+  long pads (REL = INF), prefer shorter releases.
+- Rough figure: the processor goes up to about 70 % when several tracks sound at the same time.
+
+### Sounds and files
+
+- The pool travels in the patch: a patch prepared in VCV Rack finds all its sounds on the MetaModule.
+- *Save the sound pool…* and *Load a sound pool…* open the MetaModule's file browser (SD card `sdc:/` by
+  default, USB stick possible).
+- The default pool and the renaming of sounds exist only in VCV Rack: prepare and name your sounds in
+  Rack, then save a pool file or the patch.
+
+### MetaModule knobs
+
+Nothing to map: everything is played on the two controllers. The panel's BPM and VOLUME knobs can be
+mapped to MetaModule knobs like any other parameter.

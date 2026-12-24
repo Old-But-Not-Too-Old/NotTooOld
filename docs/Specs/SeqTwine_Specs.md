@@ -97,4 +97,4 @@ Pour comparaison, SeqFM Eco (8 voix dures) : 3,6 % sur PC, ~70 % sur MetaModule 
 
 - Mesure CPU sur le MetaModule (selon les moteurs).
 - Vélocité vers l'accent des moteurs percussifs (LEVEL de Twine) ?
-- Guide utilisateur (FR + EN) une fois l'ergonomie validée.
+- Guide utilisateur fait (`docs/SeqTwine.md` / `.en.md`). Figures : `tools/SeqGroove/make_doc_figures.py` (SVG FR/EN) ; captures d'écran : `scripts/mm_sim/SeqGroove_patches.py SeqTwine <dossier> --shots` (simulateur MetaModule).

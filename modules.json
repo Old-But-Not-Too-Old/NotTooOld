@@ -227,7 +227,7 @@
      "description": "Eight-track FM groovebox: one four-operator FM voice per track, parameter locks, two LFOs per track, a pool of 128 sounds, played on an 8x8 grid and a 16-knob MIDI controller",
      "tags": ["Synth voice", "Sequencer", "MIDI"],
      "sources": ["src/SeqFM.cpp"],
-     "doc": {"category": "sources", "hp": 28, "guide": false,
+     "doc": {"category": "sources", "hp": 28, "guide": true,
              "fr": "Groovebox FM à 8 pistes (une voix FM à quatre opérateurs par piste) avec parameter locks et pool de 128 sons, jouée sur une grille 8×8 et un contrôleur à 16 potards",
              "en": "Eight-track FM groovebox (one four-operator FM voice per track) with parameter locks and a pool of 128 sounds, played on an 8×8 grid and a 16-knob controller"}},
 
@@ -235,7 +235,7 @@
      "description": "Eight-track groovebox on the Twine engines: one macro-oscillator voice per track (classic engines or FM 6-op patches) with filter and amp envelope, parameter locks, four LFOs per track, a pool of 128 sounds, played on an 8x8 grid and a 16-knob MIDI controller",
      "tags": ["Synth voice", "Sequencer", "MIDI"],
      "sources": ["src/SeqTwine.cpp"],
-     "doc": {"category": "sources", "hp": 28, "guide": false,
+     "doc": {"category": "sources", "hp": 28, "guide": true,
              "fr": "Groovebox à 8 pistes sur les moteurs de Twine (une voix par piste, filtre et enveloppe) avec parameter locks, 4 LFO par piste et pool de 128 sons, jouée sur une grille 8×8 et un contrôleur à 16 potards",
              "en": "Eight-track groovebox on the Twine engines (one voice per track, filter and envelope) with parameter locks, four LFOs per track and a pool of 128 sounds, played on an 8×8 grid and a 16-knob controller"}},
 

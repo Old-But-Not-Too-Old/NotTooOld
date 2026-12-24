@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="300" viewBox="0 0 1010 300">
+<rect x="0.0" y="0.0" width="1010.0" height="300.0" rx="10.0" fill="#1e1f22"/>
+<rect x="20.0" y="50.0" width="620.0" height="228.0" rx="16.0" fill="#2c2d31"/>
+<circle cx="68.0" cy="98.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M68.0 98.0 L53.9 95.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<circle cx="122.0" cy="98.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M122.0 98.0 L107.9 95.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<circle cx="176.0" cy="98.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M176.0 98.0 L161.9 95.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<circle cx="230.0" cy="98.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M230.0 98.0 L215.9 95.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<circle cx="296.0" cy="98.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M296.0 98.0 L281.9 95.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<circle cx="350.0" cy="98.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M350.0 98.0 L335.9 95.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<circle cx="404.0" cy="98.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M404.0 98.0 L389.9 95.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<circle cx="458.0" cy="98.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M458.0 98.0 L443.9 95.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<circle cx="68.0" cy="152.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M68.0 152.0 L53.9 149.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<circle cx="122.0" cy="152.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M122.0 152.0 L107.9 149.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<circle cx="176.0" cy="152.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M176.0 152.0 L161.9 149.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<circle cx="230.0" cy="152.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M230.0 152.0 L215.9 149.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<circle cx="296.0" cy="152.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M296.0 152.0 L281.9 149.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<circle cx="350.0" cy="152.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M350.0 152.0 L335.9 149.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<circle cx="404.0" cy="152.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M404.0 152.0 L389.9 149.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<circle cx="458.0" cy="152.0" r="16.8" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M458.0 152.0 L443.9 149.8" stroke="#e8e8e8" stroke-width="3.024" fill="none"/>
+<rect x="50.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#ffb31a"/>
+<text x="68.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#111111" text-anchor="middle">TRIG</text>
+<rect x="104.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
+<text x="122.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">SYN1</text>
+<rect x="158.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
+<text x="176.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">SYN2</text>
+<rect x="212.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
+<text x="230.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">FLTR</text>
+<rect x="278.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
+<text x="296.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">AMP</text>
+<rect x="332.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
+<text x="350.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">LFO</text>
+<rect x="386.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
+<text x="404.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">MIX</text>
+<rect x="440.0" y="203.2" width="36.0" height="36.0" rx="5.4" fill="#2b7030"/>
+<text x="458.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.0" font-weight="bold" fill="#ececec" text-anchor="middle">SETUP</text>
+<rect x="508.8" y="113.8" width="30.4" height="22.4" rx="4.8" fill="#3fe04a"/>
+<text x="524.0" y="131.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.0" font-weight="normal" fill="#111111" text-anchor="middle">▲</text>
+<rect x="562.8" y="113.8" width="30.4" height="22.4" rx="4.8" fill="#3a3b40"/>
+<text x="578.0" y="131.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.0" font-weight="normal" fill="#ececec" text-anchor="middle">▼</text>
+<rect x="508.8" y="167.8" width="30.4" height="22.4" rx="4.8" fill="#3a3b40"/>
+<text x="524.0" y="185.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.0" font-weight="normal" fill="#ececec" text-anchor="middle">◄</text>
+<rect x="562.8" y="167.8" width="30.4" height="22.4" rx="4.8" fill="#3a3b40"/>
+<text x="578.0" y="185.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.0" font-weight="normal" fill="#ececec" text-anchor="middle">►</text>
+<text x="22.0" y="34.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.0" font-weight="bold" fill="#ececec" text-anchor="start">Le contrôleur de potards</text>
+<rect x="664.0" y="67.2" width="16.0" height="16.0" rx="2.4" fill="#ffb31a"/>
+<text x="689.0" y="80.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">page affichée</text>
+<rect x="664.0" y="91.2" width="16.0" height="16.0" rx="2.4" fill="#2b7030"/>
+<text x="689.0" y="104.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">autre page</text>
+<rect x="664.0" y="115.2" width="16.0" height="16.0" rx="2.4" fill="#86302a"/>
+<text x="689.0" y="128.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">pad(s) de grille tenu(s) : la page</text>
+<text x="689.0" y="144.2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">contient un verrou de ces pas</text>
+<rect x="664.0" y="156.0" width="16.0" height="16.0" rx="2.4" fill="#3fe04a"/>
+<text x="689.0" y="168.8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">▲ : séquence en lecture</text>
+<rect x="664.0" y="180.0" width="16.0" height="16.0" rx="2.4" fill="#ff3b2f"/>
+<text x="689.0" y="192.8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">▼ tenu (tous les pas), ◄ ► appuyés</text>
+</svg>

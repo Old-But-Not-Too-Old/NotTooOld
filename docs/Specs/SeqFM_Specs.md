@@ -108,5 +108,5 @@ Soit ~0,5 % par voix en Eco sur PC. MetaModule (v0.1 : 8 voix, contrôle toutes 
 # 8. Points ouverts
 
 - Mesure CPU sur le MetaModule avec la limite de 6 voix.
-- Guide utilisateur (FR + EN) une fois l'ergonomie validée.
+- Guide utilisateur fait (`docs/SeqFM.md` / `.en.md`). Figures : `tools/SeqGroove/make_doc_figures.py` (SVG FR/EN) ; captures d'écran : `scripts/mm_sim/SeqGroove_patches.py SeqFM <dossier> --shots` (simulateur MetaModule).
 - Presets d'usine (patchs de démonstration).
