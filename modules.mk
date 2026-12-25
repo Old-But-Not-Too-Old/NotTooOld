@@ -42,6 +42,8 @@ NTO_RES_EXCLUDE := \
 	res/GridTrig.svg \
 	res/HoldFX.png \
 	res/HoldFX.svg \
+	res/Rumble.png \
+	res/Rumble.svg \
 	res/Seq185.png \
 	res/Seq185.svg \
 	res/SeqFM.png \

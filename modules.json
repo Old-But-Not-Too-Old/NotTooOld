@@ -190,6 +190,14 @@
              "fr": "Huit effets stéréo à tenir du doigt (boucle, bande, gate, drive, crush, filtre, delay ping-pong, EQ), avec freeze et fondus lents pour les drones",
              "en": "Eight hold-to-play stereo effects (roll, tape, gate, drive, crush, filter, ping-pong delay, EQ), with freeze and slow fades for drones"}},
 
+    {"slug": "Rumble", "status": "dev", "name": "Rumble",
+     "description": "Techno rumble for any kick: reverb, delay or synth low end with groove, ducking, random bass lines, slow drift and fills",
+     "tags": ["Effect", "Drum", "Dynamics", "Random"],
+     "sources": ["src/Rumble.cpp"],
+     "doc": {"category": "drums", "hp": 28, "guide": false,
+             "fr": "Rumble techno pour n'importe quel kick : réverbe, delay ou synthé, groove, ducking, lignes de basse au hasard, dérive et fills",
+             "en": "Techno rumble for any kick: reverb, delay or synth, groove, ducking, random bass lines, drift and fills"}},
+
     {"slug": "FMLab", "status": "dev", "name": "FM-LAB",
      "description": "Four-operator FM voice for drones and evolving sounds: 8 algorithms, two modulation envelopes, overdrive, multimode filter and VCA",
      "tags": ["Oscillator", "Synth voice", "Digital"],
