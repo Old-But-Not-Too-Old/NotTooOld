@@ -44,6 +44,8 @@ set(NTO_RES_EXCLUDE
     res/GridTrig.svg
     res/HoldFX.png
     res/HoldFX.svg
+    res/LiveDesk.png
+    res/LiveDesk.svg
     res/Rumble.png
     res/Rumble.svg
     res/Seq185.png

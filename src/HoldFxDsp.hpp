@@ -956,6 +956,7 @@ struct Engine {
 	uint32_t was = 0;  // Control::mask of the previous sample
 	int count = 0;
 	float mix = 1.f, mixA = 0.004f;  // smoothed dry / wet
+	float limitV = cal::LIMIT_V;  // LiveDesk has its own limiter, after the master level
 
 	// Allocates the buffers: never from process().
 	bool setSampleRate(float newFs) {
@@ -1098,8 +1099,8 @@ struct Engine {
 
 		was = ctl.mask;
 
-		l = softClip(l, cal::LIMIT_V);
-		r = softClip(r, cal::LIMIT_V);
+		l = softClip(l, limitV);
+		r = softClip(r, limitV);
 
 		// Linear law: without any effect both sides are the same signal, MIX then changes nothing
 		if (mix != p.mix) {

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="290" viewBox="0 0 820 290">
+<rect x="0.0" y="0.0" width="820.0" height="290.0" rx="10.0" fill="#1e1f22"/>
+<text x="20.0" y="30.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.0" font-weight="bold" fill="#ececec" text-anchor="start">La vie d'une boucle</text>
+<rect x="30.0" y="78.0" width="110.0" height="44.0" rx="5.0" fill="#3a3b41"/>
+<text x="85.0" y="104.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">vide</text>
+<rect x="236.0" y="78.0" width="110.0" height="44.0" rx="5.0" fill="#ff3b2f"/>
+<text x="291.0" y="104.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#111111" text-anchor="middle">enregistre</text>
+<rect x="442.0" y="78.0" width="110.0" height="44.0" rx="5.0" fill="#3fe04a"/>
+<text x="497.0" y="104.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#111111" text-anchor="middle">lit</text>
+<rect x="648.0" y="78.0" width="110.0" height="44.0" rx="5.0" fill="#ffb31a"/>
+<text x="703.0" y="104.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#111111" text-anchor="middle">overdub</text>
+<rect x="442.0" y="190.0" width="110.0" height="44.0" rx="5.0" fill="#2b7030"/>
+<text x="497.0" y="216.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">arrêtée</text>
+<path d="M140.0 100.0 L235.0 100.0" stroke="#29b6f6" stroke-width="1.8" fill="none"/>
+<path d="M235.0 100.0 l-7 -4 v8 z" fill="#29b6f6"/>
+<path d="M346.0 100.0 L441.0 100.0" stroke="#29b6f6" stroke-width="1.8" fill="none"/>
+<path d="M441.0 100.0 l-7 -4 v8 z" fill="#29b6f6"/>
+<path d="M552.0 91.0 L647.0 91.0" stroke="#29b6f6" stroke-width="1.8" fill="none"/>
+<path d="M647.0 91.0 l-7 -4 v8 z" fill="#29b6f6"/>
+<path d="M648.0 109.0 L553.0 109.0" stroke="#29b6f6" stroke-width="1.8" fill="none"/>
+<path d="M553.0 109.0 l7 -4 v8 z" fill="#29b6f6"/>
+<path d="M470.0 122.0 L470.0 189.0" stroke="#ffffff" stroke-width="1.8" fill="none"/>
+<path d="M470.0 189.0 l-4 -7 h8 z" fill="#ffffff"/>
+<path d="M524.0 190.0 L524.0 123.0" stroke="#29b6f6" stroke-width="1.8" fill="none"/>
+<path d="M524.0 123.0 l-4 7 h8 z" fill="#29b6f6"/>
+<path d="M538.0 190.0 L538.0 123.0" stroke="#ffffff" stroke-width="1.8" fill="none"/>
+<path d="M538.0 123.0 l-4 7 h8 z" fill="#ffffff"/>
+<rect x="600.0" y="188.0" width="22.0" height="6.0" rx="0.0" fill="#29b6f6"/>
+<text x="632.0" y="196.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">bouton du bas</text>
+<rect x="600.0" y="214.0" width="22.0" height="6.0" rx="0.0" fill="#ffffff"/>
+<text x="632.0" y="222.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">bouton du haut</text>
+<text x="632.0" y="238.2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">(mode RECORD ARM)</text>
+<text x="30.0" y="210.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">Bouton de la boucle tenu 1 s, en bas dans tous les modes</text>
+<text x="30.0" y="226.2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">ou en haut en mode RECORD ARM : elle est effacée.</text>
+</svg>

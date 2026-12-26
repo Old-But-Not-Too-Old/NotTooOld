@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="330" viewBox="0 0 960 330">
+<rect x="0.0" y="0.0" width="960.0" height="330.0" rx="10.0" fill="#1e1f22"/>
+<text x="20.0" y="28.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#a0a0a0" text-anchor="start">une voie</text>
+<rect x="20.0" y="44.0" width="78.0" height="46.0" rx="5.0" fill="#3a3b41"/>
+<text x="59.0" y="71.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">ENTRÉE</text>
+<rect x="124.0" y="44.0" width="78.0" height="46.0" rx="5.0" fill="#3a3b41"/>
+<text x="163.0" y="71.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">GAIN</text>
+<path d="M98.0 67.0 L123.0 67.0" stroke="#a0a0a0" stroke-width="1.8" fill="none"/>
+<path d="M123.0 67.0 l-7 -4 v8 z" fill="#a0a0a0"/>
+<rect x="228.0" y="44.0" width="78.0" height="46.0" rx="5.0" fill="#3fe04a"/>
+<text x="267.0" y="71.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#111111" text-anchor="middle">BOUCLE</text>
+<path d="M202.0 67.0 L227.0 67.0" stroke="#a0a0a0" stroke-width="1.8" fill="none"/>
+<path d="M227.0 67.0 l-7 -4 v8 z" fill="#a0a0a0"/>
+<rect x="332.0" y="44.0" width="78.0" height="46.0" rx="5.0" fill="#3a3b41"/>
+<text x="371.0" y="71.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">MIX</text>
+<path d="M306.0 67.0 L331.0 67.0" stroke="#a0a0a0" stroke-width="1.8" fill="none"/>
+<path d="M331.0 67.0 l-7 -4 v8 z" fill="#a0a0a0"/>
+<rect x="436.0" y="44.0" width="78.0" height="46.0" rx="5.0" fill="#ffb31a"/>
+<text x="475.0" y="71.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#111111" text-anchor="middle">FILTRE</text>
+<path d="M410.0 67.0 L435.0 67.0" stroke="#a0a0a0" stroke-width="1.8" fill="none"/>
+<path d="M435.0 67.0 l-7 -4 v8 z" fill="#a0a0a0"/>
+<rect x="540.0" y="44.0" width="78.0" height="46.0" rx="5.0" fill="#ffb31a"/>
+<text x="579.0" y="71.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#111111" text-anchor="middle">EQ</text>
+<path d="M514.0 67.0 L539.0 67.0" stroke="#a0a0a0" stroke-width="1.8" fill="none"/>
+<path d="M539.0 67.0 l-7 -4 v8 z" fill="#a0a0a0"/>
+<rect x="644.0" y="44.0" width="78.0" height="46.0" rx="5.0" fill="#3a3b41"/>
+<text x="683.0" y="63.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">MUTE</text>
+<text x="683.0" y="79.1" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">SOLO</text>
+<path d="M618.0 67.0 L643.0 67.0" stroke="#a0a0a0" stroke-width="1.8" fill="none"/>
+<path d="M643.0 67.0 l-7 -4 v8 z" fill="#a0a0a0"/>
+<rect x="748.0" y="44.0" width="78.0" height="46.0" rx="5.0" fill="#3a3b41"/>
+<text x="787.0" y="71.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">FADER</text>
+<path d="M722.0 67.0 L747.0 67.0" stroke="#a0a0a0" stroke-width="1.8" fill="none"/>
+<path d="M747.0 67.0 l-7 -4 v8 z" fill="#a0a0a0"/>
+<rect x="852.0" y="44.0" width="78.0" height="46.0" rx="5.0" fill="#3a3b41"/>
+<text x="891.0" y="71.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">PAN</text>
+<path d="M826.0 67.0 L851.0 67.0" stroke="#a0a0a0" stroke-width="1.8" fill="none"/>
+<path d="M851.0 67.0 l-7 -4 v8 z" fill="#a0a0a0"/>
+<path d="M215.0 67.0 L215.0 32.0" stroke="#a0a0a0" stroke-width="1.5" fill="none"/>
+<path d="M215.0 32.0 L371.0 32.0" stroke="#a0a0a0" stroke-width="1.5" fill="none"/>
+<path d="M371.0 32.0 L371.0 43.0" stroke="#a0a0a0" stroke-width="1.8" fill="none"/>
+<path d="M371.0 43.0 l-4 -7 h8 z" fill="#a0a0a0"/>
+<rect x="614.0" y="158.0" width="210.0" height="62.0" rx="5.0" fill="#3a3b41"/>
+<text x="719.0" y="177.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">AUX1 à AUX3</text>
+<text x="719.0" y="193.1" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">(niveau de départ, puis</text>
+<text x="719.0" y="208.8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">niveau de sortie)</text>
+<path d="M735.0 67.0 L735.0 157.0" stroke="#a0a0a0" stroke-width="1.8" fill="none"/>
+<path d="M735.0 157.0 l-4 -7 h8 z" fill="#a0a0a0"/>
+<text x="727.0" y="128.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#ececec" text-anchor="end">PRE (défaut)</text>
+<path d="M916.0 90.0 L916.0 189.0" stroke="#a0a0a0" stroke-width="1.5" fill="none"/>
+<path d="M916.0 189.0 L825.0 189.0" stroke="#a0a0a0" stroke-width="1.8" fill="none"/>
+<path d="M825.0 189.0 l7 -4 v8 z" fill="#a0a0a0"/>
+<text x="908.0" y="128.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" fill="#ececec" text-anchor="end">POST (menu)</text>
+<path d="M719.0 220.0 L719.0 262.0" stroke="#a0a0a0" stroke-width="1.8" fill="none"/>
+<path d="M719.0 262.0 l-4 -7 h8 z" fill="#a0a0a0"/>
+<text x="719.0" y="284.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="bold" fill="#ececec" text-anchor="middle">AUX 1, 2, 3 L / R</text>
+<text x="20.0" y="178.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#a0a0a0" text-anchor="start">après la somme des voies</text>
+<rect x="20.0" y="194.0" width="94.0" height="50.0" rx="5.0" fill="#3a3b41"/>
+<text x="67.0" y="215.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">somme des</text>
+<text x="67.0" y="231.1" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">8 voies</text>
+<path d="M114.0 219.0 L141.0 219.0" stroke="#a0a0a0" stroke-width="1.8" fill="none"/>
+<path d="M141.0 219.0 l-7 -4 v8 z" fill="#a0a0a0"/>
+<rect x="142.0" y="194.0" width="94.0" height="50.0" rx="5.0" fill="#ffb31a"/>
+<text x="189.0" y="215.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#111111" text-anchor="middle">EFFETS</text>
+<text x="189.0" y="231.1" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#111111" text-anchor="middle">FREEZE</text>
+<path d="M236.0 219.0 L263.0 219.0" stroke="#a0a0a0" stroke-width="1.8" fill="none"/>
+<path d="M263.0 219.0 l-7 -4 v8 z" fill="#a0a0a0"/>
+<rect x="264.0" y="194.0" width="94.0" height="50.0" rx="5.0" fill="#3a3b41"/>
+<text x="311.0" y="215.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">niveau</text>
+<text x="311.0" y="231.1" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#ececec" text-anchor="middle">MASTER</text>
+<path d="M358.0 219.0 L385.0 219.0" stroke="#a0a0a0" stroke-width="1.8" fill="none"/>
+<path d="M385.0 219.0 l-7 -4 v8 z" fill="#a0a0a0"/>
+<text x="392.0" y="224.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="bold" fill="#ececec" text-anchor="start">MAIN L / R</text>
+</svg>

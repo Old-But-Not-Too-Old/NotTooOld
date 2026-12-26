@@ -176,6 +176,31 @@ draft_docs: |
   img/SeqFM_screen_syn1.png
   img/SeqFM_screen_syn2.png
   img/SeqFM_screen_trig.png
+  LiveDesk.md
+  LiveDesk.en.md
+  img/LiveDesk_en_controller.svg
+  img/LiveDesk_en_gestures.svg
+  img/LiveDesk_en_leds.svg
+  img/LiveDesk_en_loop.svg
+  img/LiveDesk_en_path.svg
+  img/LiveDesk_en_screen_zones.svg
+  img/LiveDesk_fr_controller.svg
+  img/LiveDesk_fr_gestures.svg
+  img/LiveDesk_fr_leds.svg
+  img/LiveDesk_fr_loop.svg
+  img/LiveDesk_fr_path.svg
+  img/LiveDesk_fr_screen_zones.svg
+  img/LiveDesk_panel.png
+  img/LiveDesk_screen_chan.png
+  img/LiveDesk_screen_eq.png
+  img/LiveDesk_screen_filt.png
+  img/LiveDesk_screen_fx.png
+  img/LiveDesk_screen_lfo.png
+  img/LiveDesk_screen_loop.png
+  img/LiveDesk_screen_monitor.png
+  img/LiveDesk_screen_recall.png
+  img/LiveDesk_screen_save.png
+  img/LiveDesk_screen_send.png
   SeqTwine.md
   SeqTwine.en.md
   img/SeqTwine_en_controllers.svg
