@@ -19,12 +19,13 @@ rangée de boutons du haut changent de rôle.
 Au programme :
 
 - 8 voies : **4 stéréo et 4 mono**, avec gain, filtre, EQ 3 bandes, mute, solo, volume et panoramique ;
-- **8 boucles** indépendantes, de 120 s au plus : overdub, vitesse de −2× à +2×, bouclage en fondu ;
+- **8 boucles** indépendantes, de 180 s au plus : overdub, vitesse de −2× à +2×, bouclage en fondu ;
 - des boucles **calées sur l'horloge**, qui rattrapent un appui un peu en retard ;
 - 3 départs **AUX** stéréo, avant ou après le fader ;
 - 8 effets à tenir ou à verrouiller : ROLL, TAPE, GATE, DRIVE, CRUSH, FILTER, DELAY, EQ, plus **FREEZE** ;
 - 4 **LFO** à deux destinations chacun, dont on voit l'action à l'écran ;
-- 8 **presets** qui rappellent toute la console d'un geste.
+- une page **MAST** pour adapter les quatre sorties à la salle : filtres, limiteur, graves en mono, et un **DUCK** ;
+- 8 **presets** qui rappellent toute la console d'un geste, et 8 autres pour chaque page de potards.
 
 ## Sommaire
 
@@ -91,7 +92,7 @@ Avec une horloge sur CLOCK, l'étape 4 change un peu : l'enregistrement commence
 | Contrôle | Rôle |
 |---|---|
 | **8 faders** | Volume des voies 1 à 8, toujours |
-| **24 potards** | La page affichée : 7 pages (§ 6) |
+| **24 potards** | La page affichée : 8 pages (§ 6) |
 | **8 boutons du bas** | La boucle des voies 1 à 8, toujours (§ 5) |
 | **8 boutons du haut** | Selon le mode choisi à droite |
 | **DEVICE, MUTE, SOLO, RECORD ARM** | Le mode des boutons du haut |
@@ -106,23 +107,38 @@ Avec une horloge sur CLOCK, l'étape 4 change un peu : l'enregistrement commence
 | **DEVICE** (au départ) | jouent les 8 **effets** (§ 7) |
 | **MUTE** | coupent les voies |
 | **SOLO** | isolent des voies |
-| **RECORD ARM** | arrêtent, relancent ou effacent les **boucles** (§ 5.2). La page LOOP s'ouvre en même temps |
+| **RECORD ARM** | arrêtent, relancent ou effacent les **boucles** (§ 5.2) |
 
-- **Appui court** : le mode reste.
+- **Appui court** : le mode reste. La page de potards ne change pas.
+- **Double-clic** : le mode reste et sa page s'ouvre. Un nouveau double-clic ouvre la deuxième page, puis revient à la
+  première.
 - **Bouton tenu** : mode temporaire. Au relâchement, le mode précédent revient (et la page précédente, pour
   RECORD ARM). Exemple : restez en MUTE, tenez DEVICE, lancez un ROLL, relâchez : vous êtes de nouveau en
   MUTE.
+
+| Double-clic sur… | 1re page | 2e page |
+|---|---|---|
+| **DEVICE** | FX | LFO |
+| **MUTE** | SEND | CHAN |
+| **SOLO** | FILT | EQ |
+| **RECORD ARM** | LOOP | – |
+
+**RECORD ARM tenu** montre la page LOOP le temps du geste.
 
 Un effet tenu s'arrête quand on lâche **son** bouton, même si le mode a changé entre-temps.
 
 ### 3.2 Des potards sans saut de valeur
 
-Un même potard sert à 7 pages : sa position ne correspond donc pas toujours à la valeur affichée. LiveDesk
+Un même potard sert à 8 pages : sa position ne correspond donc pas toujours à la valeur affichée. LiveDesk
 ne fait **jamais sauter** une valeur, et n'a pas de zone morte : le réglage bouge dès que le potard bouge,
 et le rejoint au fil du mouvement. Les deux arrivent en butée ensemble ; à partir de là, ils sont alignés.
 
 Les faders suivent la même règle, après le chargement d'un patch ou le rappel d'un preset. Pour réaligner
 un fader d'un coup, poussez-le en butée.
+
+**Une exception : SPEED** (page LOOP). Ce potard n'agit qu'une fois arrivé à la valeur actuelle : une boucle remise à 1×
+y reste donc tant que le potard n'a pas atteint 1×. En attendant, un trait blanc montre sa position sous la valeur, et
+le bas de l'écran l'écrit (KNOB).
 
 **SHIFT + potard** (tournez-le d'un cran) ramène le réglage à sa valeur par défaut.
 
@@ -148,9 +164,10 @@ Quatre conséquences utiles en jouant :
 - **Les départs AUX sont pris avant le fader** (PRE). Fader baissé, la voie continue d'alimenter vos effets
   externes : on peut n'en faire entendre que la reverb. Le menu fait passer chaque AUX **après** le
   fader (POST) : il suit alors le volume et le panoramique. MUTE coupe les départs dans les deux cas.
-- **Les effets n'agissent que sur MAIN.** Pendant un ROLL ou un FREEZE, les AUX continuent sans changement.
+- **Les effets n'agissent que sur MAIN**, et seulement sur les voies choisies (toutes au départ, § 7.4). Pendant un ROLL ou un FREEZE, les AUX continuent sans changement.
 
-Chaque sortie a un **limiteur doux**, transparent jusqu'à 7 V.
+Chaque sortie passe ensuite par la page **MAST** (§ 6.8) : niveau, filtres et **limiteur**, réglé sur 7 V au départ. Le
+limiteur retarde les quatre sorties de 1,3 ms, toutes de la même façon.
 
 ## 5. Les boucles
 
@@ -169,7 +186,7 @@ Le bouton du bas fait tout, dans tous les modes :
 | arrêtée | la relance depuis le début |
 
 - **Effacer** : tenez le bouton **1 s**. Il clignote en rouge, puis la boucle disparaît.
-- **Durée maximale** : 120 s. À la limite, l'enregistrement s'arrête et la lecture commence.
+- **Durée maximale** : 180 s. À la limite, l'enregistrement s'arrête et la lecture commence.
 - **L'overdub** ajoute l'entrée à la boucle. **FDBK** (page LOOP) règle ce qui reste de l'ancien : 100 %, les
   couches s'ajoutent ; 80 %, les anciennes s'éloignent peu à peu ; 0 %, la nouvelle prise remplace l'ancienne.
   Une saturation douce évite les excès quand les couches s'accumulent.
@@ -186,6 +203,9 @@ En mode **RECORD ARM**, les boutons du haut arrêtent et relancent :
 
 Tenez RECORD ARM le temps d'un arrêt : au relâchement, vous retrouvez le mode et la page d'avant.
 
+**Toutes les boucles à 1×** : tenez RECORD ARM et appuyez sur le bouton du bas **8**. Tant que RECORD ARM est tenu,
+ce bouton est ambre si au moins une boucle n'est pas à 1×. Les boutons du bas 1 à 7 restent ceux des boucles.
+
 ### 5.3 Boucles calées sur l'horloge
 
 Le menu *Loops start and end on* choisit sur quoi les boucles se calent :
@@ -198,6 +218,10 @@ Le menu *Loops start and end on* choisit sur quoi les boucles se calent :
 | **Bar** | à la prochaine mesure (4 temps) |
 
 - Le bouton **clignote** pendant l'attente. Un nouvel appui annule la demande.
+- **Quatre carrés en haut de l'écran** montrent les temps de la mesure ; le premier est jaune. Ils n'apparaissent que si
+  les boucles se calent sur l'horloge.
+- Quand une boucle attend la mesure, sa case affiche **le nombre de temps restants** (4, 3, 2, 1), sur les pages SEND,
+  LOOP, EQ et CHAN.
 - **Un appui un peu en retard est rattrapé** : jusqu'à 150 ms après le temps, il compte comme à l'heure. Le
   début qui manque est repris dans une courte mémoire de l'entrée.
 - L'**arrêt**, l'**overdub** et l'**effacement** sont toujours immédiats.
@@ -220,7 +244,8 @@ moitié de la boucle.
 
 ## 6. Les pages de potards
 
-**▲ ▼** passent d'une page à l'autre ; **SHIFT + bouton du bas 1 à 7** y va directement. Sur les pages 1 à 4
+**▲ ▼** passent d'une page à l'autre ; **SHIFT + bouton du bas 1 à 8** y va directement (la page 8
+ne s'ouvre que comme cela). Sur les pages 1 à 4
 et 7, une colonne = une voie, juste au-dessus de son fader.
 
 | Page | Rangée 1 | Rangée 2 | Rangée 3 |
@@ -229,9 +254,10 @@ et 7, une colonne = une voie, juste au-dessus de son fader.
 | **2 LOOP** | SPEED | FDBK | MIX |
 | **3 EQ** | HIGH | MID | LOW |
 | **4 CHAN** | GAIN | PAN | SEAM |
-| **5 FX** | 1er réglage de chaque effet | 2e réglage de chaque effet | FADE, MIX, –, –, AUX1, AUX2, AUX3, MAST |
+| **5 FX** | 1er réglage de chaque effet | 2e réglage de chaque effet | FADE, MIX |
 | **6 LFO** | SPD, WAVE | DEST, DEP (1) | DEST, DEP (2) |
 | **7 FILT** | CUT | RES | TYPE |
+| **8 MAST** | LIM, DUCK, SRC, LFO, LCUT × 4 | MONO, –, DPTH, –, HCUT × 4 | TILT, –, REL, –, niveaux AUX1 à 3 et MAIN |
 
 ### 6.1 SEND : les départs AUX
 
@@ -254,8 +280,8 @@ départs est ouvert.
 | **FDBK** | Ce qui reste de la boucle à chaque passage en overdub (§ 5.1) |
 | **MIX** | À gauche (IN), l'entrée seule ; au centre (BOTH), entrée et boucle à plein niveau ; à droite (LOOP), la boucle seule |
 
-La hauteur change avec la vitesse, comme sur une bande : 0,5× = une octave plus bas. **SHIFT + bouton du
-bas 8** ramène toutes les boucles à 1×.
+La hauteur change avec la vitesse, comme sur une bande : 0,5× = une octave plus bas. **RECORD ARM tenu +
+bouton du bas 8** ramène toutes les boucles à 1×.
 
 Cette page affiche aussi la longueur de chaque boucle en secondes.
 
@@ -269,7 +295,9 @@ Cette page affiche aussi la longueur de chaque boucle en secondes.
 | **MID** | médiums, autour de 1 kHz |
 | **LOW** | graves, sous 200 Hz environ |
 
-De **−24 à +9 dB**, neutre au centre. L'EQ agit aussi sur les départs AUX.
+De **−24 à +9 dB**, neutre au centre. Chaque barre part du centre : vers la gauche, la bande est baissée ; vers la
+droite, elle est montée. La valeur exacte du dernier potard tourné est écrite en bas de l'écran. L'EQ agit aussi
+sur les départs AUX.
 
 ### 6.4 CHAN : gain, panoramique, fondu
 
@@ -278,10 +306,10 @@ De **−24 à +9 dB**, neutre au centre. L'EQ agit aussi sur les départs AUX.
 | Potard | Action |
 |---|---|
 | **GAIN** | Niveau d'entrée, jusqu'à +12 dB (0 dB au centre). Il est enregistré avec la boucle |
-| **PAN** | Panoramique ; sur les voies stéréo, balance gauche / droite |
+| **PAN** | Panoramique ; sur les voies stéréo, balance gauche / droite. La barre part du centre, vers le côté choisi |
 | **SEAM** | Durée du fondu de bouclage, à régler avant d'enregistrer (§ 5.4) |
 
-### 6.5 FX : les effets et les niveaux de sortie
+### 6.5 FX : les effets
 
 <p align="center"><img src="img/LiveDesk_screen_fx.png" alt="Page FX" width="480"></p>
 
@@ -294,10 +322,6 @@ La troisième rangée est commune :
 |---|---|
 | 1 **FADE** | Durée d'entrée et de sortie des effets, de 5 ms à 10 s |
 | 2 **MIX** | Dosage entre le mix d'origine et le mix traité (100 % par défaut) |
-| 5, 6, 7 **AUX1, AUX2, AUX3** | Niveau des sorties AUX |
-| 8 **MAST** | Niveau de la sortie MAIN |
-
-Les quatre niveaux vont jusqu'à +3 dB.
 
 ### 6.6 LFO : quatre modulations
 
@@ -348,11 +372,63 @@ filtre est ouvert (il ne change alors rien au son) ou la voie coupée.
 Le filtre est placé **après la boucle**, pour balayer un son déjà enregistré. L'option de menu *Filters
 before the loops (recorded)* le place avant : son mouvement est alors enregistré dans la boucle.
 
+### 6.8 MAST : les quatre sorties
+
+<p align="center"><img src="img/LiveDesk_screen_mast.png" alt="Page MAST" width="480"></p>
+
+Cette page prépare le module pour la salle et la sono. On la règle avant de jouer ; c'est pourquoi **▲ ▼ la sautent** :
+seul **SHIFT + bouton du bas 8** l'ouvre.
+
+**Les sorties**, une par colonne : 5 = AUX1, 6 = AUX2, 7 = AUX3, 8 = MAIN.
+
+| Potard | Action |
+|---|---|
+| **LCUT** (coupe-bas) | Enlève ce qui est sous la fréquence choisie, de 20 Hz à 1 kHz. À fond à gauche : OFF. Pente de 24 dB/octave sur MAIN, 12 sur les AUX |
+| **HCUT** (coupe-haut) | Enlève ce qui est au-dessus, de 500 Hz à 20 kHz (12 dB/octave). À fond à droite : OFF |
+| **AUX1, AUX2, AUX3, MAIN** | Niveau de la sortie, jusqu'à +3 dB |
+
+**Pour l'ensemble** :
+
+| Potard | Action |
+|---|---|
+| **LIM** | Plafond du limiteur des quatre sorties, de 1 à 7 V. Au-dessus, le volume baisse tout seul, sans distordre |
+| **MONO** | Met en mono les graves de MAIN sous la fréquence choisie, de 40 à 200 Hz. À gauche : OFF |
+| **TILT** | Couleur de MAIN : à gauche plus sombre, à droite plus claire (±6 dB) |
+| **LFO** | Dose les quatre LFO à la fois, de 0 à 100 % |
+
+**DUCK** : une voie creuse le volume de toutes les autres, par exemple un kick sous des nappes.
+
+| Potard | Action |
+|---|---|
+| **DUCK** | ON ou OFF. Sur OFF, rien n'est calculé |
+| **SRC** | La voie qui commande, de 1 à 8 |
+| **DPTH** | Quantité : à 100 %, les autres voies s'effacent |
+| **REL** | Temps de retour, de 30 ms à 2 s |
+
+La source agit même **fader fermé** (on n'entend alors que le creux), mais plus si elle est coupée par MUTE. Les départs
+AUX des autres voies sont creusés aussi.
+
+En haut de l'écran : les dB retirés par le limiteur, l'action de DUCK, et le niveau de chaque sortie avec le plafond (trait
+clair). Une sortie limitée passe au rouge, et la barre rouge à sa droite montre combien.
+
+Quelques réglages de départ :
+
+| But | Réglage |
+|---|---|
+| Protéger de grosses enceintes des infrabasses | **LCUT** de MAIN vers 30 Hz |
+| Des graves solides sur une grande sono | **MONO** vers 120 Hz |
+| Une reverb claire, sans basses brouillonnes | **LCUT** de son AUX vers 200 Hz, **HCUT** vers 7 kHz |
+| Se protéger d'une erreur de volume | **LIM** vers 5 V |
+
+> Le limiteur agit sur chaque sortie, **avant** votre mixeur externe : il ne protège ni de l'addition des quatre sorties, ni
+> d'un effet externe qui s'emballe. Gardez un limiteur en bout de chaîne, sur la sono.
+
 ## 7. Jouer les effets
 
 ### 7.1 Tenir, verrouiller, caler
 
-En mode **DEVICE**, les 8 boutons du haut jouent les 8 effets, sur le mix entier.
+En mode **DEVICE**, les 8 boutons du haut jouent les 8 effets, sur toutes les voies ou sur celles que vous
+choisissez (§ 7.4).
 
 - **Tenir** : l'effet dure tant que le bouton est enfoncé. On peut en tenir plusieurs.
 - **LATCH** (SHIFT + DEVICE) : chaque bouton devient un interrupteur. Les effets tenus à cet instant restent
@@ -388,13 +464,26 @@ Les effets s'enchaînent dans l'ordre des boutons, de 1 à 8.
 
 ### 7.3 FREEZE
 
-**► tenue** : le mix se fige en une **nappe continue**, tirée des deux dernières secondes. FREEZE est placé avant
+**► tenue** : le mix se fige en une **nappe continue**, tirée des deux dernières secondes. Elle dure aussi longtemps que
+vous tenez le bouton, sans répétition régulière. FREEZE est placé avant
 les huit effets : on peut donc filtrer, hacher ou saturer la nappe. FADE règle aussi son entrée et sa sortie.
 
 FREEZE sert à tenir un accord pendant qu'on prépare la suite : coupez des voies, changez de preset, relancez
 des boucles, puis relâchez.
 
-### 7.4 Quelques idées
+### 7.4 Choisir les voies qui passent dans les effets
+
+**SHIFT + bouton du haut 1 à 8** met la voie dans les effets ou l'en sort, quel que soit le mode. Une voie hors des
+effets rejoint le mix juste après eux : elle reste intacte pendant qu'un effet ou un FREEZE transforme les autres.
+
+<p align="center"><img src="img/LiveDesk_screen_tracks.png" alt="Voies envoyées dans les effets, SHIFT tenu" width="480"></p>
+
+- Tant que **SHIFT** est tenu, les LED du haut montrent le choix : verte = dans les effets, éteinte = hors des effets.
+  L'écran le montre aussi, en vert, après un court instant.
+- La page **FX** l'affiche en permanence, sous les 8 effets.
+- Le choix vaut pour les 8 effets et FREEZE à la fois. Il est enregistré dans les presets de la console.
+
+### 7.5 Quelques idées
 
 | Idée | Comment |
 |---|---|
@@ -403,12 +492,17 @@ des boucles, puis relâchez.
 | **Drone qui respire** | LFO en SRND lent sur **CUT** d'une voie, un autre en SIN sur son **PAN** |
 | **Couche d'octave** | la même boucle sur deux voies, la seconde à **SPEED** 0,5× |
 | **Reverb seule** | montez un départ AUX, baissez le fader : seul l'effet externe s'entend |
+| **Kick intact** | sortez la voie du kick des effets, puis tenez **►** ou **FILT** : les nappes changent, le kick continue |
 | **Roulement** | QUANT, **ROLL** en 1/8, puis LEN vers 1/32 sans lâcher |
 
 ## 8. Les presets
 
-LiveDesk garde **8 presets**. Un preset contient toute la console : les 24 potards de chaque page, les faders, les
-mutes, LATCH, QUANT, et trois options du menu (place des AUX et des filtres, calage des boucles).
+LiveDesk a deux sortes de presets : ceux de la **console entière** et ceux d'**une page**.
+
+### 8.1 Les presets de la console
+
+LiveDesk garde **8 presets** de console. Un preset contient toute la console : les 24 potards de chaque page, les faders, les
+mutes, les voies envoyées dans les effets, LATCH, QUANT, et trois options du menu (place des AUX et des filtres, calage des boucles).
 
 | Geste | Action |
 |---|---|
@@ -433,8 +527,29 @@ Au rappel d'un preset :
 
 Pour **renoncer** à remplacer un preset, relâchez ▲ avant la fin de la seconde.
 
-Le menu du module enregistre les 8 presets dans un fichier `.livedesk`, pour les reprendre dans un autre
-patch.
+### 8.2 Les presets de page
+
+Chaque page de potards a aussi **8 presets à elle** : par exemple 8 réglages d'EQ ou 8 jeux de LFO, à rappeler sans
+toucher au reste. Le geste est le même, avec les boutons **du bas** :
+
+| Geste | Action |
+|---|---|
+| **▲ tenue + bouton du bas** | **Enregistre** les 24 potards de la page affichée. Case pleine : tenez le bouton **1 s** |
+| **▼ tenue + bouton du bas** | **Rappelle** ce preset, sur cette page seulement |
+
+- L'écran montre deux rangées de cases : **ALL** pour la console (boutons du haut), et le nom de la page pour ses
+  presets (boutons du bas). Les LED du bas suivent les mêmes couleurs que celles du haut.
+- Le dernier preset de page utilisé est écrit en haut de l'écran, après le nom de la page : « 3 EQ P2 ».
+- Faders, mutes et solos ne changent pas.
+- **Page MAST** : ses presets sont vos réglages **par salle**. Les presets de la console n'y touchent pas : aucun saut de
+  volume en plein set. À l'inverse, **DUCK** et la dose des **LFO** suivent la musique : ils sont dans les presets de la
+  console, pas dans ceux de cette page.
+- Rappeler un preset de console n'efface pas les presets de page.
+
+### 8.3 Dans un fichier
+
+Le menu du module enregistre tous les presets, console et pages, dans un fichier `.livedesk`, pour les reprendre dans
+un autre patch.
 
 ## 9. Tous les gestes
 
@@ -442,24 +557,29 @@ patch.
 
 | Geste | Action |
 |---|---|
-| **SHIFT** (◄) **+ bouton du bas 1 à 7** | Page de potards directe |
-| **SHIFT + bouton du bas 8** | Toutes les boucles à 1× |
+| **SHIFT** (◄) **+ bouton du bas 1 à 8** | Page de potards directe |
+| **RECORD ARM tenu + bouton du bas 8** | Toutes les boucles à 1× |
 | **SHIFT + potard** | Réglage à sa valeur par défaut |
 | **SHIFT + DEVICE** | LATCH des effets |
 | **SHIFT + MUTE** / **SHIFT + SOLO** | Enlève tous les mutes / tous les solos |
 | **SHIFT + RECORD ARM** | QUANT des effets |
 | **SHIFT + ►** | TAP tempo |
 | **MUTE tenu + bouton du bas 1, 2, 3** | Tous les départs AUX1, AUX2 ou AUX3 à zéro |
-| **▲ tenue + bouton du haut** | Enregistre un preset |
-| **▼ tenue + bouton du haut** | Rappelle un preset |
+| **SHIFT + bouton du haut** | Voie dans les effets, ou hors des effets |
+| **▲ tenue + bouton du haut** | Enregistre un preset de la console |
+| **▼ tenue + bouton du haut** | Rappelle un preset de la console |
+| **▲ tenue + bouton du bas** | Enregistre un preset de la page |
+| **▼ tenue + bouton du bas** | Rappelle un preset de la page |
 | **Mode tenu + bouton du haut** | Mode temporaire |
+| **Double-clic sur un bouton de mode** | Ouvre la page de ce mode, puis la deuxième (§ 3.1) |
 | **Bouton de boucle tenu 1 s** | Efface la boucle |
 
 ## 10. L'écran
 
 <p align="center"><img src="img/LiveDesk_fr_screen_zones.svg" alt="Les zones de l'écran" width="760"></p>
 
-- **En-tête** : la page, le mode des boutons du haut (BTN:FX, BTN:MUTE…), puis SHIFT, LTCH, QNT et FREEZE quand
+- **En-tête** : la page (et son dernier preset), le mode des boutons du haut (BTN:FX, BTN:MUTE…), les temps de
+  la mesure (§ 5.3), puis SHIFT, LTCH, QNT et FREEZE quand
   ils sont actifs. La ligne juste dessous est le niveau de MAIN.
 - **Les 8 voies** : leur numéro, **M** ou **S** (mute, solo), l'état de la boucle, sa position, le vumètre et le fader.
 - **Les 24 potards** de la page.
@@ -467,27 +587,30 @@ patch.
   preset (P1 à P8) et le tempo, précédé de **CLK** s'il vient de l'entrée CLOCK. **NO MIDI** : rien n'a encore
   été reçu du contrôleur.
 
-| État affiché | Boucle |
+| Symbole | Boucle |
 |---|---|
-| **REC** | en enregistrement ; la barre montre la part de la durée maximale déjà utilisée |
-| **PLY** | en lecture ; la barre avance (ou recule, à l'envers) |
-| **DUB** | en overdub |
-| **STP** | arrêtée |
+| **Rond rouge** | en enregistrement ; la barre montre la part de la durée maximale déjà utilisée |
+| **Triangle vert** | en lecture ; la barre avance (ou recule, à l'envers) |
+| **Rond jaune** | en overdub |
+| **Carré gris** | arrêtée |
 | rien | vide |
 
-Un état qui clignote attend son temps ou sa mesure.
+Un symbole qui clignote attend son temps ou sa mesure. Sur la page LOOP, la longueur en secondes prend sa place, dans
+la même couleur.
 
-**Vumètres** : vert jusqu'à 5 V, ambre au-dessus, rouge au-delà de 7 V. Si celui de MAIN est souvent rouge, le
-limiteur travaille : baissez **MAST** (page FX) ou les faders.
+**Vumètres** : vert jusqu'à 5 V, ambre au-dessus, rouge au-delà de 7 V. Celui de MAIN passe aussi au
+rouge quand son limiteur travaille : si cela arrive souvent, baissez les faders ou le niveau **MAIN** (page MAST).
 
 ## 11. Tempo et horloge
 
 Un seul tempo sert aux boucles, aux LFO et aux effets.
 
 - **Avec CLOCK** : le module suit l'horloge. Indiquez ce que vaut une impulsion dans le menu *CLOCK input* :
-  1/16, 1/8, 1/4 ou 24 PPQN. Si l'horloge s'arrête, le dernier tempo continue ; quand elle repart, sa première
+  1/16, 1/8, 1/4 ou 24 PPQN. **1/16** suit le plus vite les changements de tempo ; si votre horloge a du swing, préférez
+  **1/4**. Vérifiez que le tempo affiché est bien celui de votre horloge. Si l'horloge s'arrête, le dernier tempo continue ; quand elle repart, sa première
   impulsion est le temps 1.
 - **Sans CLOCK** : tapez le tempo avec **SHIFT + ►**, au moins deux fois, entre 30 et 300 BPM.
+- **Une mesure** compte toujours 4 temps.
 - **RESET** fait de l'instant présent le temps 1 d'une mesure, et ramène les boucles calées à leur début.
 
 Si les boucles commencent au mauvais endroit de la mesure, il manque le RESET : reliez celui de votre
@@ -497,8 +620,10 @@ séquenceur.
 
 | Option | Rôle |
 |---|---|
-| *Recall preset*, *Save to preset* | Les 8 presets, à la souris |
-| *Save the 8 presets to a file…*, *Load 8 presets from a file…* | Fichier `.livedesk`. Le chargement remplace les 8 presets |
+| *Recall preset*, *Save to preset* | Les 8 presets de la console, à la souris |
+| *Recall preset of page X*, *Save to preset of page X* | Les 8 presets de la page affichée |
+| *Channels in the effects* | Voies qui passent dans les effets (§ 7.4) |
+| *Save all the presets to a file…*, *Load presets from a file…* | Fichier `.livedesk`. Le chargement remplace tous les presets. Un fichier plus ancien, sans presets de page, laisse ceux-ci en place |
 | *Loops start and end on* | Calage des boucles : *Auto*, *Free*, *Beat*, *Bar* (§ 5.3) |
 | *Filters before the loops (recorded)* | Place des filtres (§ 6.7) |
 | *CLOCK input* | Valeur d'une impulsion (§ 11) |
@@ -513,7 +638,7 @@ séquenceur.
 | Avec le patch | Perdu à la fermeture |
 |---|---|
 | Tous les réglages, faders et mutes | **Le contenu des boucles** |
-| Les 8 presets | Les solos |
+| Les presets de la console et des pages | Les solos |
 | Page, mode, tempo, options du menu | Les effets en cours |
 
 Pour garder une boucle, enregistrez-la avec un module d'enregistrement avant de fermer Rack.
@@ -562,17 +687,19 @@ automatiquement : dans le menu du module, réglez *Controller MIDI input* et *Co
 
 ### Mémoire et longueur des boucles
 
-Huit boucles de 120 s occupent environ 138 Mo. Si la mémoire manque, parce que d'autres modules du patch en
+Huit boucles de 180 s occupent environ 210 Mo, soit plus de 80 % de la mémoire du MetaModule avec LiveDesk seul. Si la mémoire manque, parce que d'autres modules du patch en
 utilisent beaucoup, la durée maximale est **réduite automatiquement** : lisez-la dans le menu, *Longest loop*.
 
 ### Processeur
 
-Un module tourne sur un seul des deux cœurs du MetaModule. D'après des mesures faites sur ordinateur,
-LiveDesk devrait demander **environ 30 % en usage normal**, et un peu plus de 50 % avec tout en marche à la
-fois. Ce sont des **estimations**, pas encore des mesures sur le MetaModule. Pour alléger :
+Un module tourne sur un seul des deux cœurs du MetaModule. Mesuré sur le MetaModule, LiveDesk
+seul dans le patch demande **65 % au plus**, avec les 8 boucles, tous les filtres et tous les LFO en marche. Cette
+mesure date d'avant la page MAST, qui en ajoute un peu.
+Pour alléger :
 
 - laissez à 0 dB les bandes d'EQ inutiles : elles ne sont pas calculées ;
 - laissez ouverts les filtres inutiles (CUT à fond à droite en LP24 et LP12) : même chose ;
+- page MAST, laissez sur OFF ce qui ne sert pas (LCUT, HCUT, MONO, DUCK) : rien n'est calculé ;
 - évitez de cumuler beaucoup d'effets verrouillés.
 
 ### Presets et fichiers

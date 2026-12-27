@@ -19,12 +19,13 @@ roles.
 In short:
 
 - 8 channels: **4 stereo and 4 mono**, with gain, filter, 3-band EQ, mute, solo, volume and pan;
-- **8 independent loops**, up to 120 s: overdub, speed from −2× to +2×, crossfaded loop point;
+- **8 independent loops**, up to 180 s: overdub, speed from −2× to +2×, crossfaded loop point;
 - loops **locked to the clock**, which make up for a slightly late press;
 - 3 stereo **AUX** sends, before or after the fader;
 - 8 effects to hold or latch: ROLL, TAPE, GATE, DRIVE, CRUSH, FILTER, DELAY, EQ, plus **FREEZE**;
 - 4 **LFOs** with two destinations each, whose action you see on the screen;
-- 8 **presets** that recall the whole desk in one gesture.
+- a **MAST** page to fit the four outputs to the room: filters, limiter, bass in mono, and a **DUCK**;
+- 8 **presets** that recall the whole desk in one gesture, and 8 more for each knob page.
 
 ## Contents
 
@@ -90,7 +91,7 @@ while waiting, § 5.3).
 | Control | Role |
 |---|---|
 | **8 faders** | Volume of channels 1 to 8, always |
-| **24 knobs** | The page shown: 7 pages (§ 6) |
+| **24 knobs** | The page shown: 8 pages (§ 6) |
 | **8 bottom buttons** | The loop of channels 1 to 8, always (§ 5) |
 | **8 top buttons** | Depend on the mode chosen on the right |
 | **DEVICE, MUTE, SOLO, RECORD ARM** | The mode of the top buttons |
@@ -105,22 +106,37 @@ while waiting, § 5.3).
 | **DEVICE** (at start) | play the 8 **effects** (§ 7) |
 | **MUTE** | mute the channels |
 | **SOLO** | solo channels |
-| **RECORD ARM** | stop, restart or clear the **loops** (§ 5.2). The LOOP page opens at the same time |
+| **RECORD ARM** | stop, restart or clear the **loops** (§ 5.2) |
 
-- **Short press**: the mode stays.
+- **Short press**: the mode stays. The knob page does not change.
+- **Double click**: the mode stays and its page opens. Another double click opens the second page, then goes back to the
+  first.
 - **Button held**: temporary mode. On release, the previous mode comes back (and the previous page, for
   RECORD ARM). Example: stay in MUTE, hold DEVICE, play a ROLL, release: you are back in MUTE.
+
+| Double click on… | 1st page | 2nd page |
+|---|---|---|
+| **DEVICE** | FX | LFO |
+| **MUTE** | SEND | CHAN |
+| **SOLO** | FILT | EQ |
+| **RECORD ARM** | LOOP | – |
+
+**RECORD ARM held** shows the LOOP page during the gesture.
 
 A held effect stops when you release **its** button, even if the mode has changed in the meantime.
 
 ### 3.2 Knobs without value jumps
 
-One knob serves 7 pages, so its position does not always match the value shown. LiveDesk **never makes a
+One knob serves 8 pages, so its position does not always match the value shown. LiveDesk **never makes a
 value jump**, and there is no dead zone: the setting moves as soon as the knob moves, and joins it along the
 way. Both reach the end of their travel together; from there on they are aligned.
 
 The faders follow the same rule after loading a patch or recalling a preset. To align a fader at once, push
 it to one end.
+
+**One exception: SPEED** (LOOP page). This knob acts only once it has reached the current value: a loop put back to 1×
+stays there until the knob gets to 1×. Meanwhile a white line shows its position under the value, and the bottom of
+the screen writes it (KNOB).
 
 **SHIFT + knob** (turn it one notch) returns the setting to its default value.
 
@@ -145,9 +161,10 @@ Four consequences that matter when playing:
 - **The AUX sends are taken before the fader** (PRE). With the fader down, the channel keeps feeding your
   external effects: you can let only its reverb be heard. The menu moves each AUX **after** the fader (POST):
   it then follows volume and pan. MUTE cuts the sends in both cases.
-- **The effects act on MAIN only.** During a ROLL or a FREEZE, the AUX outputs go on unchanged.
+- **The effects act on MAIN only**, and only on the chosen channels (all of them at first, § 7.4). During a ROLL or a FREEZE, the AUX outputs go on unchanged.
 
-Every output has a **soft limiter**, transparent up to 7 V.
+Every output then goes through the **MAST** page (§ 6.8): level, filters and **limiter**, set to 7 V at first. The limiter
+delays the four outputs by 1.3 ms, all of them alike.
 
 ## 5. The loops
 
@@ -166,7 +183,7 @@ The bottom button does it all, in every mode:
 | stopped | restarts it from the beginning |
 
 - **Clear**: hold the button for **1 s**. It blinks red, then the loop is gone.
-- **Longest loop**: 120 s. At the limit, recording stops and playback starts.
+- **Longest loop**: 180 s. At the limit, recording stops and playback starts.
 - **Overdub** adds the input to the loop. **FDBK** (LOOP page) sets how much of the old sound remains: at
   100 %, layers add up; at 80 %, the old ones slowly move away; at 0 %, the new take replaces the old one. A
   soft saturation keeps piled-up layers under control.
@@ -183,6 +200,9 @@ In **RECORD ARM** mode, the top buttons stop and restart:
 
 Hold RECORD ARM just for a stop: on release you are back in the previous mode and page.
 
+**Every loop at 1×**: hold RECORD ARM and press bottom button **8**. While RECORD ARM is held, this button is amber
+if at least one loop is not at 1×. Bottom buttons 1 to 7 are still those of the loops.
+
 ### 5.3 Loops locked to the clock
 
 The menu *Loops start and end on* chooses what the loops align to:
@@ -195,6 +215,10 @@ The menu *Loops start and end on* chooses what the loops align to:
 | **Bar** | on the next bar (4 beats) |
 
 - The button **blinks** while waiting. Another press cancels the request.
+- **Four squares at the top of the screen** show the beats of the bar; the first one is yellow. They appear only if the
+  loops align to the clock.
+- When a loop waits for the bar, its cell shows **the number of beats left** (4, 3, 2, 1), on the SEND, LOOP, EQ and
+  CHAN pages.
 - **A slightly late press is made up for**: up to 150 ms after the beat, it counts as on time. The missing
   start is taken from a short memory of the input.
 - **Stop**, **overdub** and **clear** are always immediate.
@@ -218,7 +242,8 @@ loop.
 
 ## 6. The knob pages
 
-**▲ ▼** go from page to page; **SHIFT + bottom button 1 to 7** goes straight to one. On pages 1 to 4 and 7,
+**▲ ▼** go from page to page; **SHIFT + bottom button 1 to 8** goes straight to one (page 8 opens only
+this way). On pages 1 to 4 and 7,
 one column = one channel, right above its fader.
 
 | Page | Row 1 | Row 2 | Row 3 |
@@ -227,9 +252,10 @@ one column = one channel, right above its fader.
 | **2 LOOP** | SPEED | FDBK | MIX |
 | **3 EQ** | HIGH | MID | LOW |
 | **4 CHAN** | GAIN | PAN | SEAM |
-| **5 FX** | 1st setting of each effect | 2nd setting of each effect | FADE, MIX, –, –, AUX1, AUX2, AUX3, MAST |
+| **5 FX** | 1st setting of each effect | 2nd setting of each effect | FADE, MIX |
 | **6 LFO** | SPD, WAVE | DEST, DEP (1) | DEST, DEP (2) |
 | **7 FILT** | CUT | RES | TYPE |
+| **8 MAST** | LIM, DUCK, SRC, LFO, LCUT × 4 | MONO, –, DPTH, –, HCUT × 4 | TILT, –, REL, –, levels AUX1 to 3 and MAIN |
 
 ### 6.1 SEND: the AUX sends
 
@@ -251,8 +277,8 @@ sends go to zero. While MUTE is held, an amber button means that at least one of
 | **FDBK** | What remains of the loop on each pass while overdubbing (§ 5.1) |
 | **MIX** | Left (IN), the input alone; centre (BOTH), input and loop at full level; right (LOOP), the loop alone |
 
-Pitch changes with speed, as on tape: 0.5× = one octave down. **SHIFT + bottom button 8** brings every loop
-back to 1×.
+Pitch changes with speed, as on tape: 0.5× = one octave down. **RECORD ARM held + bottom button 8**
+brings every loop back to 1×.
 
 This page also shows the length of each loop in seconds.
 
@@ -266,7 +292,9 @@ This page also shows the length of each loop in seconds.
 | **MID** | mids, around 1 kHz |
 | **LOW** | bass, below about 200 Hz |
 
-From **−24 to +9 dB**, neutral at the centre. The EQ also acts on the AUX sends.
+From **−24 to +9 dB**, neutral at the centre. Each bar starts from the centre: to the left, the band is cut; to the
+right, it is boosted. The exact value of the last knob turned is written at the bottom of the screen. The EQ also
+acts on the AUX sends.
 
 ### 6.4 CHAN: gain, pan, crossfade
 
@@ -275,10 +303,10 @@ From **−24 to +9 dB**, neutral at the centre. The EQ also acts on the AUX send
 | Knob | Action |
 |---|---|
 | **GAIN** | Input level, up to +12 dB (0 dB at the centre). It is recorded with the loop |
-| **PAN** | Pan; on the stereo channels, left / right balance |
+| **PAN** | Pan; on the stereo channels, left / right balance. The bar starts from the centre, towards the chosen side |
 | **SEAM** | Length of the loop crossfade, to set before recording (§ 5.4) |
 
-### 6.5 FX: the effects and the output levels
+### 6.5 FX: the effects
 
 <p align="center"><img src="img/LiveDesk_screen_fx.png" alt="FX page" width="480"></p>
 
@@ -291,10 +319,6 @@ The third row is common to all:
 |---|---|
 | 1 **FADE** | How long the effects take to come in and go out, from 5 ms to 10 s |
 | 2 **MIX** | Balance between the original mix and the processed mix (100 % by default) |
-| 5, 6, 7 **AUX1, AUX2, AUX3** | Level of the AUX outputs |
-| 8 **MAST** | Level of the MAIN output |
-
-The four levels go up to +3 dB.
 
 ### 6.6 LFO: four modulations
 
@@ -343,11 +367,62 @@ is open (it then leaves the sound untouched) or the channel muted.
 The filter sits **after the loop**, so you can sweep a sound already recorded. The menu option *Filters before
 the loops (recorded)* puts it before: its movement is then recorded in the loop.
 
+### 6.8 MAST: the four outputs
+
+<p align="center"><img src="img/LiveDesk_screen_mast.png" alt="MAST page" width="480"></p>
+
+This page prepares the module for the room and the PA. Set it before playing; that is why **▲ ▼ skip it**: only
+**SHIFT + bottom button 8** opens it.
+
+**The outputs**, one per column: 5 = AUX1, 6 = AUX2, 7 = AUX3, 8 = MAIN.
+
+| Knob | Action |
+|---|---|
+| **LCUT** (low cut) | Removes what is below the chosen frequency, from 20 Hz to 1 kHz. Fully left: OFF. Slope of 24 dB/octave on MAIN, 12 on the AUX outputs |
+| **HCUT** (high cut) | Removes what is above it, from 500 Hz to 20 kHz (12 dB/octave). Fully right: OFF |
+| **AUX1, AUX2, AUX3, MAIN** | Level of the output, up to +3 dB |
+
+**For the whole**:
+
+| Knob | Action |
+|---|---|
+| **LIM** | Ceiling of the limiter on the four outputs, from 1 to 7 V. Above it, the volume goes down by itself, without distortion |
+| **MONO** | Puts the bass of MAIN in mono below the chosen frequency, from 40 to 200 Hz. Left: OFF |
+| **TILT** | Tone of MAIN: darker to the left, brighter to the right (±6 dB) |
+| **LFO** | Sets the amount of the four LFOs at once, from 0 to 100 % |
+
+**DUCK**: one channel lowers the volume of all the others, for example a kick under pads.
+
+| Knob | Action |
+|---|---|
+| **DUCK** | ON or OFF. When OFF, nothing is computed |
+| **SRC** | The channel in command, 1 to 8 |
+| **DPTH** | Amount: at 100 %, the other channels disappear |
+| **REL** | Time to come back, from 30 ms to 2 s |
+
+The source works even with its **fader closed** (only the dip is heard), but not when it is muted. The AUX sends of the
+other channels are lowered too.
+
+At the top of the screen: the dB taken off by the limiter, the action of DUCK, and the level of each output with the
+ceiling (light line). A limited output turns red, and the red bar on its right shows by how much.
+
+A few starting points:
+
+| Goal | Setting |
+|---|---|
+| Protect large speakers from sub-bass | **LCUT** of MAIN around 30 Hz |
+| Solid bass on a large PA | **MONO** around 120 Hz |
+| A clear reverb, without muddy bass | **LCUT** of its AUX around 200 Hz, **HCUT** around 7 kHz |
+| Protection against a volume mistake | **LIM** around 5 V |
+
+> The limiter works on each output, **before** your external mixer: it protects neither from the sum of the four outputs
+> nor from an external effect that runs away. Keep a limiter at the end of the chain, on the PA.
+
 ## 7. Playing the effects
 
 ### 7.1 Hold, latch, quantize
 
-In **DEVICE** mode, the 8 top buttons play the 8 effects, on the whole mix.
+In **DEVICE** mode, the 8 top buttons play the 8 effects, on every channel or on those you choose (§ 7.4).
 
 - **Hold**: the effect lasts as long as the button is down. You can hold several.
 - **LATCH** (SHIFT + DEVICE): each button becomes a switch. The effects held at that moment stay on, hands
@@ -382,13 +457,26 @@ The effects are chained in the order of the buttons, from 1 to 8.
 
 ### 7.3 FREEZE
 
-**► held**: the mix freezes into a **continuous pad**, made from the last two seconds. FREEZE comes before the
+**► held**: the mix freezes into a **continuous pad**, made from the last two seconds. It lasts
+as long as you hold the button, without a regular repetition. FREEZE comes before the
 eight effects, so you can filter, chop or saturate the pad. FADE also sets how it comes in and goes out.
 
 FREEZE lets you hold a chord while you prepare what comes next: mute channels, change preset, restart loops,
 then release.
 
-### 7.4 A few ideas
+### 7.4 Choosing the channels that go through the effects
+
+**SHIFT + top button 1 to 8** puts the channel into the effects or takes it out, whatever the mode. A channel out of
+the effects joins the mix right after them: it stays intact while an effect or a FREEZE transforms the others.
+
+<p align="center"><img src="img/LiveDesk_screen_tracks.png" alt="Channels sent to the effects, SHIFT held" width="480"></p>
+
+- While **SHIFT** is held, the top LEDs show the choice: green = in the effects, off = out of them. The screen shows it
+  too, in green, after a short moment.
+- The **FX** page always shows it, under the 8 effects.
+- The choice applies to the 8 effects and FREEZE together. It is saved in the presets of the desk.
+
+### 7.5 A few ideas
 
 | Idea | How |
 |---|---|
@@ -397,12 +485,17 @@ then release.
 | **Breathing drone** | a slow SRND LFO on the **CUT** of a channel, another one in SIN on its **PAN** |
 | **Octave layer** | the same loop on two channels, the second at **SPEED** 0.5× |
 | **Reverb only** | raise an AUX send, pull the fader down: only the external effect is heard |
+| **Untouched kick** | take the kick channel out of the effects, then hold **►** or **FILT**: the pads change, the kick goes on |
 | **Drum roll** | QUANT, **ROLL** at 1/8, then LEN towards 1/32 without letting go |
 
 ## 8. The presets
 
-LiveDesk keeps **8 presets**. A preset holds the whole desk: the 24 knobs of every page, the faders, the mutes,
-LATCH, QUANT, and three menu options (place of the AUX sends and of the filters, loop alignment).
+LiveDesk has two kinds of presets: those of the **whole desk** and those of **one page**.
+
+### 8.1 The presets of the desk
+
+LiveDesk keeps **8 presets** of the desk. A preset holds the whole desk: the 24 knobs of every page, the faders, the mutes,
+the channels sent to the effects, LATCH, QUANT, and three menu options (place of the AUX sends and of the filters, loop alignment).
 
 | Gesture | Action |
 |---|---|
@@ -428,7 +521,28 @@ When a preset is recalled:
 
 To **give up** replacing a preset, release ▲ before the second is over.
 
-The module menu saves the 8 presets to a `.livedesk` file, to use them in another patch.
+### 8.2 The page presets
+
+Each knob page also has **8 presets of its own**: for example 8 EQ settings or 8 sets of LFOs, to recall without
+touching the rest. The gesture is the same, with the **bottom** buttons:
+
+| Gesture | Action |
+|---|---|
+| **▲ held + bottom button** | **Saves** the 24 knobs of the page shown. Filled slot: hold the button for **1 s** |
+| **▼ held + bottom button** | **Recalls** this preset, on this page only |
+
+- The screen shows two rows of slots: **ALL** for the desk (top buttons), and the name of the page for its presets
+  (bottom buttons). The bottom LEDs use the same colours as the top ones.
+- The last page preset used is written at the top of the screen, after the name of the page: “3 EQ P2”.
+- Faders, mutes and solos do not change.
+- **MAST page**: its presets are your settings **for each room**. The presets of the desk leave them alone: no jump of
+  volume in the middle of a set. **DUCK** and the **LFO** amount, on the other hand, follow the music: they are in the
+  presets of the desk, not in those of this page.
+- Recalling a preset of the desk does not erase the page presets.
+
+### 8.3 In a file
+
+The module menu saves all the presets, desk and pages, to a `.livedesk` file, to use them in another patch.
 
 ## 9. All the gestures
 
@@ -436,24 +550,29 @@ The module menu saves the 8 presets to a `.livedesk` file, to use them in anothe
 
 | Gesture | Action |
 |---|---|
-| **SHIFT** (◄) **+ bottom button 1 to 7** | Straight to a knob page |
-| **SHIFT + bottom button 8** | All the loops at 1× |
+| **SHIFT** (◄) **+ bottom button 1 to 8** | Straight to a knob page |
+| **RECORD ARM held + bottom button 8** | All the loops at 1× |
 | **SHIFT + knob** | Setting back to its default value |
 | **SHIFT + DEVICE** | LATCH of the effects |
 | **SHIFT + MUTE** / **SHIFT + SOLO** | Removes all mutes / all solos |
 | **SHIFT + RECORD ARM** | QUANT of the effects |
 | **SHIFT + ►** | TAP tempo |
 | **MUTE held + bottom button 1, 2, 3** | All the AUX1, AUX2 or AUX3 sends to zero |
-| **▲ held + top button** | Saves a preset |
-| **▼ held + top button** | Recalls a preset |
+| **SHIFT + top button** | Channel in or out of the effects |
+| **▲ held + top button** | Saves a preset of the desk |
+| **▼ held + top button** | Recalls a preset of the desk |
+| **▲ held + bottom button** | Saves a preset of the page |
+| **▼ held + bottom button** | Recalls a preset of the page |
 | **Mode held + top button** | Temporary mode |
+| **Double click on a mode button** | Opens the page of this mode, then the second one (§ 3.1) |
 | **Loop button held for 1 s** | Clears the loop |
 
 ## 10. The screen
 
 <p align="center"><img src="img/LiveDesk_en_screen_zones.svg" alt="The zones of the screen" width="760"></p>
 
-- **Header**: the page, the mode of the top buttons (BTN:FX, BTN:MUTE…), then SHIFT, LTCH, QNT and FREEZE when
+- **Header**: the page (and its last preset), the mode of the top buttons (BTN:FX, BTN:MUTE…), the beats of
+  the bar (§ 5.3), then SHIFT, LTCH, QNT and FREEZE when
   they are on. The line just below is the level of MAIN.
 - **The 8 channels**: their number, **M** or **S** (mute, solo), the state of the loop, its position, the meter
   and the fader.
@@ -462,27 +581,30 @@ The module menu saves the 8 presets to a `.livedesk` file, to use them in anothe
   preset (P1 to P8) and the tempo, preceded by **CLK** if it comes from the CLOCK input. **NO MIDI**: nothing has
   been received from the controller yet.
 
-| State shown | Loop |
+| Symbol | Loop |
 |---|---|
-| **REC** | recording; the bar shows how much of the longest possible loop is already used |
-| **PLY** | playing; the bar moves forward (or backward, in reverse) |
-| **DUB** | overdubbing |
-| **STP** | stopped |
+| **Red disc** | recording; the bar shows how much of the longest possible loop is already used |
+| **Green triangle** | playing; the bar moves forward (or backward, in reverse) |
+| **Yellow disc** | overdubbing |
+| **Grey square** | stopped |
 | nothing | empty |
 
-A blinking state is waiting for its beat or bar.
+A blinking symbol is waiting for its beat or bar. On the LOOP page, the length in seconds takes its place, in the
+same colour.
 
-**Meters**: green up to 5 V, amber above, red beyond 7 V. If the MAIN meter is often red, the limiter is
-working: turn down **MAST** (FX page) or the faders.
+**Meters**: green up to 5 V, amber above, red beyond 7 V. The MAIN meter also turns red when its limiter
+works: if this happens often, turn down the faders or the **MAIN** level (MAST page).
 
 ## 11. Tempo and clock
 
 One tempo serves the loops, the LFOs and the effects.
 
 - **With CLOCK**: the module follows the clock. Set what one pulse is worth in the *CLOCK input* menu: 1/16,
-  1/8, 1/4 or 24 PPQN. If the clock stops, the last tempo goes on; when it starts again, its first pulse is
+  1/8, 1/4 or 24 PPQN. **1/16** follows tempo changes fastest; if your clock has swing, prefer **1/4**. Check that the tempo shown is
+  that of your clock. If the clock stops, the last tempo goes on; when it starts again, its first pulse is
   beat 1.
 - **Without CLOCK**: tap the tempo with **SHIFT + ►**, at least twice, between 30 and 300 BPM.
+- **A bar** always has 4 beats.
 - **RESET** makes this moment beat 1 of a bar, and brings the clocked loops back to their beginning.
 
 If the loops start at the wrong place in the bar, RESET is missing: patch the one from your sequencer.
@@ -491,8 +613,10 @@ If the loops start at the wrong place in the bar, RESET is missing: patch the on
 
 | Option | Role |
 |---|---|
-| *Recall preset*, *Save to preset* | The 8 presets, with the mouse |
-| *Save the 8 presets to a file…*, *Load 8 presets from a file…* | `.livedesk` file. Loading replaces the 8 presets |
+| *Recall preset*, *Save to preset* | The 8 presets of the desk, with the mouse |
+| *Recall preset of page X*, *Save to preset of page X* | The 8 presets of the page shown |
+| *Channels in the effects* | Channels that go through the effects (§ 7.4) |
+| *Save all the presets to a file…*, *Load presets from a file…* | `.livedesk` file. Loading replaces all the presets. An older file, without page presets, leaves those in place |
 | *Loops start and end on* | Loop alignment: *Auto*, *Free*, *Beat*, *Bar* (§ 5.3) |
 | *Filters before the loops (recorded)* | Place of the filters (§ 6.7) |
 | *CLOCK input* | What one pulse is worth (§ 11) |
@@ -507,7 +631,7 @@ If the loops start at the wrong place in the bar, RESET is missing: patch the on
 | With the patch | Lost on closing |
 |---|---|
 | All the settings, faders and mutes | **The content of the loops** |
-| The 8 presets | The solos |
+| The presets of the desk and of the pages | The solos |
 | Page, mode, tempo, menu options | The effects in progress |
 
 To keep a loop, record it with a recorder module before closing Rack.
@@ -556,17 +680,18 @@ selected automatically: in the module menu, set *Controller MIDI input* and *Con
 
 ### Memory and loop length
 
-Eight loops of 120 s take about 138 MB. If memory is short, because other modules in the patch use a lot of
+Eight loops of 180 s take about 210 MB, more than 80 % of the memory of the MetaModule with LiveDesk alone. If memory is short, because other modules in the patch use a lot of
 it, the longest loop is **reduced automatically**: read it in the menu, *Longest loop*.
 
 ### Processor
 
-A module runs on only one of the two cores of the MetaModule. Going by measurements made on a computer,
-LiveDesk should need **about 30 % in normal use**, and a little over 50 % with everything running at once.
-These are **estimates**, not yet measurements on the MetaModule. To lighten the load:
+A module runs on only one of the two cores of the MetaModule. Measured on the MetaModule, LiveDesk
+alone in the patch needs **65 % at most**, with the 8 loops, all the filters and all the LFOs running. This
+measurement was made before the MAST page, which adds a little. To lighten the load:
 
 - leave the EQ bands you do not need at 0 dB: they are not computed;
 - leave the filters you do not need open (CUT fully right in LP24 and LP12): same thing;
+- on the MAST page, leave OFF what you do not use (LCUT, HCUT, MONO, DUCK): nothing is computed;
 - avoid piling up many latched effects.
 
 ### Presets and files

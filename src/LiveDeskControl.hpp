@@ -31,15 +31,17 @@ inline const char* loopName(int s) {
 }
 
 constexpr float kHoldMode = 0.35f;     // a mode button held longer comes back to the previous mode
+constexpr float kDoubleClick = 0.35f;  // from the release of the first click to the second press: opens the page of the mode
 constexpr float kHoldClear = 1.f;      // loop button, or top button in LOOP mode: hold to clear
 constexpr float kHoldSave = 1.f;       // UP + top button: hold to replace a preset (at once if empty)
-constexpr float kShowHeld = 0.15f;     // MUTE held: LEDs of the send buttons
+constexpr float kShowHeld = 0.15f;     // MUTE held: LEDs of the send buttons; RECORD ARM held: LED of the speed button
 constexpr float kHoldArrow = 0.6f;     // UP / DOWN: shorter = page change, longer = presets shown
+constexpr float kShowTracks = 0.35f;   // SHIFT held longer: the screen shows the tracks that go through the effects
 constexpr int kPresets = 8;
 constexpr float kDestWait = 0.3f;      // DEST knob still for this long: the LFO goes there, not to those passed on the way
 constexpr int kFx = holdfx::NUM_SLOTS; // the eight effects, then FREEZE
 enum Quant { Q_AUTO, Q_FREE, Q_BEAT, Q_BAR, kQuants };   // loops; AUTO: bars when CLOCK is patched, else free
-constexpr int kSpeedButton = 7;        // SHIFT + this bottom button: every loop at 1x
+constexpr int kSpeedButton = 7;        // RECORD ARM held + this bottom button: every loop at 1x
 constexpr float kStartFlash = 0.09f;   // the loop button goes dark for a moment at each start of the loop
 constexpr float kFlashMinLoop = 0.6f;  // ... for loops at least this long
 constexpr int kAuxButtons = 3;         // MUTE held + bottom buttons 1-3: every send of AUX 1-3 closed
@@ -56,6 +58,17 @@ inline float scaled(float v, int r0, int r1) {
     return v;
 }
 
+// SPEED only: the knob must reach the value before it acts (a loop put back to 1x stays there)
+inline bool reached(float v, int r0, int r1) {
+    const float t = 127.f * v;
+    return std::fabs(r0 - t) <= 1.f || (r0 - t) * (r1 - t) <= 0.f;
+}
+// pages opened by a double click on a mode button: the first one, then the second
+inline int modePage(int m, int k) {
+    static const int p[kModes][2] = {{PG_FX, PG_LFO}, {PG_SEND, PG_CHAN}, {PG_FILT, PG_EQ}, {PG_LOOP, PG_LOOP}};
+    return p[m][k];
+}
+
 // Everything the controller sets, except what is played live: solos, effects held, loops (audio)
 struct Preset {
     bool used = false;
@@ -65,8 +78,14 @@ struct Preset {
     bool auxPost[3] = {};
     int loopQuant = Q_AUTO;
     bool filterPre = false;
+    bool fxTrack[kCh];
+    Preset() { for (int c = 0; c < kCh; c++) fxTrack[c] = true; }
 };
-struct Bank { Preset p[kPresets]; };
+// The 24 knobs of one page; each page has its own eight
+struct PagePreset { bool used = false; float v[kRows][kCh] = {}; };
+struct Bank { Preset p[kPresets]; PagePreset page[kPages][kPresets]; };
+// MAST page: only the settings of the room; DUCK and the LFO amount go with the music, in the presets of the desk
+inline bool inPagePreset(int g, int c) { return isUsed(g, c) && (g < G_MST1 || g > G_MST3 || roomSetting(g, c)); }
 
 struct Control {
     Values val;
@@ -79,6 +98,10 @@ struct Control {
     int loopPending[kCh] = {};             // Looper::Pending: waiting for the beat
     float loopMax[kCh];                    // longest loop, seconds
     float bpm = 120.f, level[kCh] = {}, mainLevel = 0.f;   // from the sound engine; volts
+    float outLevel[4] = {}, limited[4] = {};      // AUX1-3, MAIN: volts before the limiter, how much it takes off (0-1)
+    float duckGain = 1.f;                  // of the channels lowered by DUCK
+    int beat = 0, beatsLeft = 0;           // of the bar, 0-3; until the next bar when the loops wait for it, else 0
+    bool grid = false;                     // the loops follow the beats: they are shown
     // transport of the loops, seconds
     float loopLen[kCh] = {}, loopPos[kCh] = {}, sinceStart[kCh] = {};
     bool fxHeld[kCh] = {}, fxLatched[kCh] = {};
@@ -87,7 +110,10 @@ struct Control {
     bool auxPost[3] = {};                  // sends after the fader (menu); default: before
     int loopQuant = Q_AUTO;                // menu
     bool filterPre = false;                // menu: filters before the loops (recorded with them); default: after
+    bool fxTrack[kCh];                     // channels that go through the effects and FREEZE (SHIFT + top button)
+    float shiftTime = 0.f;
     Bank bank;
+    int pagePreset[kPages];                // last page preset recalled or saved on each page, -1: none
     int preset = -1;                       // last preset recalled or saved, -1: none
     int taps = 0;                          // TAP presses, read by the clock
 
@@ -99,11 +125,15 @@ struct Control {
     float topTime[kCh] = {};
     bool topClear[kCh] = {}, topRestart[kCh] = {};
     bool bottomClear[kCh] = {};            // loop button held on a loop that was not empty
+    bool bottomReplace[kCh] = {};          // page preset waiting to be replaced (UP held), page: replacePage
+    int replacePage = 0;
     float bottomTime[kCh] = {};
     int modeHeld = -1, modeBefore = MD_FX;
     float modeTime = 0.f;
-    bool modeUsed = false;
-    int pageBefore = -1;                   // RECORD ARM opened the LOOP page: page before, -1: no
+    bool modeUsed = false, modeDouble = false;
+    int clicked = -1;                      // mode button just clicked (short press), waiting for a second click
+    float clickTime = 0.f;
+    int pageBefore = -1;                   // RECORD ARM held shows the LOOP page: page before, -1: no
     int arrowHeld = -1;                    // UP (save presets) or DOWN (recall), -1: none
     float arrowTime = 0.f;
     bool arrowUsed = false;
@@ -131,24 +161,27 @@ struct Control {
     unsigned received = 0, unknown = 0;
     int lastTemplate = -1;
 
-    Control() { forget(); for (int i = 0; i < kCh; i++) { topMode[i] = loopCmd[i] = -1; loopMax[i] = kLoopMax; } seed(1); computeMods(); }
+    Control() { forget(); for (int i = 0; i < kCh; i++) { topMode[i] = loopCmd[i] = -1; loopMax[i] = kLoopMax; fxTrack[i] = true; } noPagePreset(); seed(1); computeMods(); }
     void seed(uint32_t s) { for (int l = 0; l < 4; l++) lfo[l].seed(s + 2654435761u * (uint32_t)(l + 1)); }
     void destsNow() { for (int d = 0; d < 2; d++) for (int l = 0; l < 4; l++) destWait[d][l] = 0.f; }
 
+    void noPagePreset() { for (int p = 0; p < kPages; p++) pagePreset[p] = -1; }
     void forget() { for (int i = 0; i < 32; i++) { raw[i] = -1; moved[i] = false; } }
     void init() {
         val.init();
         destsNow();
         page = PG_SEND;
         mode = modeBefore = MD_FX;
-        modeHeld = pageBefore = arrowHeld = -1;
+        modeHeld = pageBefore = arrowHeld = clicked = -1;
         for (int i = 0; i < kCh; i++) {
             mute[i] = solo[i] = fxHeld[i] = fxLatched[i] = false;
             setLoop(i, LS_EMPTY);
             topMode[i] = -1;
-            bottomClear[i] = false;
+            bottomClear[i] = bottomReplace[i] = false;
+            fxTrack[i] = true;
         }
         preset = -1;
+        noPagePreset();
         freeze = latch = quant = shift = false;
         for (int a = 0; a < 3; a++) auxPost[a] = false;
         loopQuant = Q_AUTO;
@@ -200,7 +233,7 @@ struct Control {
             case xl::Event::TOP: topIn(e.index, e.value != 0); break;
             case xl::Event::BOTTOM:
                 if (e.value) bottomPress(e.index);
-                else bottomClear[e.index] = false;
+                else bottomClear[e.index] = bottomReplace[e.index] = false;
                 break;
             case xl::Event::MODE: modeIn(e.index, e.value != 0); break;
             case xl::Event::ARROW: arrowIn(e.index, e.value != 0); break;
@@ -223,8 +256,18 @@ struct Control {
         }
         if (r0 < 0 || r0 == cc) return;                  // first message: starting point only
         moved[k] = true;
+        if (g == G_SPEED) {
+            if (reached(val.v[g][c], r0, cc)) val.v[g][c] = cc / 127.f;
+            return;
+        }
         val.v[g][c] = clamp01(scaled(val.v[g][c], r0, cc));
         if ((g == G_LFO2 || g == G_LFO3) && !(c & 1)) destWait[g - G_LFO2][c / 2] = kDestWait;
+    }
+
+    // SPEED: position of its knob while it has not reached the value, -1: it has, or unknown
+    float speedKnob(int c) const {
+        const int r = raw[c];                            // first row
+        return r < 0 || reached(val.v[G_SPEED][c], r, r) ? -1.f : r / 127.f;
     }
 
     void topIn(int i, bool on) {
@@ -236,11 +279,12 @@ struct Control {
             topRestart[i] = topClear[i] = false;
             return;
         }
-        if (arrowHeld >= 0 || shift) {                   // presets: UP saves, DOWN recalls; SHIFT: nothing
+        if (arrowHeld >= 0 || shift) {                   // presets: UP saves, DOWN recalls; SHIFT: effects on this track
             topMode[i] = arrowHeld < 0 ? TOP_NONE : arrowHeld == xl::AR_UP ? TOP_SAVE : TOP_RECALL;
             topTime[i] = 0.f;
             topClear[i] = topRestart[i] = false;         // topClear: preset waiting to be replaced
             if (arrowHeld >= 0) arrowUsed = true;
+            else trackToFx(i);
             if (topMode[i] == TOP_RECALL) recall(i);
             else if (topMode[i] == TOP_SAVE) {
                 if (!bank.p[i].used) save(i);
@@ -268,15 +312,25 @@ struct Control {
     }
 
     void bottomPress(int i) {
-        if (arrowHeld >= 0) { arrowUsed = true; return; }  // presets are on the top row only
+        if (arrowHeld >= 0) {                            // presets of the page shown
+            arrowUsed = true;
+            if (arrowHeld == xl::AR_DOWN) recallPage(page, i);
+            else if (!bank.page[page][i].used) savePage(page, i);
+            else { bottomReplace[i] = true; replacePage = page; bottomTime[i] = 0.f; message("HOLD TO REPLACE"); }
+            return;
+        }
         if (shift) {
             if (i < kPages) page = i;
-            else if (i == kSpeedButton) speedsToOne();
             return;
         }
         if (modeHeld == MD_MUTE) {                       // MUTE held: the bottom row closes the sends
             modeUsed = true;
             if (i < kAuxButtons) closeSends(i);
+            return;
+        }
+        if (modeHeld == MD_LOOP && i == kSpeedButton) {  // RECORD ARM held: the other buttons stay the loops
+            modeUsed = true;
+            speedsToOne();
             return;
         }
         bottomClear[i] = loop[i] != LS_EMPTY;            // held: clears (also a take just finished)
@@ -328,6 +382,11 @@ struct Control {
         return false;
     }
     bool sendButtons() const { return modeHeld == MD_MUTE && modeTime > kShowHeld; }
+    bool speedButton() const { return modeHeld == MD_LOOP && modeTime > kShowHeld; }
+    bool anySpeed() const {
+        for (int i = 0; i < kCh; i++) if (loopSpeed(val.v[G_SPEED][i]) != 1.f) return true;
+        return false;
+    }
 
     // where a setting is now, LFOs included, and whether an LFO moves it
     int modulatedBy(int g, int c) const { const int k = destKind(g); return k >= 0 ? modBy[k][c] : -1; }   // LFO 0-3, kMulti, -1
@@ -340,9 +399,10 @@ struct Control {
     void computeMods() {
         for (int d = 0; d < 2; d++) for (int l = 0; l < 4; l++) if (destWait[d][l] <= 0.f) dest[d][l] = pick(val.v[G_LFO2 + d][2 * l], kDests);
         for (int k = 0; k < kDestKinds; k++) for (int c = 0; c < kCh; c++) { mod[k][c] = 0.f; modBy[k][c] = -1; }
+        const float amount = val.v[G_MST1][MC_LFO];
         for (int l = 0; l < 4; l++) {
             if (!lfoActs(l, 0) && !lfoActs(l, 1)) continue;
-            const float w = lfo[l].value(pick(val.v[G_LFO1][2 * l + 1], kWaves));
+            const float w = amount * lfo[l].value(pick(val.v[G_LFO1][2 * l + 1], kWaves));
             for (int d = 0; d < 2; d++) {
                 if (!lfoActs(l, d)) continue;
                 const int t = dest[d][l] - 1;
@@ -357,6 +417,14 @@ struct Control {
         for (int i = 0; i < kCh; i++) val.reset(G_SPEED, i);
         message("ALL SPEEDS 1X");
     }
+    void trackToFx(int i) {
+        fxTrack[i] = !fxTrack[i];
+        shiftTime = kShowTracks + 1.f;                   // shown at once
+        char b[32];
+        std::snprintf(b, sizeof(b), "CH%d: EFFECTS %s", i + 1, fxTrack[i] ? "ON" : "OFF");
+        message(b);
+    }
+    bool trackView() const { return shift && shiftTime > kShowTracks; }
     void clearLoop(int i) {
         setLoop(i, LS_EMPTY);
         char b[24];
@@ -375,6 +443,7 @@ struct Control {
         for (int a = 0; a < 3; a++) p.auxPost[a] = auxPost[a];
         p.loopQuant = loopQuant;
         p.filterPre = filterPre;
+        for (int c = 0; c < kCh; c++) p.fxTrack[c] = fxTrack[c];
         preset = i;
         char b[24];
         std::snprintf(b, sizeof(b), "PRESET %d SAVED", i + 1);
@@ -387,7 +456,7 @@ struct Control {
         std::snprintf(b, sizeof(b), p.used ? "PRESET %d" : "PRESET %d IS EMPTY", i + 1);
         message(b);
         if (!p.used) return;
-        val = p.val;
+        for (int g = 0; g < kGroups; g++) for (int c = 0; c < kCh; c++) if (!roomSetting(g, c)) val.v[g][c] = p.val.v[g][c];
         destsNow();
         for (int c = 0; c < kCh; c++) { mute[c] = p.mute[c]; solo[c] = fxLatched[c] = false; }
         for (int k = 0; k < 32; k++) moved[k] = false;
@@ -396,16 +465,46 @@ struct Control {
         for (int a = 0; a < 3; a++) auxPost[a] = p.auxPost[a];
         loopQuant = p.loopQuant;
         filterPre = p.filterPre;
+        for (int c = 0; c < kCh; c++) fxTrack[c] = p.fxTrack[c];
         preset = i;
+        const int room = pagePreset[PG_MAST];            // its settings have not changed
+        noPagePreset();
+        pagePreset[PG_MAST] = room;
+    }
+    void savePage(int pg, int i) {
+        PagePreset& p = bank.page[pg][i];
+        p.used = true;
+        for (int r = 0; r < kRows; r++) for (int c = 0; c < kCh; c++) p.v[r][c] = val.v[pageGroup(pg, r)][c];
+        pagePreset[pg] = i;
+        char b[32];
+        std::snprintf(b, sizeof(b), "%s PRESET %d SAVED", pageName(pg), i + 1);
+        message(b);
+    }
+    // only the knobs of this page; they catch up by value scaling
+    void recallPage(int pg, int i) {
+        const PagePreset& p = bank.page[pg][i];
+        char b[32];
+        std::snprintf(b, sizeof(b), p.used ? "%s PRESET %d" : "%s PRESET %d IS EMPTY", pageName(pg), i + 1);
+        message(b);
+        if (!p.used) return;
+        for (int r = 0; r < kRows; r++) {
+            const int g = pageGroup(pg, r);
+            for (int c = 0; c < kCh; c++) if (inPagePreset(g, c)) val.v[g][c] = p.v[r][c];
+        }
+        if (pg == PG_LFO) destsNow();
+        pagePreset[pg] = i;
     }
 
-    // short press: the mode stays; held, or used while held: back to the previous mode on release
+    // short press: the mode stays, a second one opens its page; held, or used while held: back to the previous mode on release
     void modeIn(int b, bool on) {
         if (!on) {
             if (modeHeld == b) {
                 if (modeUsed || modeTime > kHoldMode) {
                     mode = modeBefore;
                     if (pageBefore >= 0 && page == PG_LOOP) page = pageBefore;
+                } else if (!modeDouble) {
+                    clicked = b;
+                    clickTime = 0.f;
                 }
                 pageBefore = -1;
                 modeHeld = -1;
@@ -421,15 +520,15 @@ struct Control {
             }
             return;
         }
+        modeDouble = clicked == b && clickTime < kDoubleClick;
+        clicked = -1;
+        if (modeDouble) page = modePage(b, page == modePage(b, 0) ? 1 : 0);
         if (modeHeld < 0) modeBefore = mode;
         mode = b;
         modeHeld = b;
         modeTime = 0.f;
         modeUsed = false;
-        if (b == MD_LOOP) {                              // RECORD ARM opens the LOOP page
-            if (pageBefore < 0) pageBefore = page;
-            page = PG_LOOP;
-        }
+        pageBefore = -1;
     }
 
     // as in HoldFX: on, the effects held stay; off, every latched effect is released
@@ -442,7 +541,7 @@ struct Control {
     }
 
     void arrowIn(int a, bool on) {
-        if (a == xl::AR_LEFT) { shift = on; return; }
+        if (a == xl::AR_LEFT) { shift = on; shiftTime = 0.f; return; }
         if (a == xl::AR_RIGHT) {
             if (on && shift) { taps++; message("TAP"); }
             else freeze = on;
@@ -457,8 +556,8 @@ struct Control {
         if (arrowHeld != a) return;
         arrowHeld = -1;
         if (arrowUsed || arrowTime > kHoldArrow) return;  // held: presets, the page stays
-        if (a == xl::AR_UP) page = (page + kPages - 1) % kPages;
-        else page = (page + 1) % kPages;
+        if (a == xl::AR_UP) page = page == 0 ? kArrowPages - 1 : page - 1;
+        else page = page + 1 >= kArrowPages ? 0 : page + 1;
     }
 
     bool presetView() const { return arrowHeld >= 0 && arrowTime > kHoldArrow; }
@@ -469,7 +568,13 @@ struct Control {
         lastAge += dt;
         msgAge += dt;
         modeTime += dt;
+        clickTime += dt;
+        if (modeHeld == MD_LOOP && pageBefore < 0 && (modeUsed || modeTime > kHoldMode)) {   // RECORD ARM held: LOOP page meanwhile
+            pageBefore = page;
+            page = PG_LOOP;
+        }
         arrowTime += dt;
+        shiftTime += dt;
         blink += dt;
         if (blink >= 0.5f) blink -= 0.5f;
         for (int l = 0; l < 4; l++) {                    // synced: length in beats of the clock
@@ -482,6 +587,8 @@ struct Control {
             if (simulated) moveLoop(i, dt);
             bottomTime[i] += dt;
             if (bottomClear[i] && bottomTime[i] >= kHoldClear) { bottomClear[i] = false; clearLoop(i); }
+            if (arrowHeld != xl::AR_UP) bottomReplace[i] = false;
+            if (bottomReplace[i] && bottomTime[i] >= kHoldSave) { bottomReplace[i] = false; savePage(replacePage, i); }
             if (topMode[i] < 0) continue;
             topTime[i] += dt;
             if (topMode[i] >= kModes) {
@@ -558,14 +665,18 @@ struct Control {
             if (presetView()) {                           // UP: red (full = stored); DOWN: green, last used amber
                 if (arrowHeld == xl::AR_UP) t = replacing(i) && !on ? xl::L_OFF : bank.p[i].used ? xl::L_RED : xl::L_RED_LOW;
                 else t = !bank.p[i].used ? xl::L_OFF : i == preset ? xl::L_AMBER : xl::L_GREEN;
-            } else if (shift) {
-                t = xl::L_OFF;
+            } else if (shift) {                          // tracks that go through the effects
+                t = fxTrack[i] ? xl::L_GREEN : xl::L_OFF;
             }
             led[xl::LED_TOP + i] = t;
             uint8_t& lo = led[xl::LED_BOTTOM + i];
             if (bottomClear[i] && bottomTime[i] > kHoldMode) { lo = on ? xl::L_RED : xl::L_OFF; continue; }   // about to be cleared
-            lo = presetView() ? xl::L_OFF : shift ? (i == kSpeedButton ? xl::L_GREEN : i >= kPages ? xl::L_OFF : i == page ? xl::L_AMBER : xl::L_AMBER_LOW)
+            const bool stored = bank.page[page][i].used;
+            lo = presetView() ? (arrowHeld == xl::AR_UP ? (bottomReplace[i] && !on ? xl::L_OFF : stored ? xl::L_RED : xl::L_RED_LOW)
+                                                        : !stored ? xl::L_OFF : i == pagePreset[page] ? xl::L_AMBER : xl::L_GREEN)
+                 : shift ? (i >= kPages ? xl::L_OFF : i == page ? xl::L_AMBER : xl::L_AMBER_LOW)
                  : sendButtons() ? (i < kAuxButtons && anySend(i) ? xl::L_AMBER : xl::L_OFF)
+                 : speedButton() && i == kSpeedButton ? (anySpeed() ? xl::L_AMBER : xl::L_OFF)
                  : loopPending[i] ? (!on ? xl::L_OFF : loopPending[i] == Looper::P_REC ? xl::L_RED : xl::L_GREEN)
                  : startFlash(i) ? xl::L_OFF : loopColour(loop[i]);
         }

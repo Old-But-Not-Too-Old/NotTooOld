@@ -74,12 +74,22 @@ void valuesFromJson(json_t* o, ldk::Values& val, int version) {
         for (int c = 0; c < ldk::kCh && a; c++)
             if (json_t* x = json_array_get(a, c)) val.v[g][c] = ldk::clamp01((float)json_number_value(x));
     }
+    if (json_t* a = json_object_get(o, "MST3") ? NULL : json_object_get(o, "FXG"))      // older file: levels of the outputs on the FX page
+        for (int c = ldk::MC_AUX1; c <= ldk::MC_MAIN; c++)
+            if (json_t* x = json_array_get(a, c)) val.v[ldk::G_MST3][c] = ldk::clamp01((float)json_number_value(x));
     if (version < 3) val.convertDests(version < 2 ? ldk::kDestsV1 : ldk::kDestsV2);
 }
 json_t* mutesToJson(const bool* mute) {
     json_t* a = json_array();
     for (int i = 0; i < ldk::kCh; i++) json_array_append_new(a, json_boolean(mute[i]));
     return a;
+}
+// channels in the effects; missing (older file): all
+void tracksFromJson(json_t* a, bool* on) {
+    for (int i = 0; i < ldk::kCh; i++) {
+        json_t* x = json_array_get(a, i);
+        on[i] = !x || json_is_true(x);
+    }
 }
 void mutesFromJson(json_t* a, bool* mute) {
     for (int i = 0; i < ldk::kCh; i++) mute[i] = a && json_is_true(json_array_get(a, i));
@@ -98,6 +108,48 @@ template <class T> void routingFromJson(json_t* o, T& t) {
     t.loopQuant = clamp((int)json_integer_value(json_object_get(o, "loopQuant")), 0, (int)ldk::kQuants - 1);
     t.filterPre = json_is_true(json_object_get(o, "filterPre"));
 }
+// presets of the pages: page and settings by name
+json_t* pagesToJson(const ldk::Bank& bank) {
+    json_t* a = json_array();
+    for (int pg = 0; pg < ldk::kPages; pg++)
+        for (int i = 0; i < ldk::kPresets; i++) {
+            const ldk::PagePreset& p = bank.page[pg][i];
+            if (!p.used) continue;
+            json_t* o = json_object();
+            json_object_set_new(o, "page", json_string(ldk::pageName(pg)));
+            json_object_set_new(o, "slot", json_integer(i));
+            for (int r = 0; r < ldk::kRows; r++) {
+                json_t* v = json_array();
+                for (int c = 0; c < ldk::kCh; c++) json_array_append_new(v, json_real(p.v[r][c]));
+                json_object_set_new(o, ldk::groupName(ldk::pageGroup(pg, r)), v);
+            }
+            json_array_append_new(a, o);
+        }
+    return a;
+}
+void pagesFromJson(json_t* a, ldk::Bank& bank) {
+    for (int pg = 0; pg < ldk::kPages; pg++) for (int i = 0; i < ldk::kPresets; i++) bank.page[pg][i] = ldk::PagePreset();
+    for (size_t k = 0; k < json_array_size(a); k++) {
+        json_t* o = json_array_get(a, k);
+        json_t* s = json_object_get(o, "slot");
+        const char* name = json_string_value(json_object_get(o, "page"));
+        const int i = s ? (int)json_integer_value(s) : -1;
+        if (!name || i < 0 || i >= ldk::kPresets) continue;
+        for (int pg = 0; pg < ldk::kPages; pg++) {
+            if (std::strcmp(name, ldk::pageName(pg))) continue;
+            ldk::PagePreset& p = bank.page[pg][i];
+            p.used = true;
+            for (int r = 0; r < ldk::kRows; r++) {
+                const int g = ldk::pageGroup(pg, r);
+                json_t* v = json_object_get(o, ldk::groupName(g));
+                for (int c = 0; c < ldk::kCh; c++) {
+                    json_t* x = json_array_get(v, c);
+                    p.v[r][c] = x ? ldk::clamp01((float)json_number_value(x)) : ldk::defaultValue(g, c);
+                }
+            }
+        }
+    }
+}
 json_t* bankToJson(const ldk::Bank& bank) {
     json_t* a = json_array();
     for (int i = 0; i < ldk::kPresets; i++) {
@@ -107,6 +159,7 @@ json_t* bankToJson(const ldk::Bank& bank) {
         json_object_set_new(o, "slot", json_integer(i));
         json_object_set_new(o, "values", valuesToJson(p.val));
         json_object_set_new(o, "mutes", mutesToJson(p.mute));
+        json_object_set_new(o, "fxTracks", mutesToJson(p.fxTrack));
         json_object_set_new(o, "latch", json_boolean(p.latch));
         json_object_set_new(o, "quant", json_boolean(p.quant));
         routingToJson(o, p);
@@ -126,6 +179,7 @@ bool bankFromJson(json_t* a, ldk::Bank& bank, int version) {
         p.used = true;
         valuesFromJson(json_object_get(o, "values"), p.val, version);
         mutesFromJson(json_object_get(o, "mutes"), p.mute);
+        tracksFromJson(json_object_get(o, "fxTracks"), p.fxTrack);
         p.latch = json_is_true(json_object_get(o, "latch"));
         p.quant = json_is_true(json_object_get(o, "quant"));
         routingFromJson(o, p);
@@ -153,7 +207,8 @@ struct LiveDesk : Module {
 
     // requests from the UI thread
     std::atomic<bool> reqResync{true}, reqInit{false};
-    std::atomic<int> reqRecall{-1}, reqSave{-1};
+    std::atomic<int> reqRecall{-1}, reqSave{-1};                                  // 0-7, or pageReq()
+    static int pageReq(int page, int i) { return (page + 1) * ldk::kPresets + i; }
     std::atomic<float> reqBpm{0.f};
     ldk::Bank staged;                    // presets read by the UI thread, copied by the audio thread
     std::atomic<bool> stagedReady{false};
@@ -268,11 +323,14 @@ struct LiveDesk : Module {
         if (stagedReady.load(std::memory_order_acquire)) {
             ctrl.bank = staged;
             ctrl.preset = -1;
+            ctrl.noPagePreset();
             stagedReady.store(false, std::memory_order_release);
         }
         const int rc = reqRecall.exchange(-1), sv = reqSave.exchange(-1);
-        if (rc >= 0) ctrl.recall(rc);
-        if (sv >= 0) ctrl.save(sv);
+        if (rc >= ldk::kPresets) ctrl.recallPage(rc / ldk::kPresets - 1, rc % ldk::kPresets);     // see pageReq()
+        else if (rc >= 0) ctrl.recall(rc);
+        if (sv >= ldk::kPresets) ctrl.savePage(sv / ldk::kPresets - 1, sv % ldk::kPresets);
+        else if (sv >= 0) ctrl.save(sv);
         readInput(args.frame);
         ctrl.tick(dt);
         for (int i = 0; i < ldk::kCh; i++) {
@@ -364,6 +422,7 @@ struct LiveDesk : Module {
         json_t* r = json_object();
         json_object_set_new(r, "liveDeskPresets", json_integer(kVersion));
         json_object_set_new(r, "presets", bankToJson(ctrl.bank));
+        json_object_set_new(r, "pagePresets", pagesToJson(ctrl.bank));
         const int err = json_dump_file(r, path.c_str(), JSON_INDENT(1) | JSON_REAL_PRECISION(6));
         json_decref(r);
         ctrl.message(err ? "PRESET FILE NOT SAVED" : "PRESET FILE SAVED");
@@ -375,6 +434,9 @@ struct LiveDesk : Module {
         json_t* r = json_load_file(path.c_str(), 0, &e);
         ldk::Bank b;
         const bool ok = r && bankFromJson(json_object_get(r, "presets"), b, (int)json_integer_value(json_object_get(r, "liveDeskPresets")));
+        json_t* pages = json_object_get(r, "pagePresets");
+        if (pages) pagesFromJson(pages, b);
+        else for (int p = 0; p < ldk::kPages; p++) for (int i = 0; i < ldk::kPresets; i++) b.page[p][i] = ctrl.bank.page[p][i];   // older file: kept
         if (r) json_decref(r);
         if (ok) {
             staged = b;
@@ -400,7 +462,12 @@ struct LiveDesk : Module {
         json_object_set_new(root, "monitor", json_boolean(monitor));
         json_object_set_new(root, "mutes", mutesToJson(ctrl.mute));
         json_object_set_new(root, "values", valuesToJson(ctrl.val));
+        json_object_set_new(root, "fxTracks", mutesToJson(ctrl.fxTrack));
         json_object_set_new(root, "presets", bankToJson(ctrl.bank));
+        json_object_set_new(root, "pagePresets", pagesToJson(ctrl.bank));
+        json_t* pp = json_array();
+        for (int p = 0; p < ldk::kPages; p++) json_array_append_new(pp, json_integer(ctrl.pagePreset[p]));
+        json_object_set_new(root, "pagePreset", pp);
         json_object_set_new(root, "preset", json_integer(ctrl.preset));
         json_object_set_new(root, "lastDir", json_string(lastDir.c_str()));
         return root;
@@ -427,7 +494,11 @@ struct LiveDesk : Module {
         mutesFromJson(json_object_get(root, "mutes"), ctrl.mute);
         const int version = (int)json_integer_value(json_object_get(root, "version"));
         valuesFromJson(json_object_get(root, "values"), ctrl.val, version);
+        tracksFromJson(json_object_get(root, "fxTracks"), ctrl.fxTrack);
         bankFromJson(json_object_get(root, "presets"), ctrl.bank, version);
+        pagesFromJson(json_object_get(root, "pagePresets"), ctrl.bank);
+        for (int p = 0; p < ldk::kPages; p++)
+            if (json_t* j = json_array_get(json_object_get(root, "pagePreset"), p)) ctrl.pagePreset[p] = clamp((int)json_integer_value(j), -1, ldk::kPresets - 1);
         if (json_t* j = json_object_get(root, "preset")) ctrl.preset = clamp((int)json_integer_value(j), -1, ldk::kPresets - 1);
         if (const char* d = json_string_value(json_object_get(root, "lastDir"))) lastDir = d;
         reqResync = true;
@@ -460,6 +531,7 @@ struct LiveDeskDisplay : Widget {
     const NVGcolor BLACK = nvgRGB(0x05, 0x05, 0x06);
     const NVGcolor RED = nvgRGB(0xff, 0x40, 0x30);
     const NVGcolor GREEN = nvgRGB(0x50, 0xe0, 0x70);
+    const NVGcolor YELLOW = nvgRGB(0xff, 0xe0, 0x30);
     // one colour per LFO, also on the settings it moves; white: several LFOs
     const NVGcolor LFO_COL[5] = {nvgRGB(0x20, 0xd8, 0xff), nvgRGB(0xff, 0x50, 0xc0), nvgRGB(0x90, 0x70, 0xff), nvgRGB(0xc0, 0xff, 0x20),
                                  nvgRGB(0xff, 0xff, 0xff)};
@@ -517,9 +589,27 @@ struct LiveDeskDisplay : Widget {
         switch (s) {
             case ldk::LS_REC: return d->RED;
             case ldk::LS_PLAY: return d->GREEN;
-            case ldk::LS_DUB: return d->AMBER;
+            case ldk::LS_DUB: return d->YELLOW;
             default: return d->GREY;
         }
+    }
+
+    // state of a loop around (x, y): red disc = recording, green triangle = playing, yellow disc = overdub, grey square = stopped
+    void loopIcon(float x, float y, int state) {
+        if (state == ldk::LS_EMPTY) return;
+        nvgBeginPath(vg);
+        if (state == ldk::LS_PLAY) {
+            nvgMoveTo(vg, (x - 4.f) * S, (y - 5.f) * S);
+            nvgLineTo(vg, (x + 5.f) * S, y * S);
+            nvgLineTo(vg, (x - 4.f) * S, (y + 5.f) * S);
+            nvgClosePath(vg);
+        } else if (state == ldk::LS_STOP) {
+            nvgRect(vg, (x - 4.f) * S, (y - 4.f) * S, 8.f * S, 8.f * S);
+        } else {
+            nvgCircle(vg, x * S, y * S, 4.7f * S);
+        }
+        nvgFillColor(vg, loopCol(this, state));
+        nvgFill(vg);
     }
 
     // peak in volts -> 0..1: -48 to +6 dB around 5 V; amber above 5 V, red where the limiter works (7 V)
@@ -531,13 +621,18 @@ struct LiveDeskDisplay : Widget {
         char b[32];
         fillRect(0.f, 0.f, VW, 12.f, FAINT);
         const float m = meter(c.mainLevel);                  // main output, along the bottom of the header
-        if (m > 0.f) fillRect(0.f, 11.5f, VW * m, 1.5f, meterCol(c.mainLevel));
-        std::snprintf(b, sizeof(b), "%d %s", c.page + 1, ldk::pageName(c.page));
+        if (m > 0.f) fillRect(0.f, 11.5f, VW * m, 1.5f, c.limited[3] > 0.01f ? RED : meterCol(c.mainLevel));
+        if (c.pagePreset[c.page] >= 0) std::snprintf(b, sizeof(b), "%d %s P%d", c.page + 1, ldk::pageName(c.page), c.pagePreset[c.page] + 1);
+        else std::snprintf(b, sizeof(b), "%d %s", c.page + 1, ldk::pageName(c.page));
         text(2.f, 9.5f, AMBER, NVG_ALIGN_LEFT, b);
         std::snprintf(b, sizeof(b), "BTN:%s", ldk::modeName(c.mode));
         text(58.f, 9.5f, LIGHT, NVG_ALIGN_LEFT, b);
-        if (c.shift) text(122.f, 9.5f, GREEN, NVG_ALIGN_LEFT, "SHIFT");
-        if (c.latch) text(156.f, 9.5f, AMBER, NVG_ALIGN_LEFT, "LTCH");
+        for (int i = 0; i < 4 && c.grid; i++) {              // beats of the bar, the first one in yellow
+            if (i == c.beat) fillRect(102.f + 6.f * i, 2.f, 5.f, 7.f, i ? GREEN : YELLOW);
+            else strokeRect(102.5f + 6.f * i, 2.5f, 4.f, 6.f, GREY, 0.7f);
+        }
+        if (c.shift) text(129.f, 9.5f, GREEN, NVG_ALIGN_LEFT, "SHIFT");
+        if (c.latch) text(159.f, 9.5f, AMBER, NVG_ALIGN_LEFT, "LTCH");
         if (c.quant) text(184.f, 9.5f, AMBER, NVG_ALIGN_LEFT, "QNT");
         if (c.freeze) text(238.f, 9.5f, RED, NVG_ALIGN_RIGHT, "FREEZE");
     }
@@ -559,6 +654,11 @@ struct LiveDeskDisplay : Widget {
                 fillRect(bx, by, p, bh, col);
                 fillRect(bx + std::min(p, bw - 1.5f), by - 1.f, 1.5f, bh + 2.f, LIGHT);
             }
+            // state; waiting for the beat: what comes next, blinking (LOOP page: the length instead)
+            int icon = times ? (int)ldk::LS_EMPTY : c.loop[i];
+            if (c.loopPending[i]) icon = c.blink >= 0.25f ? ldk::LS_EMPTY : c.loopPending[i] == ldk::Looper::P_REC ? ldk::LS_REC : ldk::LS_PLAY;
+            const float left = c.loopPending[i] && c.beatsLeft > 0 ? (times ? 6.f : 3.f) : 0.f;   // room for the beats left
+            loopIcon((times ? cx(i) : x + 9.5f) - left, 34.f, icon);
             if (times) continue;
             // fader: outlined until it moves (the controller does not tell its positions)
             const float v = c.val.v[ldk::G_VOL][i], h = 25.f * v, fx = x + CW - 6.f;
@@ -574,21 +674,16 @@ struct LiveDeskDisplay : Widget {
         if (times) text(1.f, 37.f, DIM, NVG_ALIGN_LEFT, "SEC");
         text(1.f, 51.f, DIM, NVG_ALIGN_LEFT, "LOOP");
         for (int i = 0; i < ldk::kCh; i++) {
-            const float x = X0 + i * CW + 3.f;
-            char b[12];
             channelTag(c, i);
-            if (c.loopPending[i]) {                          // waiting for the beat: blinks
-                if (c.blink < 0.25f) text(x - 1.f, 37.f, c.loopPending[i] == ldk::Looper::P_REC ? RED : GREEN, NVG_ALIGN_LEFT, c.loopPending[i] == ldk::Looper::P_REC ? "REC" : "PLY");
-                continue;
+            if (c.loopPending[i] && c.beatsLeft > 0) {       // beats before it starts, ends or plays again
+                char n[4];
+                std::snprintf(n, sizeof(n), "%d", c.beatsLeft);
+                text(times ? cx(i) + 6.f : X0 + i * CW + 15.f, 37.5f, LIGHT, NVG_ALIGN_CENTER, n);
             }
-            if (c.loop[i] == ldk::LS_EMPTY) continue;
-            if (times) {                                     // recording: time so far; else the length
-                std::snprintf(b, sizeof(b), c.loopLen[i] < 9.95f ? "%.1f" : "%.0f", c.loopLen[i]);
-                text(cx(i), 37.f, loopCol(this, c.loop[i]), NVG_ALIGN_CENTER, b);
-            } else {
-                static const char* st[5] = {"", "REC", "PLY", "DUB", "STP"};
-                text(x - 1.f, 37.f, loopCol(this, c.loop[i]), NVG_ALIGN_LEFT, st[c.loop[i]]);
-            }
+            if (!times || c.loopPending[i] || c.loop[i] == ldk::LS_EMPTY) continue;
+            char b[12];                                      // recording: time so far; else the length
+            std::snprintf(b, sizeof(b), c.loopLen[i] < 9.95f ? "%.1f" : "%.0f", c.loopLen[i]);
+            text(cx(i), 37.f, loopCol(this, c.loop[i]), NVG_ALIGN_CENTER, b);
         }
     }
 
@@ -649,16 +744,40 @@ struct LiveDeskDisplay : Widget {
         else if (c.solo[i]) text(x + 7.f, 24.f, AMBER, NVG_ALIGN_LEFT, "S");
     }
 
-    // FX page: the eight effects instead of the channels; blinks while it waits, outlined while its tail rings
+    // channels that go through the effects: one box each, filled = in
+    void trackBoxes(const ldk::Control& c, float y, float h) {
+        for (int i = 0; i < ldk::kCh; i++) {
+            if (c.fxTrack[i]) fillRect(X0 + i * CW + 0.5f, y, CW - 1.5f, h, GREEN);
+            else strokeRect(X0 + i * CW + 0.5f, y, CW - 1.5f, h, GREY, 0.7f);
+        }
+    }
+    void trackNumbers(const ldk::Control& c, float y) {
+        for (int i = 0; i < ldk::kCh; i++) {
+            char b[4];
+            std::snprintf(b, sizeof(b), "%d", i + 1);
+            text(cx(i), y, c.fxTrack[i] ? BLACK : GREY, NVG_ALIGN_CENTER, b);
+        }
+    }
+    // SHIFT held: the same, large, on every other page
+    void drawTracks(const ldk::Control& c) {
+        trackBoxes(c, 26.5f, 26.f);
+        text(X0, 23.5f, GREEN, NVG_ALIGN_LEFT, "CHANNELS IN THE EFFECTS");
+        trackNumbers(c, 43.f);
+    }
+
+    // FX page: the eight effects instead of the channels, and under them the channels they act on; blinks while it waits, outlined while its tail rings
     static bool fxLit(const ldk::Control& c, int i) { return c.fxOn(i) && (!c.fxPending[i] || c.blink < 0.25f); }
     void drawEffects(const ldk::Control& c) {
         for (int i = 0; i < ldk::kCh; i++) {
             const float x = X0 + i * CW;
-            if (fxLit(c, i)) fillRect(x + 0.5f, 13.5f, CW - 1.5f, 39.f, c.fxLatched[i] ? AMBER : GREEN);
-            else strokeRect(x + 0.5f, 13.5f, CW - 1.5f, 39.f, c.fxOn(i) || c.fxTail[i] ? GREEN : FAINT);
+            if (fxLit(c, i)) fillRect(x + 0.5f, 13.5f, CW - 1.5f, 25.f, c.fxLatched[i] ? AMBER : GREEN);
+            else strokeRect(x + 0.5f, 13.5f, CW - 1.5f, 25.f, c.fxOn(i) || c.fxTail[i] ? GREEN : FAINT);
         }
-        text(1.f, 36.f, DIM, NVG_ALIGN_LEFT, "FX");
-        for (int i = 0; i < ldk::kCh; i++) text(cx(i), 36.f, fxLit(c, i) ? BLACK : LIGHT, NVG_ALIGN_CENTER, ldk::fxName(i));
+        trackBoxes(c, 41.5f, 11.5f);
+        text(1.f, 29.5f, DIM, NVG_ALIGN_LEFT, "FX");
+        text(1.f, 51.f, DIM, NVG_ALIGN_LEFT, "CH");
+        trackNumbers(c, 51.f);
+        for (int i = 0; i < ldk::kCh; i++) text(cx(i), 29.5f, fxLit(c, i) ? BLACK : LIGHT, NVG_ALIGN_CENTER, ldk::fxName(i));
     }
 
     NVGcolor lfoCol(int l) const { return LFO_COL[l]; }
@@ -738,47 +857,83 @@ struct LiveDeskDisplay : Widget {
         }
     }
 
-    // SEND page: large level bars, no number (the footer shows the one that moves); notch = 0 dB
-    void drawSends(const ldk::Control& c) {
-        const float w = CW - 4.f, h = 13.f, zero = 0.8414f;
-        for (int r = 0; r < ldk::kRows; r++) {
-            const int g = ldk::pageGroup(ldk::PG_SEND, r);
-            const float y = 55.f + r * 24.f, yb = y + 5.5f;
-            line(0.f, y, VW, y, FAINT);
-            for (int k = 0; k < ldk::kCh; k++) {
-                const float x = X0 + k * CW + 2.f, set = c.val.v[g][k], v = c.liveValue(g, k);
-                const bool last = g == c.lastGroup && k == c.lastCol && c.lastAge < 1.5f;
-                strokeRect(x, yb, w, h, last ? LIGHT : c.isModulated(g, k) ? modCol(c, g, k) : DIM, 0.7f);
-                if (v > 0.f) fillRect(x, yb, w * v, h, c.isModulated(g, k) ? modCol(c, g, k) : AMBER);
-                line(x + w * zero, yb + h, x + w * zero, yb + h + 3.f, GREY, 1.f);
-                if (c.isModulated(g, k)) fillRect(x + w * set - 1.f, yb - 2.f, 2.f, h + 4.f, AMBER);
-            }
+    // settings shown as a large bar, without a number (the footer shows the one that moves): sends, EQ, pan
+    static bool asBar(int g) { return (g >= ldk::G_AUX1 && g <= ldk::G_AUX3) || g == ldk::G_HIGH || g == ldk::G_MID || g == ldk::G_LOW || g == ldk::G_PAN; }
+    // y: top of the row; notch = 0 dB, or the centre for EQ and PAN, whose bar starts there
+    void levelBar(const ldk::Control& c, int g, int k, float y) {
+        const bool centre = ldk::defaultValue(g, k) == 0.5f, mod = c.isModulated(g, k);
+        const bool last = g == c.lastGroup && k == c.lastCol && c.lastAge < 1.5f;
+        const float x = X0 + k * CW + 2.f, w = CW - 4.f, h = 13.f, yb = y + 5.5f, zero = centre ? 0.5f : 0.8414f;
+        const float set = c.val.v[g][k], v = c.liveValue(g, k);
+        const NVGcolor col = mod ? modCol(c, g, k) : AMBER;
+        strokeRect(x, yb, w, h, last ? LIGHT : mod ? col : DIM, 0.7f);
+        if (centre) {
+            line(x + w * zero, yb, x + w * zero, yb + h, GREY, 1.f);
+            if (std::fabs(v - 0.5f) > 0.004f) fillRect(x + w * std::min(v, 0.5f), yb, std::max(w * std::fabs(v - 0.5f), 1.f), h, col);
+        } else if (v > 0.f) {
+            fillRect(x, yb, w * v, h, col);
         }
-        for (int r = 0; r < ldk::kRows; r++)
-            text(1.f, 55.f + r * 24.f + 15.5f, DIM, NVG_ALIGN_LEFT, ldk::groupName(ldk::pageGroup(ldk::PG_SEND, r)));
+        line(x + w * zero, yb + h, x + w * zero, yb + h + 3.f, GREY, 1.f);
+        if (mod) fillRect(x + w * set - 1.f, yb - 2.f, 2.f, h + 4.f, AMBER);
     }
 
-    // an arrow held: the eight presets, above the buttons that save (UP) or recall (DOWN) them
+    // MAST page: what the limiter takes off, what DUCK does, level of the four outputs above their knobs
+    void drawMaster(const ldk::Control& c) {
+        const float top = 26.f, h = 24.f;
+        float most = 0.f;
+        for (int o = 0; o < 4; o++) most = std::max(most, c.limited[o]);
+        const bool duck = c.val.v[ldk::G_MST1][ldk::MC_DUCK] >= 0.5f;
+        strokeRect(X0 + 0.5f, 13.5f, CW - 1.5f, 39.f, most > 0.01f ? RED : FAINT);
+        strokeRect(X0 + CW + 0.5f, 13.5f, 2 * CW - 1.5f, 39.f, duck ? GREEN : FAINT);
+        if (duck) {
+            fillRect(X0 + CW + 4.f, 32.f, 2 * CW - 9.f, 12.f, FAINT);
+            fillRect(X0 + CW + 4.f, 32.f, (2 * CW - 9.f) * c.duckGain, 12.f, GREEN);
+        }
+        const float ceiling = meter(ldk::limitVolts(c.val.v[ldk::G_MST1][ldk::MC_LIMIT]));
+        for (int o = 0; o < 4; o++) {                        // level, line at the ceiling; at the right, from the top, what is taken off (12 dB)
+            const float x = X0 + (4 + o) * CW, v = h * meter(c.outLevel[o]);
+            const bool lim = c.limited[o] > 0.01f;
+            strokeRect(x + 0.5f, 13.5f, CW - 1.5f, 39.f, lim ? RED : FAINT);
+            fillRect(x + 4.f, top, 9.f, h, FAINT);
+            if (v > 0.f) fillRect(x + 4.f, top + h - v, 9.f, v, lim ? RED : c.outLevel[o] > 5.f ? AMBER : GREEN);
+            fillRect(x + 3.f, top + h * (1.f - ceiling) - 0.5f, 11.f, 1.f, LIGHT);
+            fillRect(x + 16.f, top, 6.f, h, FAINT);
+            if (lim) fillRect(x + 16.f, top, 6.f, h * clamp(-20.f * std::log10(std::max(1.f - c.limited[o], 0.01f)) / 12.f, 0.05f, 1.f), RED);
+        }
+        char b[12];
+        text(cx(0), 23.f, DIM, NVG_ALIGN_CENTER, "LIM");
+        std::snprintf(b, sizeof(b), most > 0.01f ? "%.0f" : "0", 20.f * std::log10(std::max(1.f - most, 0.01f)) - 0.49f);
+        text(cx(0), 42.f, most > 0.01f ? RED : GREY, NVG_ALIGN_CENTER, b);
+        text(X0 + 2 * CW, 23.f, duck ? GREEN : GREY, NVG_ALIGN_CENTER, duck ? "DUCK" : "DUCK OFF");
+        for (int o = 0; o < 4; o++) text(cx(4 + o), 23.f, DIM, NVG_ALIGN_CENTER, ldk::paramName(ldk::G_MST3, ldk::MC_AUX1 + o));
+    }
+
+    // an arrow held: presets of the whole desk (top buttons) and of the page (bottom buttons), saved by UP, recalled by DOWN
     void drawPresets(const ldk::Control& c) {
         const bool save = c.arrowHeld == ldk::xl::AR_UP;
         const NVGcolor col = save ? RED : GREEN;
         for (int i = 0; i < ldk::kCh; i++) {
             const float x = X0 + i * CW;
-            if (c.bank.p[i].used) fillRect(x + 0.5f, 26.5f, CW - 1.5f, 26.f, i == c.preset ? AMBER : col);
-            else strokeRect(x + 0.5f, 26.5f, CW - 1.5f, 26.f, FAINT);
+            for (int r = 0; r < 2; r++) {
+                const float y = r ? 34.5f : 14.5f;
+                const bool used = r ? c.bank.page[c.page][i].used : c.bank.p[i].used;
+                if (used) fillRect(x + 0.5f, y, CW - 1.5f, 18.f, i == (r ? c.pagePreset[c.page] : c.preset) ? AMBER : col);
+                else strokeRect(x + 0.5f, y, CW - 1.5f, 18.f, FAINT);
+            }
         }
-        text(X0, 23.5f, col, NVG_ALIGN_LEFT, save ? "SAVE PRESET (HOLD TO REPLACE)" : "RECALL PRESET");
+        text(1.f, 27.f, col, NVG_ALIGN_LEFT, "ALL");
+        text(1.f, 47.f, col, NVG_ALIGN_LEFT, ldk::pageName(c.page));
         for (int i = 0; i < ldk::kCh; i++) {
             char b[4];
             std::snprintf(b, sizeof(b), "%d", i + 1);
-            text(cx(i), 43.f, c.bank.p[i].used ? BLACK : GREY, NVG_ALIGN_CENTER, b);
+            text(cx(i), 27.f, c.bank.p[i].used ? BLACK : GREY, NVG_ALIGN_CENTER, b);
+            text(cx(i), 47.f, c.bank.page[c.page][i].used ? BLACK : GREY, NVG_ALIGN_CENTER, b);
         }
     }
 
     // ---- the 24 knobs (y 55..126), one column per knob column
     void drawKnobs(const ldk::Control& c) {
         if (c.page == ldk::PG_LFO) { drawLfoKnobs(c); return; }
-        if (c.page == ldk::PG_SEND) { drawSends(c); return; }
         const bool chans = ldk::channelPage(c.page);
         static const float RH = 24.f, Y0 = 55.f;
         for (int r = 0; r < ldk::kRows; r++) {               // shapes first
@@ -787,6 +942,7 @@ struct LiveDeskDisplay : Widget {
             line(0.f, y, VW, y, FAINT);
             for (int k = 0; k < ldk::kCh; k++) {
                 if (!ldk::isUsed(g, k)) continue;
+                if (asBar(g)) { levelBar(c, g, k, y); continue; }
                 const float x = X0 + k * CW + 1.5f, w = CW - 3.f, v = c.liveValue(g, k), yb = y + 20.5f;
                 const bool centre = std::fabs(ldk::defaultValue(g, k) - 0.5f) < 1e-3f;     // bipolar: bar from the centre
                 fillRect(x, yb, w, 2.f, FAINT);
@@ -796,12 +952,14 @@ struct LiveDeskDisplay : Widget {
                     fillRect(x + w * s - 0.75f, yb - 2.5f, 1.5f, 5.f, AMBER);
                 } else if (centre) fillRect(x + w * std::min(v, 0.5f), yb, std::max(w * std::fabs(v - 0.5f), 1.f), 2.f, AMBER);
                 else fillRect(x, yb, std::max(w * v, 1.f), 2.f, AMBER);
+                if (g == ldk::G_SPEED && c.speedKnob(k) >= 0.f) fillRect(x + (w - 1.5f) * c.speedKnob(k), yb - 2.f, 1.5f, 6.f, LIGHT);   // the knob, still elsewhere
             }
         }
         for (int r = 0; r < ldk::kRows; r++) {
             const int g = ldk::pageGroup(c.page, r);
             const float y = Y0 + r * RH;
-            if (chans) text(1.f, y + 14.5f, DIM, NVG_ALIGN_LEFT, g == ldk::G_SPEED ? "SPD" : ldk::groupName(g));
+            if (chans) text(1.f, y + (asBar(g) ? 15.5f : 14.5f), DIM, NVG_ALIGN_LEFT, g == ldk::G_SPEED ? "SPD" : ldk::groupName(g));
+            if (asBar(g)) continue;
             for (int k = 0; k < ldk::kCh; k++) {
                 if (!ldk::isUsed(g, k)) continue;
                 char b[12];
@@ -821,6 +979,11 @@ struct LiveDeskDisplay : Widget {
             text(2.f, 137.5f, AMBER, NVG_ALIGN_LEFT, c.msg);
             return;
         }
+        if (c.presetView()) {
+            const bool save = c.arrowHeld == ldk::xl::AR_UP;
+            text(2.f, 137.5f, save ? RED : GREEN, NVG_ALIGN_LEFT, save ? "SAVE (HOLD TO REPLACE)" : "RECALL");
+            return;
+        }
         if (c.lastAge > 1.5f && c.page != ldk::PG_FX) {      // effects at work, seen from every page
             int n = std::snprintf(b, sizeof(b), "FX");
             bool any = false;
@@ -835,6 +998,11 @@ struct LiveDeskDisplay : Widget {
             const int g = c.lastGroup, k = c.lastCol;
             ldk::formatValue(g, k, c.val.v[g][k], v, sizeof(v));
             if (g == ldk::G_FX1 || g == ldk::G_FX2) std::snprintf(b, sizeof(b), "%s %s  %s", ldk::fxName(k), ldk::paramName(g, k), v);
+            else if (g >= ldk::G_MST1 && g <= ldk::G_MST3) {
+                char name[24];
+                ldk::masterName(g, k, name, sizeof(name));
+                std::snprintf(b, sizeof(b), "%s  %s", name, v);
+            }
             else if (g == ldk::G_FXG) std::snprintf(b, sizeof(b), "%s  %s", k == ldk::FG_MIX ? "FX MIX" : ldk::paramName(g, k), v);
             else if (g >= ldk::G_LFO1) {
                 char d[16];
@@ -843,6 +1011,11 @@ struct LiveDeskDisplay : Widget {
                 if (g == ldk::G_LFO1) std::snprintf(b, sizeof(b), "LFO%d %s  %s", k / 2 + 1, k & 1 ? "WAVE" : "SPEED", v);
                 else if (k & 1) std::snprintf(b, sizeof(b), "LFO%d > %s  DEPTH %s", k / 2 + 1, d, v);
                 else std::snprintf(b, sizeof(b), "LFO%d > %s", k / 2 + 1, d);
+            }
+            else if (g == ldk::G_SPEED && c.page == ldk::PG_LOOP && c.speedKnob(k) >= 0.f) {
+                char at[16];
+                ldk::formatValue(g, k, c.speedKnob(k), at, sizeof(at));
+                std::snprintf(b, sizeof(b), "CH%d %s  %s  (KNOB %s)", k + 1, ldk::paramName(g, k), v, at);
             }
             else std::snprintf(b, sizeof(b), "CH%d %s  %s", k + 1, ldk::paramName(g, k), v);
             text(2.f, 137.5f, LIGHT, NVG_ALIGN_LEFT, b);
@@ -900,6 +1073,8 @@ struct LiveDeskDisplay : Widget {
         if (c.presetView()) drawPresets(c);
         else if (c.page == ldk::PG_LFO) drawLfos(c);
         else if (c.page == ldk::PG_FX) drawEffects(c);
+        else if (c.trackView()) drawTracks(c);
+        else if (c.page == ldk::PG_MAST) drawMaster(c);
         else if (c.page == ldk::PG_FILT) drawFilters(c);
         else drawChannels(c);
         drawKnobs(c);
@@ -997,8 +1172,21 @@ struct LiveDeskWidget : ModuleWidget {
             for (int i = 0; i < ldk::kPresets; i++)
                 sub->addChild(createMenuItem(string::f(m->ctrl.bank.p[i].used ? "Preset %d (replace)" : "Preset %d", i + 1), "", [=]() { m->reqSave = i; }));
         }));
-        menu->addChild(createMenuItem("Save the 8 presets to a file…", "", [=]() { savePresetDialog(m); }));
-        menu->addChild(createMenuItem("Load 8 presets from a file…", "", [=]() { loadPresetDialog(m); }));
+        const int pg = m->ctrl.page;                         // presets of the page shown
+        menu->addChild(createSubmenuItem(string::f("Recall preset of page %s", ldk::pageName(pg)), "", [=](Menu* sub) {
+            for (int i = 0; i < ldk::kPresets; i++)
+                if (m->ctrl.bank.page[pg][i].used)
+                    sub->addChild(createMenuItem(string::f("Preset %d", i + 1), "", [=]() { m->reqRecall = LiveDesk::pageReq(pg, i); }));
+        }));
+        menu->addChild(createSubmenuItem(string::f("Save to preset of page %s", ldk::pageName(pg)), "", [=](Menu* sub) {
+            for (int i = 0; i < ldk::kPresets; i++)
+                sub->addChild(createMenuItem(string::f(m->ctrl.bank.page[pg][i].used ? "Preset %d (replace)" : "Preset %d", i + 1), "", [=]() { m->reqSave = LiveDesk::pageReq(pg, i); }));
+        }));
+        menu->addChild(createSubmenuItem("Channels in the effects", "", [=](Menu* sub) {
+            for (int i = 0; i < ldk::kCh; i++) sub->addChild(createBoolPtrMenuItem(string::f("Channel %d", i + 1), "", &m->ctrl.fxTrack[i]));
+        }));
+        menu->addChild(createMenuItem("Save all the presets to a file…", "", [=]() { savePresetDialog(m); }));
+        menu->addChild(createMenuItem("Load presets from a file…", "", [=]() { loadPresetDialog(m); }));
         menu->addChild(new MenuSeparator);
         static const char* res[] = {"1/16", "1/8", "1/4", "24 PPQN"};
         static const char* grid[] = {"Auto (bars with CLOCK, else free)", "Free", "Beat", "Bar"};
@@ -1016,7 +1204,7 @@ struct LiveDeskWidget : ModuleWidget {
                 sub->addChild(createCheckMenuItem(string::f("AUX %d after the fader (post)", a + 1), "",
                     [=]() { return m->ctrl.auxPost[a]; }, [=]() { m->ctrl.auxPost[a] = !m->ctrl.auxPost[a]; }));
         }));
-        float shortest = 1e9f;                               // less than 120 s: memory was short
+        float shortest = 1e9f;                               // less than kLoopMax: memory was short
         for (int i = 0; i < ldk::kCh; i++) shortest = std::min(shortest, m->desk.loopSeconds(i));
         menu->addChild(createMenuLabel(string::f("Longest loop: %.0f s", shortest)));
         menu->addChild(new MenuSeparator);

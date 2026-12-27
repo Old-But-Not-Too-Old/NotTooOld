@@ -22,7 +22,7 @@ namespace ldk {
 
 enum LoopState { LS_EMPTY, LS_REC, LS_PLAY, LS_DUB, LS_STOP };
 
-constexpr float kLoopMax = 120.f;      // longest loop, seconds
+constexpr float kLoopMax = 180.f;      // longest loop, seconds
 constexpr float kSeamMax = 2.f;        // longest seam, seconds (stored after the loop)
 constexpr float kGrace = 0.15f;        // seconds
 constexpr float kStoreV = 10.f;
@@ -79,7 +79,8 @@ struct Looper {
         if (!ring) return;
         std::memset(ring.get(), 0, sizeof(int16_t) * RING * chans);
         const int tail = (int)(kSeamMax * rate) + 64;
-        for (int n = (int)(seconds * rate); n >= (int)rate; n /= 2) {
+        const int step = (int)(30.f * rate);                     // memory short: 150 s, 120 s, 90 s, 60 s, then halves
+        for (int n = (int)(seconds * rate); n >= (int)rate; n = n >= 3 * step ? n - step : n / 2) {
             buf[0].reset(new (std::nothrow) int16_t[n + tail]);
             if (stereo && buf[0]) buf[1].reset(new (std::nothrow) int16_t[n + tail]);
             if (buf[0] && (!stereo || buf[1])) { cap = n; extra = tail; return; }

@@ -48,7 +48,7 @@
         ctrl.blink = 0.f;
         switch (scene) {                                     // the last control moved
             case 1: demoTurn(10, 60, 61); break;             // AUX2 of channel 3
-            case 2: demoTurn(8, 100, 101); break;            // FDBK of channel 1
+            case 2: demoTurn(4, 40, 41); demoTurn(8, 100, 101); break;            // FDBK of channel 1
             case 3: demoTurn(16, 60, 58); break;             // LOW of channel 1
             case 4: demoTurn(17, 60, 61); break;             // SEAM of channel 2
             case 5: demoTurn(0, 60, 61); break;              // ROLL length
@@ -64,6 +64,8 @@
                 monitor = true;
                 break;
             }
+            case 11: ctrl.arrowIn(ldk::xl::AR_LEFT, true); ctrl.shiftTime = 1.f; break;
+            case 12: demoTurn(7, 60, 61); break;             // low cut of MAIN
             default: break;
         }
     }

@@ -24,20 +24,26 @@ enum Group {
     G_GAIN, G_PAN, G_SEAM,
     G_CUT, G_RES, G_TYPE,
     G_FX1, G_FX2, G_FXG,                // effect parameters 1 and 2, then general settings
+    G_MST1, G_MST2, G_MST3,             // outputs: see the columns below
     G_LFO1, G_LFO2, G_LFO3,             // two columns per LFO: SPD WAVE / DST1 DEP1 / DST2 DEP2
     kGroups
 };
-enum { FG_FADE, FG_MIX, FG_NONE1, FG_NONE2, FG_AUX1, FG_AUX2, FG_AUX3, FG_MASTER };   // columns of G_FXG
+enum { FG_FADE, FG_MIX };              // columns of G_FXG (columns 5-8: the levels of the outputs in older files)
+// columns of G_MST1-3; 5-8, one per output: low cut, high cut, level
+enum { MC_LIMIT = 0, MC_DUCK, MC_SOURCE, MC_LFO, MC_AUX1, MC_AUX2, MC_AUX3, MC_MAIN };   // row 1: limiter, DUCK on / off, its source, LFO amount
+enum { MC_MONO = 0, MC_DEPTH = 2 };    // row 2
+enum { MC_TILT = 0, MC_RELEASE = 2 };  // row 3
 
 inline const char* groupName(int g) {
     static const char* n[kGroups] = {"VOL", "AUX1", "AUX2", "AUX3", "SPEED", "FDBK", "MIX", "HIGH", "MID", "LOW",
-                                     "GAIN", "PAN", "SEAM", "CUT", "RES", "TYPE", "FX1", "FX2", "FXG", "LFO1", "LFO2", "LFO3"};
+                                     "GAIN", "PAN", "SEAM", "CUT", "RES", "TYPE", "FX1", "FX2", "FXG", "MST1", "MST2", "MST3", "LFO1", "LFO2", "LFO3"};
     return g >= 0 && g < kGroups ? n[g] : "";
 }
 
-enum Page { PG_SEND, PG_LOOP, PG_EQ, PG_CHAN, PG_FX, PG_LFO, PG_FILT, kPages };
+enum Page { PG_SEND, PG_LOOP, PG_EQ, PG_CHAN, PG_FX, PG_LFO, PG_FILT, PG_MAST, kPages };
+constexpr int kArrowPages = PG_MAST;   // UP / DOWN go round the pages before this one: the outputs are not touched by accident
 inline const char* pageName(int p) {
-    static const char* n[kPages] = {"SEND", "LOOP", "EQ", "CHAN", "FX", "LFO", "FILT"};
+    static const char* n[kPages] = {"SEND", "LOOP", "EQ", "CHAN", "FX", "LFO", "FILT", "MAST"};
     return n[p];
 }
 // knob pages: group of each row
@@ -49,10 +55,11 @@ inline int pageGroup(int page, int row) {
         {G_GAIN, G_PAN, G_SEAM},
         {G_FX1, G_FX2, G_FXG},
         {G_LFO1, G_LFO2, G_LFO3},
-        {G_CUT, G_RES, G_TYPE}};
+        {G_CUT, G_RES, G_TYPE},
+        {G_MST1, G_MST2, G_MST3}};
     return g[page][row];
 }
-// pages 1-4 and 7: one column = one channel; FX and LFO: every knob has its own name
+// pages 1-4 and 7: one column = one channel; FX, LFO and MAST: every knob has its own name
 inline bool channelPage(int page) { return page <= PG_CHAN || page == PG_FILT; }
 
 constexpr int kWaves = 4;         // SIN TRI RND SRND
@@ -63,7 +70,12 @@ constexpr int kDestsV1 = 41, kDestsV2 = 65;   // files before the sends, then be
 constexpr int kLfoDivs = 9;       // synced speeds, left half of SPD
 constexpr float kLfoSplit = 0.5f; // SPD below: synced; from here: free
 
-inline bool isUsed(int g, int c) { return !(g == G_FXG && (c == FG_NONE1 || c == FG_NONE2)); }
+inline bool isUsed(int g, int c) {
+    if (g == G_FXG) return c <= FG_MIX;
+    return !((g == G_MST2 || g == G_MST3) && (c == 1 || c == 3));
+}
+// settings of the room, kept by the presets of the MAST page and left alone by those of the whole desk
+inline bool roomSetting(int g, int c) { return g >= G_MST1 && g <= G_MST3 && (c == 0 || c >= MC_AUX1) && isUsed(g, c); }
 
 // ------------------------------------------------------------------ laws
 inline float clamp01(float v) { return v < 0.f ? 0.f : v > 1.f ? 1.f : v; }
@@ -86,6 +98,13 @@ inline float loopSpeed(float v) {             // -2..2, detents at 0 and 1
     const float x = 4.f * v - 2.f;
     return std::fabs(x) <= 0.04f ? 0.f : std::fabs(x - 1.f) <= 0.04f ? 1.f : x;
 }
+// outputs; 4.3 and 14.3 (20 Hz, 20 kHz): filter open, not computed
+inline float lowCutOctaves(float v) { return v < 0.02f ? 4.3f : 4.321928f + 5.643856f * v; }                // OFF, 20 Hz to 1 kHz
+inline float highCutOctaves(float v) { return v > 0.98f ? 14.3f : 8.965784f + 5.321928f * v; }              // 500 Hz to 20 kHz, OFF
+inline float monoOctaves(float v) { return v < 0.02f ? 4.3f : 5.321928f + 2.321928f * v; }                  // OFF, 40 to 200 Hz
+inline float limitVolts(float v) { return 1.f + 6.f * v; }
+inline float tiltDb(float v) { return 6.f * bipolar(v); }
+inline float duckRelease(float v) { return 0.03f * std::pow(2.f / 0.03f, v); }
 inline float cutOctaves(float v) { return 4.321928f + 9.965784f * v; }       // log2 Hz: 20 Hz to 20 kHz, as SeqFM
 inline float seamSeconds(float v) { return 0.003f * std::pow(2.f / 0.003f, v); }
 // MIX: input alone (left), both at full level (centre), loop alone (right)
@@ -124,6 +143,9 @@ inline float defaultValue(int g, int c) {
             const float v[kCh] = {0.f, 1.f, 0.f, 0.f, unity, unity, unity, unity};
             return v[c];
         }
+        case G_MST1: return c == MC_LIMIT || c == MC_LFO ? 1.f : 0.f;     // 7 V, no DUCK, whole LFOs, no low cut
+        case G_MST2: return c >= MC_AUX1 ? 1.f : c == MC_DEPTH ? 0.6f : 0.f;
+        case G_MST3: return c >= MC_AUX1 ? unity : c == MC_RELEASE ? 0.52f : 0.5f;
         case G_LFO1: return c & 1 ? 0.f : 0.7f;      // WAVE SIN, SPD free ~0.16 Hz
         case G_LFO2: case G_LFO3: return c & 1 ? 0.5f : 0.f;   // DEP 0, DST OFF
         default: return 0.f;                          // sends closed
@@ -134,11 +156,15 @@ inline float defaultValue(int g, int c) {
 inline const char* paramName(int g, int c) {
     static const char* fx1[kCh] = {"LEN", "TIME", "DIV", "DRIV", "RATE", "FREQ", "TIME", "LOW"};
     static const char* fx2[kCh] = {"PTCH", "SPD", "SHAP", "TONE", "BITS", "RESO", "FDBK", "HIGH"};
-    static const char* fxg[kCh] = {"FADE", "MIX", "", "", "AUX1", "AUX2", "AUX3", "MAST"};
+    static const char* fxg[kCh] = {"FADE", "MIX", "", "", "", "", "", ""};
+    static const char* mst[3][kCh] = {{"LIM", "DUCK", "SRC", "LFO", "LCUT", "LCUT", "LCUT", "LCUT"},
+                                      {"MONO", "", "DPTH", "", "HCUT", "HCUT", "HCUT", "HCUT"},
+                                      {"TILT", "", "REL", "", "AUX1", "AUX2", "AUX3", "MAIN"}};
     switch (g) {
         case G_FX1: return fx1[c];
         case G_FX2: return fx2[c];
         case G_FXG: return fxg[c];
+        case G_MST1: case G_MST2: case G_MST3: return mst[g - G_MST1][c];
         case G_LFO1: return c & 1 ? "WAVE" : "SPD";
         case G_LFO2: case G_LFO3: return c & 1 ? "DEP" : "DEST";
         default: return groupName(g);
@@ -262,6 +288,28 @@ inline void formatValue(int g, int c, float v, char* b, size_t n) {
         case G_FXG:
             if (c == FG_FADE) fmtSeconds(holdfx::fadeSeconds(v), b, n);
             else if (c == FG_MIX) fmtPct(v, b, n);
+            else b[0] = 0;
+            return;
+        case G_MST1:
+            if (c == MC_LIMIT) std::snprintf(b, n, "%.1fV", limitVolts(v));
+            else if (c == MC_DUCK) std::snprintf(b, n, v >= 0.5f ? "ON" : "OFF");
+            else if (c == MC_SOURCE) std::snprintf(b, n, "CH%d", pick(v, kCh) + 1);
+            else if (c == MC_LFO) fmtPct(v, b, n);
+            else if (v < 0.02f) std::snprintf(b, n, "OFF");
+            else fmtHertz(std::exp2(lowCutOctaves(v)), b, n);
+            return;
+        case G_MST2:
+            if (c == MC_DEPTH) fmtPct(v, b, n);
+            else if (!isUsed(g, c)) b[0] = 0;
+            else if (c == MC_MONO ? v < 0.02f : v > 0.98f) std::snprintf(b, n, "OFF");
+            else fmtHertz(std::exp2(c == MC_MONO ? monoOctaves(v) : highCutOctaves(v)), b, n);
+            return;
+        case G_MST3:
+            if (c == MC_TILT) {
+                const float db = tiltDb(v);
+                std::snprintf(b, n, db == 0.f ? "0" : "%+.1f", db);
+            }
+            else if (c == MC_RELEASE) fmtSeconds(duckRelease(v), b, n);
             else if (isUsed(g, c)) fmtDb(sendGain(v), b, n);
             else b[0] = 0;
             return;
@@ -295,6 +343,15 @@ inline int destKind(int group) {              // -1: not a destination
 // VOL and the sends are scaled instead: closed, they stay closed
 inline float modulated(int group, float v, float m) {
     return clamp01(group == G_VOL || (group >= G_AUX1 && group <= G_AUX3) ? v * (1.f + m) : v + 0.5f * m);
+}
+
+// settings of the MAST page in full, for the footer
+inline void masterName(int g, int c, char* b, size_t n) {
+    static const char* out[4] = {"AUX1", "AUX2", "AUX3", "MAIN"};
+    static const char* row[3] = {"LOW CUT", "HIGH CUT", "LEVEL"};
+    static const char* own[3][4] = {{"LIMITER", "DUCK", "DUCK SOURCE", "LFO AMOUNT"}, {"BASS MONO", "", "DUCK DEPTH", ""}, {"TILT", "", "DUCK RELEASE", ""}};
+    if (c >= MC_AUX1) std::snprintf(b, n, "%s %s", out[c - MC_AUX1], row[g - G_MST1]);
+    else std::snprintf(b, n, "%s", own[g - G_MST1][c]);
 }
 
 // LFO settings in full, for the drawing of the LFO page and the footer

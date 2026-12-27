@@ -23,7 +23,7 @@ BASH = os.environ.get("MM_BASH", "C:/Program Files/Git/bin/bash.exe")
 
 # (name, demo scene, page, mode of the top buttons)
 SHOTS = [("send", 1, 0, 1), ("loop", 2, 1, 3), ("eq", 3, 2, 1), ("chan", 4, 3, 2), ("fx", 5, 4, 0), ("lfo", 6, 5, 0),
-         ("filt", 7, 6, 1), ("save", 8, 0, 0), ("recall", 9, 0, 0), ("monitor", 10, 0, 0)]
+         ("filt", 7, 6, 1), ("save", 8, 0, 0), ("recall", 9, 0, 0), ("monitor", 10, 0, 0), ("tracks", 11, 0, 0), ("mast", 12, 7, 0)]
 
 
 def dest(kind, ch):                              # knob position of a destination: LiveDeskParams.hpp
@@ -44,10 +44,17 @@ VALUES = {
 }
 
 
+# MAST page: limiter at work, DUCK by channel 3, low cuts
+MAST = {"MST1": [.45, 1, 2 / 7.0, 1, .5, .3, 0, .1], "MST2": [.7, 0, .6, 0, .7, 1, .8, 1], "MST3": [.62, 0, .52, 0, .84, .84, .75, .84]}
+
+
 def patch(name, scene, page, mode):
-    data = {"version": 3, "page": page, "mode": mode, "demo": scene, "bpm": 120, "values": VALUES,
+    values = dict(VALUES, **MAST) if scene == 12 else VALUES
+    data = {"version": 3, "page": page, "mode": mode, "demo": scene, "bpm": 120, "values": values,
             "mutes": [False, False, False, True, False, False, False, False], "preset": 1 if scene in (1, 8, 9) else -1,
-            "presets": [{"slot": s, "values": VALUES, "mutes": [False] * 8} for s in (0, 1, 2, 5)]}
+            "presets": [{"slot": s, "values": VALUES, "mutes": [False] * 8} for s in (0, 1, 2, 5)],
+            "fxTracks": [c not in (0, 4) for c in range(8)] if scene in (5, 11) else [True] * 8,
+            "pagePresets": [{"page": "SEND", "slot": s} for s in (0, 3, 4)], "pagePreset": [3 if scene in (8, 9) else -1] + [-1] * 6}
     return ("PatchData:\n  patch_name: LiveDesk %s\n  description: ''\n  module_slugs:\n    0: '4msCompany:HubMedium'\n"
             "    1: 'NotTooOld_dev:LiveDesk'\n  int_cables: []\n  mapped_ins: []\n  mapped_outs: []\n  static_knobs: []\n"
             "  mapped_knobs: []\n  midi_maps:\n    name: ''\n    set: []\n  midi_poly_num: 0\n  vcvModuleStates:\n"

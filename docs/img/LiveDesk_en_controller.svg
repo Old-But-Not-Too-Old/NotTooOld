@@ -138,7 +138,7 @@
 <rect x="732.0" y="106.5" width="36.0" height="30.0" rx="3.0" fill="#3a3b41"/>
 <text x="750.0" y="128.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="19.0" font-weight="normal" fill="#ececec" text-anchor="middle">►</text>
 <text x="16.0" y="80.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="normal" fill="#ececec" text-anchor="start">24 knobs: the page</text>
-<text x="16.0" y="96.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="normal" fill="#ececec" text-anchor="start">shown (7 pages)</text>
+<text x="16.0" y="96.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="normal" fill="#ececec" text-anchor="start">shown (8 pages)</text>
 <path d="M212.0 116.5 L262.5 116.5" stroke="#a0a0a0" stroke-width="1.5" fill="none"/>
 <text x="16.0" y="220.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="normal" fill="#ececec" text-anchor="start">8 faders: volume</text>
 <text x="16.0" y="236.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="normal" fill="#ececec" text-anchor="start">of channels 1 to 8,</text>

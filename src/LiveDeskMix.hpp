@@ -1,9 +1,10 @@
 // LiveDesk - the sound: eight channels (gain, looper, filter, EQ, mute / solo, fader, pan), three stereo
-// sends before or after the fader, HoldFX effects on the master; one clock for the loops, the LFOs
+// sends before or after the fader, HoldFX effects on the channels chosen (the others join after them); one clock for the loops, the LFOs
 // and the effects.
-//   in -> GAIN -> looper -> MIX (input / loop) -> filter -> EQ -> mute, solo -> fader -> pan -> effects -> main
+//   in -> GAIN -> looper -> MIX (input / loop) -> filter -> EQ -> mute, solo -> fader -> pan -> effects -> MAIN
 //                                                                  |-> sends (PRE)        |-> sends (POST)
-// (menu: filter between GAIN and the looper)
+// (menu: filter between GAIN and the looper; DUCK: the other channels are lowered after the EQ)
+// each output: level -> low cut, high cut (MAIN: tilt, bass in mono) -> limiter (LiveDeskMaster.hpp)
 // No Rack dependency (tests/LiveDeskAudio_test.cpp). Spec: docs/Specs/LiveDesk_Specs.md sections 3, 8.
 #pragma once
 #include "HoldFxDsp.hpp"
@@ -11,6 +12,7 @@
 #include "LiveDeskEq.hpp"
 #include "LiveDeskFilter.hpp"
 #include "LiveDeskLoop.hpp"
+#include "LiveDeskMaster.hpp"
 
 namespace ldk {
 
@@ -36,7 +38,9 @@ struct Desk {
         Looper loop;
         Filter filter;
         Eq eq;
-        Ramp gain, mixIn, mixLoop, mainL, mainR, auxL[kAux], auxR[kAux];
+        Ramp gain, mixIn, mixLoop, mainL, mainR, wet, duck, auxL[kAux], auxR[kAux];
+        bool ducked = false;
+        Channel() { duck.v = duck.goal = 1.f; }
         bool on = false;               // input patched or loop not empty: computed
         bool aux[kAux] = {};
         // laws with pow() or cos(): computed again only when the setting moves
@@ -45,7 +49,10 @@ struct Desk {
     };
     Channel ch[kCh];
     Ramp master, auxLevel[kAux];
-    float mainPeak = 0.f;
+    Output output[kAux + 1];           // AUX1-3, MAIN
+    Room room;
+    Ducker ducker;
+    int duckSource = -1;               // -1: DUCK off
     float fs = 0.f;
 
     holdfx::Engine fx;                 // its clock is a copy of this one
@@ -60,7 +67,7 @@ struct Desk {
     void setSampleRate(float rate, float seconds = kLoopMax) {
         clock.setSampleRate(rate);
         fs = rate;
-        // the memory is that of 120 s at 48 kHz up to 96 kHz (MetaModule: at every rate)
+        // the memory is that of kLoopMax at 48 kHz up to 96 kHz (MetaModule: at every rate)
 #if defined(METAMODULE)
         const float most = 48000.f;
 #else
@@ -75,6 +82,8 @@ struct Desk {
             ch[i].eq.init(rate);
             ch[i].filter.init(rate);
         }
+        for (int o = 0; o <= kAux; o++) output[o].init(rate, o == kAux);
+        room.init(rate);
         sinceBeat = sinceBar = -1;
     }
     float loopSeconds(int i) const { return fs > 0.f ? ch[i].loop.cap / fs : 0.f; }
@@ -92,9 +101,19 @@ struct Desk {
         for (; tapsSeen != c.taps; tapsSeen++) clock.tap();
         c.bpm = (float)clock.bpm();
         quant = c.loopQuant;
+        c.grid = quantized();
+        c.beat = (clock.lastTick >> 2) & 3;
+        c.beatsLeft = c.grid && onBars() ? 4 - c.beat : 0;
         filterPre = c.filterPre;
         const float peakDecay = std::exp(-dt / 0.25f);
         const float k = std::min(1.f, dt / 0.01f);
+        const float* m1 = c.val.v[G_MST1];
+        const float* m2 = c.val.v[G_MST2];
+        const float* m3 = c.val.v[G_MST3];
+        duckSource = m1[MC_DUCK] >= 0.5f ? pick(m1[MC_SOURCE], kCh) : -1;
+        if (duckSource >= 0 || ducker.env > 0.f)
+            c.duckGain = ducker.control(duckSource >= 0, duckSource >= 0 && c.audible(duckSource), m2[MC_DEPTH], duckRelease(m3[MC_RELEASE]), dt);
+        else c.duckGain = 1.f;
         for (int i = 0; i < kCh; i++) {
             Channel& h = ch[i];
             Looper& l = h.loop;
@@ -124,6 +143,8 @@ struct Desk {
             h.mixLoop.set(ldk::mixLoop(mix), k);
             h.filter.set(cutOctaves(c.liveValue(G_CUT, i)), c.val.v[G_RES][i], pick(c.val.v[G_TYPE][i], kFilterTypes), k, kBlock);
             h.eq.set(eqDb(c.liveValue(G_LOW, i)), eqDb(c.liveValue(G_MID, i)), eqDb(c.liveValue(G_HIGH, i)), k, kBlock);
+            h.duck.set(i == duckSource ? 1.f : c.duckGain, 1.f);
+            h.ducked = h.duck.v != 1.f || h.duck.goal != 1.f;
             const float a = c.audible(i) ? 1.f : 0.f;
             const float f = a * faderGain(c.liveValue(G_VOL, i));
             const float pan = bipolar(c.liveValue(G_PAN, i));
@@ -137,6 +158,7 @@ struct Desk {
             const float pl = h.pl, pr = h.pr;
             h.mainL.set(f * pl, k);
             h.mainR.set(f * pr, k);
+            h.wet.set(c.fxTrack[i] ? 1.f : 0.f, k);
             for (int s = 0; s < kAux; s++) {
                 const float g = sendGain(c.liveValue(G_AUX1 + s, i));
                 const float pre = i < kStereo ? a : 0.70710678f * a;      // as the pan law at the centre
@@ -145,10 +167,17 @@ struct Desk {
                 h.aux[s] = !h.auxL[s].idle() || !h.auxR[s].idle();
             }
         }
-        master.set(sendGain(c.val.v[G_FXG][FG_MASTER]), k);
-        for (int s = 0; s < kAux; s++) auxLevel[s].set(sendGain(c.val.v[G_FXG][FG_AUX1 + s]), k);
-        mainPeak *= peakDecay;
-        c.mainLevel = mainPeak;
+        master.set(sendGain(m3[MC_MAIN]), k);
+        for (int s = 0; s < kAux; s++) auxLevel[s].set(sendGain(m3[MC_AUX1 + s]), k);
+        for (int o = 0; o <= kAux; o++) {
+            Output& q = output[o];
+            q.control(m1[MC_AUX1 + o], m2[MC_AUX1 + o], limitVolts(m1[MC_LIMIT]), k, kBlock);
+            q.peak *= peakDecay;
+            c.outLevel[o] = q.peak;
+            c.limited[o] = q.reduction();
+        }
+        room.control(m3[MC_TILT], m2[MC_MONO], k, kBlock);
+        c.mainLevel = output[kAux].peak;
         controlEffects(c);
     }
 
@@ -225,7 +254,7 @@ struct Desk {
     // in: volts, [channel][L R] (mono channels: L); out: main L R, AUX1 L R, AUX2 L R, AUX3 L R
     void process(const float in[kCh][2], float clockV, float resetV, float* out) {
         clockFrame(clockV, resetV);
-        float bus[2 + 2 * kAux] = {};
+        float bus[2 + 2 * kAux] = {}, dryL = 0.f, dryR = 0.f;    // dry: channels around the effects
         for (int i = 0; i < kCh; i++) {
             Channel& h = ch[i];
             if (!h.on) continue;
@@ -241,10 +270,19 @@ struct Desk {
             float e[2] = {x[0] * mi + y[0] * ml, x[1] * mi + y[1] * ml};
             if (!filterPre && h.filter.on) h.filter.process(e, st ? 2 : 1);
             h.eq.process(e, st ? 2 : 1);
+            if (i == duckSource) ducker.peak = std::max(ducker.peak, std::max(std::fabs(e[0]), st ? std::fabs(e[1]) : 0.f));
+            if (h.ducked) {
+                const float d = h.duck.next();
+                e[0] *= d;
+                e[1] *= d;
+            }
             const float l = e[0], r = st ? e[1] : l;
             const float ol = l * h.mainL.next(), or_ = r * h.mainR.next();
-            bus[0] += ol;
-            bus[1] += or_;
+            const float wet = h.wet.next();
+            bus[0] += ol * wet;
+            bus[1] += or_ * wet;
+            dryL += ol * (1.f - wet);
+            dryR += or_ * (1.f - wet);
             for (int s = 0; s < kAux; s++) {
                 if (!h.aux[s]) continue;
                 bus[2 + 2 * s] += l * h.auxL[s].next();
@@ -255,14 +293,19 @@ struct Desk {
         }
         fx.process(bus[0], bus[1]);
         const float m = master.next();
-        bus[0] *= m;
-        bus[1] *= m;
-        mainPeak = std::max(mainPeak, std::max(std::fabs(bus[0]), std::fabs(bus[1])));
+        bus[0] = (bus[0] + dryL) * m;
+        bus[1] = (bus[1] + dryR) * m;
+        output[kAux].filters(bus);
+        room.process(bus);
+        output[kAux].limit(bus);
         for (int s = 0; s < kAux; s++) {
             const float a = auxLevel[s].next();
             bus[2 + 2 * s] *= a;
             bus[3 + 2 * s] *= a;
+            output[s].filters(bus + 2 + 2 * s);
+            output[s].limit(bus + 2 + 2 * s);
         }
+        // the ceiling is at most LIMIT_V: a last guard, transparent
         for (int o = 0; o < 2 + 2 * kAux; o++) out[o] = holdfx::softClip(bus[o], holdfx::cal::LIMIT_V);
     }
 };

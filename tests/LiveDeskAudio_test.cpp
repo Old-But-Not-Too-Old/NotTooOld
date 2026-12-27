@@ -1,6 +1,6 @@
 // LiveDesk, sound: loops and console, driven through Control like the module does.
 //   g++ -std=c++11 -O2 -I src tests/LiveDeskAudio_test.cpp -o livedesk_audio_test && ./livedesk_audio_test
-//   groups, can run in parallel: loop grid sync mix eq filt fx ; cpu alone
+//   groups, can run in parallel: loop grid sync mix eq filt fx mast ; cpu alone
 #include "LiveDeskMix.hpp"
 #include <chrono>
 #include <functional>
@@ -47,7 +47,7 @@ struct Rig {
     void press(int i) { c.bottomPress(i); c.bottomClear[i] = false; }
     void loopOnly(int i) { c.val.v[G_MIX][i] = 1.f; }
     // a channel straight to the main output at gain 1
-    void unity(int i) { c.val.v[G_GAIN][i] = 0.5f; c.val.v[G_VOL][i] = std::sqrt(0.5f); c.val.v[G_FXG][FG_MASTER] = std::sqrt(1.f / 1.4125f); c.val.v[G_PAN][i] = 0.5f; }
+    void unity(int i) { c.val.v[G_GAIN][i] = 0.5f; c.val.v[G_VOL][i] = std::sqrt(0.5f); c.val.v[G_MST3][MC_MAIN] = std::sqrt(1.f / 1.4125f); c.val.v[G_PAN][i] = 0.5f; }
 };
 static float code(int64_t n) {               // noise that tells the frame
     uint32_t h = (uint32_t)n * 2654435761u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13;
@@ -169,7 +169,23 @@ static void testLoop() {
 }
 
 // starts and ends on the bar / beat, early or late
+static void testBeats() {                                        // beats on the screen, and those left before the loop starts
+    Rig r; r.in[0] = true; r.c.loopQuant = Q_BAR; r.clockPeriod = 6000.f;
+    r.run(96000 * 2 + 64);
+    for (int b = 0; b < 4; b++) {
+        r.until(96000 * 2 + 24000 * b + 12000);
+        CHECK(r.c.grid && r.c.beat == b && r.c.beatsLeft == 4 - b, "beat %d for %d, %d left", r.c.beat, b, r.c.beatsLeft);
+    }
+    r.press(0); r.run(640);
+    CHECK(r.c.loopPending[0] == Looper::P_REC && r.c.beatsLeft == 1, "waiting");
+    r.until(96000 * 3 + 640);
+    CHECK(!r.c.loopPending[0] && r.c.loop[0] == LS_REC && r.c.beat == 0, "started on beat 1");
+    r.c.loopQuant = Q_BEAT; r.run(64); CHECK(r.c.grid && r.c.beatsLeft == 0, "beats: no countdown");
+    r.c.loopQuant = Q_FREE; r.run(64); CHECK(!r.c.grid, "free: beats not shown");
+}
+
 static void testGrid() {
+    testBeats();
     const int bar = 96000, beat = 24000;                          // 120 BPM
     struct Case { int quant, start, stop, from, len; };
     const Case cases[] = {
@@ -310,7 +326,7 @@ static void testMix() {
         r.source = [&](int64_t, float (*x)[2]) { for (int i = 0; i < kCh; i++) x[i][0] = x[i][1] = 1.f; };
         r.in[0] = r.in[1] = true; r.unity(0); r.unity(1);
         const float u = std::sqrt(1.f / 1.4125f);
-        for (int a = 0; a < 3; a++) { r.c.val.v[G_AUX1 + a][0] = u; r.c.val.v[G_AUX1 + a][1] = 0.f; r.c.val.v[G_FXG][FG_AUX1 + a] = u; }
+        for (int a = 0; a < 3; a++) { r.c.val.v[G_AUX1 + a][0] = u; r.c.val.v[G_AUX1 + a][1] = 0.f; r.c.val.v[G_MST3][MC_AUX1 + a] = u; }
         r.c.auxPost[1] = true;
         CHECK(std::fabs(level(r, 2) - 1.f) < 0.003f && std::fabs(r.out[4] - 1.f) < 0.003f, "%g %g", r.out[2], r.out[4]);
         r.c.val.v[G_VOL][0] = 0.f;
@@ -319,7 +335,7 @@ static void testMix() {
         CHECK(std::fabs(level(r, 2)) < 1e-3f && std::fabs(r.out[0] - 1.f) < 0.004f, "mute: aux %g main %g", r.out[2], r.out[0]);
         r.c.mute[0] = false; r.unity(0); r.c.solo[1] = true;
         CHECK(std::fabs(level(r, 2)) < 1e-3f && std::fabs(r.out[0] - 1.f) < 0.004f, "solo: aux %g main %g", r.out[2], r.out[0]);
-        r.c.solo[1] = false; r.c.val.v[G_FXG][FG_AUX1] = 0.f;
+        r.c.solo[1] = false; r.c.val.v[G_MST3][MC_AUX1] = 0.f;
         CHECK(std::fabs(level(r, 2)) < 1e-3f && std::fabs(r.out[0] - 2.f) < 0.01f, "aux level: %g main %g", r.out[2], r.out[0]);
         CHECK(r.c.level[0] > 0.8f && r.c.level[0] < 1.1f && r.c.mainLevel > 1.7f, "meters %g %g", r.c.level[0], r.c.mainLevel);
         // presets keep PRE / POST and the grid of the loops
@@ -375,9 +391,9 @@ static void testEq() {
         r.source = [](int64_t n, float (*x)[2]) { x[0][0] = code(n); x[0][1] = 0.f; };
         r.c.val.v[G_LOW][0] = 0.2f; r.c.val.v[G_HIGH][0] = 0.9f; r.run(9600);
         CHECK(r.d.ch[0].eq.band[0].on && !r.d.ch[0].eq.band[1].on, "bands");
-        r.c.val.v[G_LOW][0] = r.c.val.v[G_HIGH][0] = 0.5f; r.run(19200);
+        r.c.val.v[G_LOW][0] = r.c.val.v[G_HIGH][0] = 0.5f; r.run(96000);        // the limiter also comes back
         CHECK(!r.d.ch[0].eq.band[0].on && !r.d.ch[0].eq.band[2].on, "still computed");
-        CHECK(std::fabs(r.out[0] - code(r.n - 1)) < 1e-3f, "%g for %g", r.out[0], code(r.n - 1));
+        CHECK(std::fabs(r.out[0] - code(r.n - 1 - Limiter::DELAY)) < 1e-3f, "%g for %g", r.out[0], code(r.n - 1 - Limiter::DELAY));
     }
     {   // the EQ also acts on the sends, and jumps of the knobs do not click
         Rig r;
@@ -411,7 +427,7 @@ static void testFilter() {
         r.run(9600); CHECK(!r.d.ch[0].filter.on, "type %d", type);
         r.c.val.v[G_CUT][0] = 0.5f; r.run(9600); CHECK(r.d.ch[0].filter.on, "type %d", type);
         r.c.val.v[G_CUT][0] = type == FT_HP12 ? 0.f : 1.f; r.run(19200);
-        CHECK(!r.d.ch[0].filter.on && std::fabs(r.out[0] - code(r.n - 1)) < 1e-3f, "type %d: still on", type);
+        CHECK(!r.d.ch[0].filter.on && std::fabs(r.out[0] - code(r.n - 1 - Limiter::DELAY)) < 1e-3f, "type %d: still on", type);
     }
     {   // default: after the loop, which stays raw; menu: before, recorded
         for (int pre = 0; pre < 2; pre++) {
@@ -450,7 +466,7 @@ static void testFilter() {
 // the effects are those of HoldFX (tests/HoldFX_test.cpp): here, only what connects them to the desk
 static void testFx() {
     auto start = [](Rig& r) {
-        r.in[0] = true; r.unity(0); r.c.val.v[G_AUX1][0] = std::sqrt(1.f / 1.4125f); r.c.val.v[G_FXG][FG_AUX1] = std::sqrt(1.f / 1.4125f);
+        r.in[0] = true; r.unity(0); r.c.val.v[G_AUX1][0] = std::sqrt(1.f / 1.4125f); r.c.val.v[G_MST3][MC_AUX1] = std::sqrt(1.f / 1.4125f);
         r.source = [](int64_t n, float (*x)[2]) { x[0][0] = code(n) * 0.5f; x[0][1] = code(n + 77777) * 0.5f; };
         r.run(48000 * 3 / 2);
         r.c.mode = MD_FX;
@@ -459,19 +475,19 @@ static void testFx() {
         Rig r; start(r);
         double diff = 0.0; float aux = 0.f;
         r.c.topIn(i, true);
-        for (int k = 0; k < 24000; k++) { r.frame(); diff += std::fabs(r.out[0] - code(r.n - 1) * 0.5f); aux = std::max(aux, std::fabs(r.out[2] - code(r.n - 1) * 0.5f)); }
+        for (int k = 0; k < 24000; k++) { r.frame(); diff += std::fabs(r.out[0] - code(r.n - 1 - Limiter::DELAY) * 0.5f); aux = std::max(aux, std::fabs(r.out[2] - code(r.n - 1 - Limiter::DELAY) * 0.5f)); }
         CHECK(diff / 24000 > 0.02, "%s does nothing: %g", fxName(i), diff / 24000);
         CHECK(aux < 2e-3f, "%s in the sends: %g", fxName(i), aux);
         r.c.topIn(i, false);
         r.run(i == holdfx::DELAY ? 48000 * 12 : 4800); diff = 0.0;
-        for (int k = 0; k < 2400; k++) { r.frame(); diff = std::max(diff, (double)std::fabs(r.out[0] - code(r.n - 1) * 0.5f)); }
+        for (int k = 0; k < 2400; k++) { r.frame(); diff = std::max(diff, (double)std::fabs(r.out[0] - code(r.n - 1 - Limiter::DELAY) * 0.5f)); }
         CHECK(diff < 5e-3, "%s still there: %g", fxName(i), diff);
         CHECK(!r.c.fxTail[i] && !r.c.fxPending[i], "%s state", fxName(i));
     }
     {   // MIX at 0: effects not heard; FREEZE holds the sound of a channel that stops
         Rig r; start(r);
         r.c.val.v[G_FXG][FG_MIX] = 0.f; r.run(9600); r.c.topIn(3, true); r.run(4800);
-        CHECK(std::fabs(r.out[0] - code(r.n - 1) * 0.5f) < 5e-3f, "MIX 0");
+        CHECK(std::fabs(r.out[0] - code(r.n - 1 - Limiter::DELAY) * 0.5f) < 5e-3f, "MIX 0");
         r.c.topIn(3, false); r.c.val.v[G_FXG][FG_MIX] = 1.f; r.run(9600);
         r.c.arrowIn(xl::AR_RIGHT, true); r.run(4800);
         r.source = [](int64_t, float (*)[2]) {};
@@ -480,6 +496,27 @@ static void testFx() {
         CHECK(e / 4800 > 0.2 && a == 0.0, "freeze %g, send %g", e / 4800, a);
         r.c.arrowIn(xl::AR_RIGHT, false); r.run(9600);
         CHECK(std::fabs(r.out[0]) < 1e-3f, "freeze released %g", r.out[0]);
+    }
+    for (int i = 0; i <= 8; i++) {      // a channel out of the effects: untouched by each of them and by FREEZE; the other one goes through
+        Rig r; start(r);
+        r.c.fxTrack[0] = false; r.run(48000 * 5 / 2);     // FREEZE plays the last two seconds
+        auto press = [&](bool on) { if (i < 8) r.c.topIn(i, on); else r.c.arrowIn(xl::AR_RIGHT, on); };
+        press(true); double worst = 0.0;
+        for (int k = 0; k < 24000; k++) { r.frame(); worst = std::max(worst, (double)std::fabs(r.out[0] - code(r.n - 1 - Limiter::DELAY) * 0.5f)); }
+        CHECK(worst < 2e-3, "effect %d on a channel out of the effects: %g", i, worst);
+    }
+    {   // FREEZE holds channel 1 while channel 2, out of the effects, plays on; the switch does not click
+        Rig r; r.in[0] = r.in[1] = true; r.unity(0); r.unity(1); r.c.mode = MD_FX;
+        r.source = [](int64_t n, float (*x)[2]) { x[0][0] = x[0][1] = 2.f * std::sin(n * 0.02f); x[1][0] = x[1][1] = 1.f; };
+        r.c.fxTrack[1] = false; r.run(48000 * 3 / 2);
+        r.c.arrowIn(xl::AR_RIGHT, true); r.run(9600);
+        r.source = [](int64_t, float (*x)[2]) { x[1][0] = x[1][1] = 1.f; }; r.run(96000);
+        double mean = 0.0, e = 0.0; for (int k = 0; k < 9600; k++) { r.frame(); mean += r.out[0] / 9600; e += std::fabs(r.out[0] - 1.f) / 9600; }
+        CHECK(std::fabs(mean - 1.0) < 0.05 && e > 0.1, "freeze beside a direct channel: mean %g, pad %g", mean, e);
+        Rig q; q.in[0] = true; q.unity(0); q.source = [](int64_t, float (*x)[2]) { x[0][0] = x[0][1] = 1.f; }; q.run(9600);
+        float dev = 0.f; q.c.fxTrack[0] = false;
+        for (int k = 0; k < 9600; k++) { q.frame(); if (k == 4800) q.c.fxTrack[0] = true; dev = std::max(dev, std::fabs(q.out[0] - 1.f)); }
+        CHECK(dev < 1e-3f, "in or out with no effect: %g", dev);
     }
     {   // QUANT: starts on the sixteenth of the shared clock; same position in both
         Rig r; start(r);
@@ -499,10 +536,10 @@ static void testFx() {
         CHECK(r.d.fx.ctl.st[4].on, "latched"); r.c.topIn(4, true); r.c.topIn(4, false); r.run(9600);
         CHECK(!r.d.fx.ctl.st[4].on, "latch off");
         r.source = [](int64_t, float (*x)[2]) { x[0][0] = x[0][1] = 8.f; };
-        r.c.val.v[G_VOL][0] = 1.f; r.c.val.v[G_FXG][FG_MASTER] = 0.5f * std::sqrt(1.f / 1.4125f); r.run(9600);
+        r.c.val.v[G_VOL][0] = 1.f; r.c.val.v[G_MST3][MC_MAIN] = 0.5f * std::sqrt(1.f / 1.4125f); r.run(96000);
         CHECK(std::fabs(r.out[0] - 4.f) < 0.02f, "16 V at -12 dB: %g", r.out[0]);
-        r.c.val.v[G_FXG][FG_MASTER] = 1.f; r.run(9600);
-        CHECK(r.out[0] > 7.f && r.out[0] <= 10.51f, "limiter %g", r.out[0]);
+        r.c.val.v[G_MST3][MC_MAIN] = 1.f; r.run(9600);
+        CHECK(r.out[0] > 6.99f && r.out[0] <= 7.001f, "limiter %g", r.out[0]);
     }
     // every wave on the volume of a held sound: no click, stays under the maximum; a slow LFO keeps its time
     for (int wave = 0; wave < kWaves; wave++) {
@@ -531,8 +568,72 @@ static void testFx() {
     }
 }
 
+static void testMaster() {
+    const float zero = std::sqrt(1.f / 1.4125f);
+    auto hz = [](float f, float lo, float range) { return std::log2(f / lo) / range; };                     // knob for a frequency
+    {   // MAIN: low cut 24 dB per octave, high cut 12, tilt; all open: nothing
+        auto g = [&](float f, int group, int col, float v) { return gainAt(f, 0, [&](Rig& r) { r.c.val.v[group][col] = v; }); };
+        const float at100 = hz(100, 20, 5.643856f), at2k = hz(2000, 500, 5.321928f);
+        CHECK(std::fabs(g(100, G_MST1, MC_MAIN, at100) + 3) < 0.3 && std::fabs(g(50, G_MST1, MC_MAIN, at100) + 24.1) < 1 && std::fabs(g(1000, G_MST1, MC_MAIN, at100)) < 0.05, "low cut %g %g", g(100, G_MST1, MC_MAIN, at100), g(50, G_MST1, MC_MAIN, at100));
+        CHECK(std::fabs(g(2000, G_MST2, MC_MAIN, at2k) + 3) < 0.3 && g(8000, G_MST2, MC_MAIN, at2k) < -22 && std::fabs(g(100, G_MST2, MC_MAIN, at2k)) < 0.05, "high cut %g", g(2000, G_MST2, MC_MAIN, at2k));
+        CHECK(std::fabs(g(40, G_MST3, MC_TILT, 1) + 6) < 0.2 && std::fabs(g(12000, G_MST3, MC_TILT, 1) - 6) < 0.4 && std::fabs(g(40, G_MST3, MC_TILT, 0) - 6) < 0.2, "tilt %g %g", g(40, G_MST3, MC_TILT, 1), g(12000, G_MST3, MC_TILT, 1));
+        CHECK(std::fabs(g(40, G_MST1, MC_AUX1, 1.f)) < 0.01, "low cut of AUX1 heard in MAIN");
+    }
+    {   // sends: each its own filters, 12 dB per octave
+        Rig r; r.in[0] = true; r.unity(0);
+        for (int a = 0; a < 3; a++) r.c.val.v[G_AUX1 + a][0] = r.c.val.v[G_MST3][MC_AUX1 + a] = zero;
+        r.c.val.v[G_MST1][MC_AUX2] = hz(200, 20, 5.643856f);
+        const double w = 2 * kPi * 50 / 48000; r.source = [&](int64_t n, float (*x)[2]) { x[0][0] = x[0][1] = std::sin(w * n); };
+        r.run(14400); double e[4] = {}; for (int k = 0; k < 9600; k++) { r.frame(); for (int o = 0; o < 4; o++) e[o] += r.out[2 * o] * r.out[2 * o] / 4800; }
+        CHECK(std::fabs(e[0] - 1) < 0.01 && std::fabs(e[1] - 1) < 0.01 && std::fabs(e[3] - 1) < 0.01 && std::fabs(10 * std::log10(e[2]) + 24.1) < 1, "sends %g %g %g %g", e[0], e[1], e[2], e[3]);
+    }
+    for (float f : {30.f, 3000.f}) {      // BASS MONO: a bass on the left goes to both sides, the rest stays
+        Rig r; r.in[0] = true; r.unity(0); r.c.val.v[G_MST2][MC_MONO] = 1.f;
+        const double w = 2 * kPi * f / 48000; r.source = [&](int64_t n, float (*x)[2]) { x[0][0] = std::sin(w * n); x[0][1] = 0.f; };
+        r.run(14400); double l = 0, q = 0; for (int k = 0; k < 9600; k++) { r.frame(); l += r.out[0] * r.out[0] / 4800; q += r.out[1] * r.out[1] / 4800; }
+        if (f < 100) CHECK(std::fabs(l - 0.25) < 0.03 && std::fabs(q - 0.25) < 0.03, "bass %g %g", l, q);
+        else CHECK(std::fabs(l - 1) < 0.02 && q < 0.01, "rest %g %g", l, q);
+    }
+    for (int o = 0; o < 8; o += 2) {      // limiter: never above the ceiling, clean, both sides alike, then back
+        Rig r; r.in[0] = true; r.unity(0); r.c.val.v[G_VOL][0] = std::sqrt(0.5f);
+        for (int a = 0; a < 3; a++) r.c.val.v[G_AUX1 + a][0] = r.c.val.v[G_MST3][MC_AUX1 + a] = zero;
+        r.c.val.v[G_MST1][MC_LIMIT] = 0.25f;                       // 2.5 V
+        const double w = 2 * kPi * 60 / 48000; float amp = 1.f;
+        r.source = [&](int64_t n, float (*x)[2]) { x[0][0] = amp * (float)std::sin(w * n); x[0][1] = 0.5f * x[0][0]; };
+        r.run(9600); CHECK(r.c.limited[o ? o / 2 - 1 : 3] == 0.f, "works too early");
+        amp = 10.f; float top = 0.f; r.n += 200;                   // sudden, in the middle of a wave
+        for (int k = 0; k < 24000; k++) { r.frame(); top = std::max(top, std::fabs(r.out[o])); }
+        CHECK(top <= 2.501f && top > 2.4f && r.c.limited[o ? o / 2 - 1 : 3] > 0.7f, "out %d: top %g", o, top);
+        double s = 0, c = 0, e = 0, bal = 0; for (int k = 0; k < 8000; k++) { r.frame(); s += r.out[o] * std::sin(w * r.n) / 4000; c += r.out[o] * std::cos(w * r.n) / 4000; e += r.out[o] * r.out[o] / 4000; bal = std::max(bal, (double)std::fabs(r.out[o + 1] - 0.5f * r.out[o])); }
+        CHECK(std::sqrt(std::max(0.0, e - s * s - c * c) / e) < 0.02 && bal < 1e-3, "out %d: distortion %g, sides %g", o, std::sqrt(std::max(0.0, e - s * s - c * c) / e), bal);
+        amp = 1.f; r.run(96000); CHECK(r.c.limited[o ? o / 2 - 1 : 3] < 1e-3f, "does not come back");
+    }
+    {   // random peaks: the ceiling holds on every frame
+        Rig r; r.in[0] = true; r.unity(0); r.c.val.v[G_MST1][MC_LIMIT] = 0.f; float top = 0.f;
+        r.source = [](int64_t n, float (*x)[2]) { x[0][0] = code(n) * (n / 1777 % 5 == 0 ? 3.f : 0.1f); x[0][1] = code(n + 9) * (n % 4001 == 0 ? 4.f : 0.1f); };
+        r.run(960); for (int k = 0; k < 96000; k++) { r.frame(); top = std::max(top, std::max(std::fabs(r.out[0]), std::fabs(r.out[1]))); }
+        CHECK(top <= 1.0005f, "top %g", top);
+    }
+    {   // DUCK: channel 1 lowers channel 2, on MAIN and in the sends, not itself; fader down: still; muted: no more; off: nothing
+        Rig r; r.in[0] = r.in[1] = true; r.unity(0); r.unity(1); r.c.val.v[G_VOL][0] = 0.f;
+        r.c.val.v[G_AUX1][1] = r.c.val.v[G_MST3][MC_AUX1] = r.c.val.v[G_AUX2][0] = r.c.val.v[G_MST3][MC_AUX2] = zero;
+        float kick = 0.f; r.source = [&](int64_t, float (*x)[2]) { x[0][0] = x[0][1] = kick; x[1][0] = x[1][1] = 1.f; };
+        auto run = [&](float s) { r.run((int64_t)(s * 48000)); };
+        kick = 5.f; run(0.3f); CHECK(std::fabs(r.out[0] - 1.f) < 0.004f, "off: %g", r.out[0]);
+        r.c.val.v[G_MST1][MC_DUCK] = 1.f; r.c.val.v[G_MST1][MC_SOURCE] = 0.f; r.c.val.v[G_MST2][MC_DEPTH] = 0.8f; r.c.val.v[G_MST3][MC_RELEASE] = std::log(0.2f / 0.03f) / std::log(2.f / 0.03f);
+        run(0.02f); CHECK(std::fabs(r.out[0] - 0.2f) < 0.01f && std::fabs(r.out[2] - 0.2f) < 0.01f && std::fabs(r.out[4] - 5.f) < 0.05f, "down %g %g, source %g", r.out[0], r.out[2], r.out[4]);
+        float worst = 0.f, last = r.out[0]; kick = 0.f;
+        for (int k = 0; k < 4800; k++) { r.frame(); worst = std::max(worst, std::fabs(r.out[0] - last)); last = r.out[0]; }
+        CHECK(last > 0.6f && last < 0.9f && worst < 0.01f, "coming back %g, step %g", last, worst);
+        run(0.2f); CHECK(r.out[0] > 0.95f, "back %g", r.out[0]);
+        run(0.5f); r.c.mute[0] = true; kick = 5.f; run(0.1f); CHECK(std::fabs(r.out[0] - 1.f) < 0.004f, "muted source %g", r.out[0]);
+        r.c.mute[0] = false; run(0.1f); CHECK(r.out[0] < 0.3f, "again %g", r.out[0]);
+        r.c.val.v[G_MST1][MC_DUCK] = 0.f; run(1.f); CHECK(std::fabs(r.out[0] - 1.f) < 0.004f && !r.d.ch[1].ducked && r.d.ducker.env == 0.f, "switched off %g", r.out[0]);
+    }
+}
+
 static void testCpu() {
-    auto time = [](const char* name, bool loops, float speed, bool dub, bool lfo, bool eq = false, bool fx = false, bool filt = false) {
+    auto time = [](const char* name, bool loops, float speed, bool dub, bool lfo, bool eq = false, bool fx = false, bool filt = false, bool mast = false) {
         Rig r;
         for (int i = 0; i < kCh; i++) { r.in[i] = true; for (int a = 0; a < 3; a++) r.c.val.v[G_AUX1 + a][i] = 0.6f; }
         r.source = [](int64_t n, float (*x)[2]) { for (int i = 0; i < kCh; i++) x[i][0] = x[i][1] = ((n * (i + 3)) & 255) * 0.01f - 1.28f; };
@@ -540,6 +641,10 @@ static void testCpu() {
         for (int i = 0; i < kCh; i++) r.c.val.v[G_SPEED][i] = speed;
         if (dub) for (int i = 0; i < kCh; i++) r.press(i);
         if (lfo) for (int l = 0; l < 4; l++) { r.c.val.v[G_LFO2][2 * l] = (l + 3) / (kDests - 1.f); r.c.val.v[G_LFO2][2 * l + 1] = 0.9f; }
+        if (mast) {   // every filter of the MAST page, DUCK, limiters at work
+            for (int k = MC_AUX1; k <= MC_MAIN; k++) { r.c.val.v[G_MST1][k] = 0.3f; r.c.val.v[G_MST2][k] = 0.7f; }
+            r.c.val.v[G_MST1][MC_LIMIT] = 0.3f; r.c.val.v[G_MST1][MC_DUCK] = 1.f; r.c.val.v[G_MST2][MC_MONO] = 0.6f; r.c.val.v[G_MST3][MC_TILT] = 0.7f;
+        }
         if (filt) for (int i = 0; i < kCh; i++) { r.c.val.v[G_CUT][i] = 0.6f; r.c.val.v[G_RES][i] = 0.5f; }
         if (eq) for (int i = 0; i < kCh; i++) for (int b = 0; b < 3; b++) r.c.val.v[G_HIGH + b][i] = 0.3f;
         if (fx) { r.run(48000); for (int i = 0; i < kCh; i++) r.c.topIn(i, true); r.c.arrowIn(xl::AR_RIGHT, true); }
@@ -560,7 +665,9 @@ static void testCpu() {
     time("8 loops at 1x, 24 EQ bands", true, 0.75f, false, false, true);
     time("8 loops at 1x, 8 filters LP24", true, 0.75f, false, false, false, false, true);
     time("8 loops at 1x, 8 effects and FREEZE", true, 0.75f, false, false, false, true);
-    time("everything", true, 0.9f, true, true, true, true, true);
+    time("8 loops at 1x, whole MAST page", true, 0.75f, false, false, false, false, false, true);
+    time("everything but the MAST page", true, 0.9f, true, true, true, true, true);
+    time("everything", true, 0.9f, true, true, true, true, true, true);
 }
 
 int main(int argc, char** argv) {
@@ -572,6 +679,7 @@ int main(int argc, char** argv) {
     if (want("eq")) testEq();
     if (want("filt")) testFilter();
     if (want("fx")) testFx();
+    if (want("mast")) testMaster();
     if (want("cpu")) testCpu();
     std::printf("%d checks, %d failures\n", checks, fails);
     return fails ? 1 : 0;

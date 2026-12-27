@@ -1,4 +1,4 @@
-# LiveDesk — Spécifications (v1.1, 2026-12-26 ; étapes 1 à 3 codées : console, boucles, filtres, EQ, HoldFX, LFO ; à mesurer sur le MetaModule)
+# LiveDesk — Spécifications (v1.2, 2026-12-27 ; étapes 1 à 3 codées : console, boucles, filtres, EQ, HoldFX, LFO ; mesuré sur le MetaModule, § 10)
 
 # 1. Contexte
 
@@ -25,7 +25,7 @@ Une voie stéréo dont seule l'entrée L est branchée se comporte comme une voi
 # 3. Chemin du signal
 
 ```
-IN → GAIN → LOOPER → FILTRE → EQ 3 bandes → MUTE/SOLO → FADER → PAN → bus MASTER → HOLDFX → niveau → limiteur → MASTER
+IN → GAIN → LOOPER → FILTRE → EQ 3 bandes → MUTE/SOLO → FADER → PAN → bus MASTER → HOLDFX → niveau → coupe-bas, coupe-haut, TILT, graves en mono → limiteur → MASTER (AUX : niveau → coupe-bas, coupe-haut → limiteur)
                                                   │         └── départs POST ──────────┐
                                                   └──────────── départs PRE (défaut) ──┴→ AUX1..3 → niveau → AUX
 ```
@@ -37,7 +37,7 @@ IN → GAIN → LOOPER → FILTRE → EQ 3 bandes → MUTE/SOLO → FADER → PA
 
 Contrepartie : l'entrée et la boucle d'une voie partagent fader, EQ et départs. Le potard **MIX** de la voie (page LOOP, § 5) règle leur équilibre.
 
-**Limiteurs** : 7 V sur les 8 sorties, après les niveaux. Le limiteur interne de HoldFX est remonté à 20 V dans LiveDesk (`limitV`) : baisser MASTER rend un son propre, même si le mix dépasse 7 V avant lui.
+**Limiteurs** : sur les 4 sorties stéréo, plafond commun (page MAST, 1 à 7 V, 7 V par défaut), anticipation de 64 trames (1,3 ms, la même partout), retour 200 ms. Le limiteur interne de HoldFX est remonté à 20 V dans LiveDesk (`limitV`) : baisser MASTER rend un son propre, même si le mix dépasse 7 V avant lui.
 
 **HoldFX n'agit que sur le MASTER.** Les AUX sortent avant lui : pendant un ROLL ou un FREEZE, les retours d'effets du modulaire continuent sans changement.
 
@@ -50,7 +50,7 @@ Le module utilise un template d'usine fixe, sélectionné par SysEx au démarrag
 | Contrôle | Rôle | Pages ? |
 |---|---|---|
 | 8 faders | **volume des voies 1–8** | jamais |
-| 24 potards | page de potards (§ 5) | 7 pages |
+| 24 potards | page de potards (§ 5) | 8 pages |
 | 8 boutons du bas | **boucle des voies 1–8** (§ 6) | jamais |
 | 8 boutons du haut | selon le mode choisi à droite | 4 modes |
 | DEVICE / MUTE / SOLO / RECORD ARM | mode de la rangée du haut | |
@@ -65,19 +65,21 @@ Le module utilise un template d'usine fixe, sélectionné par SysEx au démarrag
 | DEVICE (défaut) | **FX** : 8 effets HoldFX, actifs tant qu'on les tient |
 | MUTE | mute de la voie |
 | SOLO | solo de la voie |
-| RECORD ARM | **LOOP**, et ouvre la page LOOP : appui = arrêt immédiat de la boucle ; appui court sur une boucle arrêtée = reprise ; tenu 1 s = effacement |
+| RECORD ARM | **LOOP** : appui = arrêt immédiat de la boucle ; appui court sur une boucle arrêtée = reprise ; tenu 1 s = effacement |
 
-Appui court sur un bouton de mode : le mode reste. Bouton **tenu** : mode temporaire, retour au précédent au relâchement (RECORD ARM : retour aussi à la page d'avant). Tenu = plus de 0,35 s, ou un bouton du haut pressé entre-temps. Un effet s'arrête quand on lâche **son** bouton, même si le mode a changé (ex. rester en MUTE, tenir DEVICE et lancer un ROLL).
+Appui court sur un bouton de mode : le mode reste. Bouton **tenu** : mode temporaire, retour au précédent au relâchement (RECORD ARM tenu montre la page LOOP, puis retour à la page d'avant). **Double-clic** (2e appui moins de 0,35 s après le 1er relâchement) : ouvre aussi la page du mode, puis la 2e au double-clic suivant : DEVICE = FX, LFO ; MUTE = SEND, CHAN ; SOLO = FILT, EQ ; RECORD ARM = LOOP. Tenu = plus de 0,35 s, ou un bouton du haut pressé entre-temps. Un effet s'arrête quand on lâche **son** bouton, même si le mode a changé (ex. rester en MUTE, tenir DEVICE et lancer un ROLL).
 
 **Avec SHIFT**
 
 | Geste | Action |
 |---|---|
-| SHIFT + bouton du bas 1–7 | page de potards directe |
-| SHIFT + bouton du bas 8 | **toutes les boucles à 1×** |
+| SHIFT + bouton du bas 1–8 | page de potards directe ; la page 8 (MAST) ne s'ouvre que comme cela : ni ▲ ▼, ni double-clic |
+| **RECORD ARM tenu** + bouton du bas 8 | **toutes les boucles à 1×** ; LED ambre = au moins une boucle n'est pas à 1× ; les boutons du bas 1–7 restent ceux des boucles |
 | **MUTE tenu** + bouton du bas 1, 2, 3 | **tous les départs AUX1, AUX2 ou AUX3 à zéro** ; LED ambre = au moins un départ ouvert ; les autres boutons du bas ne font rien |
 | **▲ tenue** + bouton du haut 1–8 | **enregistre** le preset : tout de suite si la case est vide, tenu 1 s si elle est remplie (§ 11) |
 | **▼ tenue** + bouton du haut 1–8 | **rappelle** le preset |
+| **▲ / ▼ tenue** + bouton du bas 1–8 | enregistre / rappelle un **preset de la page affichée** (§ 11) |
+| SHIFT + bouton du haut 1–8 | **voie dans les effets** ou hors des effets, dans tous les modes ; LED verte = dedans |
 | SHIFT + DEVICE | LATCH des effets |
 | SHIFT + MUTE / SOLO | enlève tous les mutes / solos |
 | SHIFT + RECORD ARM | QUANT des effets |
@@ -86,7 +88,7 @@ Appui court sur un bouton de mode : le mode reste. Bouton **tenu** : mode tempor
 
 **LED** : potards et boutons de voie ont des LED rouge / vert / ambre. Potards : couleur par rangée, éteints s'ils sont sans effet dans la page. Boucles : § 6. Effets (mode FX) : vert = tenu, ambre = LATCH, clignotant = attend sa double croche (QUANT) ou assez de son enregistré (ROLL, FREEZE), vert faible = s'éteint encore (FADE, répétitions du DLAY). Potard : LED faible si le réglage est à sa valeur par défaut, forte sinon ; page LFO : une couleur par LFO. Envoi des seuls changements, 16 LED par SysEx, un message par 4 ms au plus ; la surface entière est renvoyée en 3 s en tâche de fond, pour un XL branché après coup ; sous Rack, depuis un thread séparé (comme GridTrig).
 
-**Potards et faders** : rattrapage des Seq* (« value scaling »), ni saut ni zone morte. Le XL n'annonce pas ses positions : au chargement, le premier mouvement d'un fader ne sert que de point de départ. L'écran signale les faders pas encore touchés.
+**Potards et faders** : rattrapage des Seq* (« value scaling »), ni saut ni zone morte. Le XL n'annonce pas ses positions : au chargement, le premier mouvement d'un fader ne sert que de point de départ. L'écran signale les faders pas encore touchés. **Exception : SPEED**, qui n'agit qu'une fois le potard arrivé à la valeur (une boucle remise à 1× y reste) ; un trait blanc montre la position du potard.
 
 # 5. Pages de potards
 
@@ -98,18 +100,20 @@ Pages 1 à 4 et 7 : une colonne = une voie, comme les faders.
 | 2 **LOOP** | SPEED (−2× à +2×) | FDBK | MIX (entrée / boucle) |
 | 3 **EQ** | HIGH | MID | LOW |
 | 4 **CHAN** | GAIN | PAN | SEAM (fondu de bouclage) |
-| 5 **FX** | 1er paramètre des 8 effets | 2e paramètre des 8 effets | FADE, MIX FX, –, –, AUX1, AUX2, AUX3, MASTER (niveaux) |
+| 5 **FX** | 1er paramètre des 8 effets | 2e paramètre des 8 effets | FADE, MIX FX |
 | 6 **LFO** | voir § 7 | | |
 | 7 **FILT** | CUT | RES | TYPE (LP24, LP12, HP12) |
+| 8 **MAST** | LIMIT, DUCK ON/OFF, DUCK SOURCE, LFO AMOUNT, LOW CUT × 4 | BASS MONO, –, DUCK DEPTH, –, HIGH CUT × 4 | TILT, –, DUCK RELEASE, –, niveaux × 4 (colonnes 5–8 : AUX1, AUX2, AUX3, MAIN) |
 
 - **FILT** : sur le modèle du filtre de SeqFM, un par voie. CUT 20 Hz à 20 kHz ; RES plafonnée à +20 dB à la coupure *(à calibrer à l'écoute)*. Ouvert (CUT à fond en passe-bas, à zéro en passe-haut), le signal est intact et rien n'est calculé. Passer en HP12 avec CUT à fond coupe donc la voie. Placé **après la boucle**, pour balayer un son déjà enregistré ; menu *Filters before the loops* : entre GAIN et le looper, enregistré avec la boucle (réglage gardé dans les presets).
 - **EQ** : étagère basse 200 Hz, cloche 1 kHz, étagère haute 4 kHz, −24 à +9 dB, zone neutre au centre *(à calibrer à l'écoute)*. Une bande à 0 dB n'est pas calculée. L'EQ agit aussi sur les départs AUX, PRE et POST. Les bandes modulées par un LFO glissent sans à-coup.
 - **MIX** : à gauche, entrée seule ; **au centre, entrée et boucle à plein niveau** ; à droite, boucle seule.
-- **Pas de 9e fader** : le niveau MASTER est un potard de la page FX. Réglage de fond, le mixage final se faisant dans le modulaire.
+- **MAST** (`LiveDeskMaster.hpp`) : LOW CUT OFF, 20 Hz–1 kHz (MAIN 24 dB/oct, AUX 12) ; HIGH CUT 500 Hz–20 kHz, OFF (12 dB/oct) ; BASS MONO OFF, 40–200 Hz (passe-haut sur la différence des côtés) ; TILT ±6 dB autour de 700 Hz ; LFO AMOUNT multiplie tous les LFO. DUCK : le niveau de la voie source, après son mute et avant son fader (pleine action dès 2,5 V), baisse toutes les autres voies et leurs départs. Ce qui est sur OFF n'est pas calculé. Presets : LIMIT, BASS MONO, TILT et colonnes 5–8 dans ceux de la page (réglages par salle), jamais changés par un preset de console ; DUCK et LFO AMOUNT dans ceux de la console. Anciens fichiers : niveaux repris de la page FX.
+- **Pas de 9e fader** : le niveau MASTER est un potard de la page MAST. Réglage de fond, le mixage final se faisant dans le modulaire.
 
 # 6. Boucles
 
-8 boucles indépendantes, 120 s au plus (138 Mo ; à vérifier sur le MetaModule, avec réduction automatique si la mémoire manque), stéréo sur les voies 1–4. Stockage 16 bits.
+8 boucles indépendantes, 180 s au plus (210 Mo ; si la mémoire manque, réduction automatique, boucle par boucle : 150, 120, 90, 60 s, puis moitiés), stéréo sur les voies 1–4. Stockage 16 bits.
 
 | État | Bouton du bas → | LED |
 |---|---|---|
@@ -174,9 +178,11 @@ Toile 240 × 140, règles de SeqSampler. Disposition commune à toutes les pages
  CH3 AUX1  -6.0 dB            P2 124.0    pied : dernier contrôle touché, message ; preset, tempo
 ```
 
-La page SEND montre une grande barre par départ, sans chiffre, avec un repère à 0 dB ; le pied affiche la valeur du potard tourné.
+La page SEND montre une grande barre par départ, sans chiffre, avec un repère à 0 dB ; le pied affiche la valeur du potard tourné. Même dessin pour les trois bandes de la page EQ et pour PAN (page CHAN), avec une barre qui part du centre.
 
-Vumètres (voies après le fader, MASTER sous l'en-tête) : −48 à +6 dB autour de 5 V ; vert, ambre au-dessus de 5 V, rouge au-dessus de 7 V (le limiteur travaille). « CLK » devant le tempo : il vient de l'entrée CLOCK. Boucle en attente de son temps : son état clignote.
+État des boucles : rond rouge = enregistre, triangle vert = lit, rond jaune = overdub, carré gris = arrêtée (page LOOP : la longueur, dans la même couleur).
+
+Vumètres (voies après le fader, MASTER sous l'en-tête) : −48 à +6 dB autour de 5 V ; vert, ambre au-dessus de 5 V, rouge au-dessus de 7 V (le limiteur travaille). « CLK » devant le tempo : il vient de l'entrée CLOCK. Boucle en attente de son temps : son état clignote, avec le nombre de temps restants avant la mesure. En-tête : 4 carrés pour les temps, le premier en jaune, si les boucles sont calées. Pas de clignotement du bouton du XL sur les temps (refusé).
 
 La zone des voies ne change pas de page en page. Sur la page LFO, elle montre un cadre par LFO, au-dessus de ses deux colonnes de potards, à la couleur du LFO (§ 7 ; sur le XL, les colonnes alternent rouge et vert) : numéro, vitesse en clair (« 1/4 » ou « 0.16Hz »), forme d'onde et position courante. Dessous, une ligne par destination (« TO 1 », « TO 2 ») : « CH4 / PAN » et sa profondeur, en gris si elle est sans effet ; sur la page FX, les 8 effets et leur état. Sur la page FILT, chaque voie montre la courbe de réponse de son filtre (+24 à −36 dB, 20 Hz à 20 kHz), animée et à la couleur du LFO s'il module CUT, grise si le filtre est ouvert ou la voie coupée ; la boucle y est une fine barre. Sur les autres pages, les effets actifs sont écrits dans le pied.
 
@@ -205,11 +211,13 @@ Code réel des étapes 1 et 2 (`livedesk_audio_test cpu`, compilé en `-O3 -funs
 | 8 boucles à 1×, les 8 filtres en LP24 | 1,5 % |
 | tout à la fois : autre vitesse, overdub partout, 8 filtres, 24 bandes, 9 effets, 4 LFO | 3,1 % |
 
-Repère : SeqFM coûte environ 4 % sur le même genre de mesure et ~70 % sur le MetaModule, soit un rapport d'environ 17. La maquette donnait **15 à 20 %** pour le module complet ; le code réel laisse plutôt attendre **25 à 30 %** en usage normal et **un peu plus de 50 %** au pire (au-dessus du budget), à prendre comme un ordre de grandeur : l'écran n'est pas compté, et les 12 lectures dispersées en mémoire peuvent coûter plus cher sur le MetaModule. **À mesurer sur le matériel dès l'étape 1.** Budget : 45 %.
+Repère : SeqFM coûte environ 4 % sur le même genre de mesure et ~70 % sur le MetaModule, soit un rapport d'environ 17. La maquette donnait **15 à 20 %** pour le module complet ; le code réel laisse plutôt attendre **25 à 30 %** en usage normal et **un peu plus de 50 %** au pire (au-dessus du budget), à prendre comme un ordre de grandeur : l'écran n'est pas compté, et les 12 lectures dispersées en mémoire peuvent coûter plus cher sur le MetaModule. Budget de départ : 45 %.
+
+**Mesuré par l'auteur sur le MetaModule (2026-12-27), LiveDesk seul, boucles de 120 s, tous les filtres et tous les LFO : 65 % de CPU au plus, 60 % de RAM.** Accepté, puisque le module est seul dans le patch. Avec des boucles de 180 s, la RAM devrait passer à environ 83 % (290 Mio disponibles ; calcul, à vérifier).
 
 Si le budget est dépassé, dans l'ordre : EQ à 2 bandes sur les voies mono, puis HoldFX laissé en module séparé (second cœur).
 
-Mémoire : boucles 138 Mo + HoldFX 7 Mo, allouée au chargement seulement.
+Mémoire : boucles 210 Mo + HoldFX 7 Mo, allouée au chargement seulement.
 
 # 11. Presets et sauvegarde
 
@@ -218,6 +226,10 @@ Mémoire : boucles 138 Mo + HoldFX 7 Mo, allouée au chargement seulement.
 - Au XL : ▲ ou ▼ tenue + bouton du haut (§ 4). Le geste marche tout de suite ; les LED et l'écran des presets n'apparaissent qu'après 0,6 s, pour ne pas gêner le changement de page. LED et écran avec ▲ : rouge fort = case remplie, rouge faible = vide ; avec ▼ : vert = case remplie, ambre = dernier utilisé, éteint = vide. Relâcher ▲ avant la fin annule le remplacement. Aussi par le menu du module.
 - Après un rappel, potards et faders suivent sans saut (rattrapage) ; les faders repassent en contour à l'écran jusqu'à leur premier mouvement.
 - Les 8 presets sont **enregistrés avec le patch** : sur le MetaModule, il faut donc enregistrer le patch pour les garder. Menu *Save / Load presets file* : fichier `.livedesk` (carte SD ou USB), pour les échanger entre Rack et MetaModule.
+
+**Presets de page** : 8 par page, les 24 potards de la page seulement (page MAST : § 5). Écran des presets : rangée ALL (console), rangée de la page. Un rappel de console n'y touche pas. Même fichier `.livedesk` (clé `pagePresets` ; un fichier sans elle laisse ceux du patch).
+
+**Voies dans les effets** : mix séparé en deux, une partie qui traverse HoldFX (FREEZE compris) et une partie directe ajoutée juste après, bascule en ~10 ms. Un seul moteur d'effets, donc un seul choix pour tous les effets. Toutes les voies au départ ; enregistré dans le patch et les presets de console.
 
 Avec le patch : tous les réglages, mutes, page et mode courants. Au chargement : solos éteints, effets relâchés, boucles vides.
 
@@ -237,6 +249,6 @@ Time-stretch, enregistrement des boucles sur carte SD, annulation d'un overdub, 
 
 # 14. Décisions
 
-Validé : Launch Control XL première génération ; AUX en PRE par défaut, PRE / POST au menu ; SYNC intégré à SPD ; MASTER sur un potard de la page FX ; boucles calées à la mesure par défaut avec CLOCK ; overdub séparé du dosage (FDBK et MIX, § 6) ; mode FX (DEVICE) au démarrage ; pages dans l'ordre SEND, LOOP, EQ, CHAN, FX, LFO, FILT.
+Validé : Launch Control XL première génération ; AUX en PRE par défaut, PRE / POST au menu ; SYNC intégré à SPD ; MASTER sur un potard (page FX, puis page MAST) ; boucles calées à la mesure par défaut avec CLOCK ; overdub séparé du dosage (FDBK et MIX, § 6) ; mode FX (DEVICE) au démarrage ; pages dans l'ordre SEND, LOOP, EQ, CHAN, FX, LFO, FILT.
 
 Reste à décider : nom du module.

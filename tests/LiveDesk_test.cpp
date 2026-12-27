@@ -71,9 +71,24 @@ static void testKnobs() {
     // another page: its value does not jump when the same knob moves
     r.tapArrow(xl::AR_DOWN);
     CHECK(r.c.page == PG_LOOP);
-    const float before = r.c.val.v[G_SPEED][0];
+    const float before = r.c.val.v[G_FDBK][0];
+    r.knob(8, 60); r.knob(8, 59);
+    CHECK(std::fabs(r.c.val.v[G_FDBK][0] - before) < 0.02f && r.c.val.v[G_FDBK][0] != before);
+    // SPEED: nothing until the knob reaches the value, from either side, also when it jumps over it
+    float& s = r.c.val.v[G_SPEED][0];
+    r.knob(0, 91); r.knob(0, 93); r.knob(0, 40);
+    CHECK(s == 0.75f && std::fabs(r.c.speedKnob(0) - 40.f / 127.f) < 1e-5f);
+    r.knob(0, 100);
+    CHECK(std::fabs(s - 100.f / 127.f) < 1e-5f && r.c.speedKnob(0) < 0.f);
+    r.knob(0, 30); r.knob(0, 0); r.knob(0, 1);
+    CHECK(std::fabs(s - 1.f / 127.f) < 1e-5f);          // aligned from there, whatever the steps
+    r.knob(0, 120); r.c.speedsToOne();
+    for (int x = 119; x >= 97; x--) { r.knob(0, x); CHECK(s == 0.75f); }
+    for (int x = 96; x >= 70; x--) r.knob(0, x);
+    CHECK(std::fabs(s - 70.f / 127.f) < 1e-5f);
+    r.c.speedsToOne();
+    for (int x = 71; x <= 94; x++) { r.knob(0, x); CHECK(loopSpeed(s) == 1.f); }
     r.knob(0, 91);
-    CHECK(std::fabs(r.c.val.v[G_SPEED][0] - before) < 0.02f && r.c.val.v[G_SPEED][0] != before);
     CHECK(std::fabs(v - 90.f / 127.f) < 1e-4f);
     // SHIFT + knob: default
     r.arrow(xl::AR_LEFT, true);
@@ -99,21 +114,37 @@ static void testPages() {
     for (int p = 0; p < kPages; p++) for (int k = 0; k < kRows; k++) seen[pageGroup(p, k)]++;
     CHECK(seen[G_VOL] == 0);
     for (int g = 1; g < kGroups; g++) CHECK(seen[g] == 1);
-    for (int i = 0; i < kPages; i++) r.tapArrow(xl::AR_DOWN);
+    for (int i = 0; i < kArrowPages; i++) { CHECK(r.c.page == i); r.tapArrow(xl::AR_DOWN); }
     CHECK(r.c.page == PG_SEND);
     r.tapArrow(xl::AR_UP);
     CHECK(r.c.page == PG_FILT);
     r.arrow(xl::AR_LEFT, true);
     r.wait(0.05f);
-    CHECK(r.shown[xl::LED_BOTTOM + PG_FILT] == xl::L_AMBER && r.shown[xl::LED_BOTTOM] == xl::L_AMBER_LOW && r.shown[xl::LED_BOTTOM + 7] == xl::L_GREEN);
+    CHECK(r.shown[xl::LED_BOTTOM + PG_FILT] == xl::L_AMBER && r.shown[xl::LED_BOTTOM] == xl::L_AMBER_LOW && r.shown[xl::LED_BOTTOM + 7] == xl::L_AMBER_LOW);
+    r.tapBottom(7); CHECK(r.c.page == PG_MAST && r.c.loop[7] == LS_EMPTY);       // only this way
+    r.arrow(xl::AR_LEFT, false); r.tapArrow(xl::AR_UP); CHECK(r.c.page == PG_FILT);
+    r.c.page = PG_MAST; r.tapArrow(xl::AR_DOWN); CHECK(r.c.page == PG_SEND);
+    r.arrow(xl::AR_LEFT, true);
     r.tapBottom(6);
     CHECK(r.c.page == PG_FILT);
     r.tapBottom(2);
     r.arrow(xl::AR_LEFT, false);
     CHECK(r.c.page == PG_EQ && r.c.loop[2] == LS_EMPTY && r.c.loop[6] == LS_EMPTY);
-    // SHIFT + last bottom button: every speed at 1x, nothing else
+    // RECORD ARM held + last bottom button: every speed at 1x, nothing else; SHIFT + it: nothing
     for (int i = 0; i < kCh; i++) { r.c.val.v[G_SPEED][i] = 0.1f * i; r.c.val.v[G_FDBK][i] = 0.3f; }
     r.arrow(xl::AR_LEFT, true); r.tapBottom(7); r.arrow(xl::AR_LEFT, false);
+    CHECK(loopSpeed(r.c.val.v[G_SPEED][0]) == -2.f && r.c.loop[7] == LS_EMPTY && r.c.page == PG_MAST);
+    r.c.page = PG_EQ;
+    const int modeWas = r.c.mode;
+    r.mode(MD_LOOP, true); r.wait(0.25f);
+    CHECK(r.c.page == PG_EQ && r.shown[xl::LED_BOTTOM + 7] == xl::L_AMBER);      // some speed is not 1x
+    r.tapBottom(7); r.wait(0.05f);
+    CHECK(r.shown[xl::LED_BOTTOM + 7] == xl::L_OFF && r.c.page == PG_LOOP);
+    r.tapBottom(1);                                    // the other buttons are still the loops
+    CHECK(r.c.loop[1] == LS_REC && r.c.loop[7] == LS_EMPTY);
+    r.c.setLoop(1, LS_EMPTY);
+    r.mode(MD_LOOP, false);
+    CHECK(r.c.mode == modeWas && r.c.page == PG_EQ);
     for (int i = 0; i < kCh; i++) CHECK(loopSpeed(r.c.val.v[G_SPEED][i]) == 1.f && r.c.val.v[G_FDBK][i] == 0.3f);
     CHECK(r.c.loop[7] == LS_EMPTY && r.c.page == PG_EQ);
 }
@@ -401,23 +432,145 @@ static void testPresets() {
     r.arrow(xl::AR_UP, true); r.wait(0.5f); r.arrow(xl::AR_UP, false);
     CHECK(r.c.page == PG_CHAN);                        // slow click: page change
     r.arrow(xl::AR_LEFT, true); r.top(1, true); r.wait(1.5f); r.top(1, false); r.arrow(xl::AR_LEFT, false);
-    CHECK(!r.c.bank.p[1].used && !r.c.mute[1]);        // SHIFT + top row: nothing any more
+    CHECK(!r.c.bank.p[1].used && !r.c.mute[1]);        // SHIFT + top row: effects on this channel, no preset
+}
+
+static void testPagePresets() {
+    Rig r;
+    auto tapB = [&](int a, int i, float held) { r.arrow(a, true); r.bottom(i, true); r.wait(held); r.bottom(i, false); r.arrow(a, false); };
+    r.c.page = PG_EQ;
+    for (int c = 0; c < kCh; c++) { r.c.val.v[G_HIGH][c] = 0.1f * c; r.c.val.v[G_VOL][c] = 0.2f; r.c.val.v[G_PAN][c] = 0.3f; }
+    tapB(xl::AR_UP, 2, 0.05f);                         // empty: at once; the page and the loops stay
+    CHECK(r.c.bank.page[PG_EQ][2].used && r.c.pagePreset[PG_EQ] == 2 && r.c.page == PG_EQ && r.c.loop[2] == LS_EMPTY && !r.c.bank.p[2].used);
+    for (int p = 0; p < kPages; p++) if (p != PG_EQ) CHECK(!r.c.bank.page[p][2].used && r.c.pagePreset[p] == -1);
+    for (int c = 0; c < kCh; c++) r.c.val.v[G_HIGH][c] = r.c.val.v[G_VOL][c] = r.c.val.v[G_PAN][c] = 0.9f;
+    r.c.mute[1] = true;
+    tapB(xl::AR_DOWN, 2, 0.05f);                       // this page only
+    for (int c = 0; c < kCh; c++) CHECK(r.c.val.v[G_HIGH][c] == 0.1f * c && r.c.val.v[G_VOL][c] == 0.9f && r.c.val.v[G_PAN][c] == 0.9f);
+    CHECK(r.c.mute[1] && r.c.page == PG_EQ && r.c.preset == -1);
+    const Values before = r.c.val;
+    tapB(xl::AR_DOWN, 5, 0.05f);                       // empty: nothing
+    CHECK(!std::memcmp(&before, &r.c.val, sizeof(before)) && r.c.pagePreset[PG_EQ] == 2);
+    r.c.val.v[G_LOW][0] = 0.77f;
+    tapB(xl::AR_UP, 2, 0.5f);                          // filled: held too short
+    CHECK(r.c.bank.page[PG_EQ][2].v[2][0] == 0.5f);
+    r.arrow(xl::AR_UP, true); r.bottom(2, true); r.wait(0.5f); r.arrow(xl::AR_UP, false); r.wait(1.f); r.bottom(2, false);
+    CHECK(r.c.bank.page[PG_EQ][2].v[2][0] == 0.5f);    // UP released: cancelled
+    tapB(xl::AR_UP, 2, 1.1f);
+    CHECK(r.c.bank.page[PG_EQ][2].v[2][0] == 0.77f);
+    r.arrow(xl::AR_DOWN, true); r.wait(0.8f);          // LEDs: bottom row = this page
+    CHECK(r.shown[xl::LED_BOTTOM + 2] == xl::L_AMBER && r.shown[xl::LED_BOTTOM] == xl::L_OFF && r.shown[xl::LED_TOP + 2] == xl::L_OFF);
+    r.arrow(xl::AR_DOWN, false);
+    r.arrow(xl::AR_UP, true); r.wait(0.8f);
+    CHECK(r.shown[xl::LED_BOTTOM + 2] == xl::L_RED && r.shown[xl::LED_BOTTOM] == xl::L_RED_LOW);
+    r.arrow(xl::AR_UP, false);
+    // MAST page: its presets hold the room, those of the desk hold DUCK and the LFO amount
+    {
+        Rig q;
+        auto fill = [&](float x) { for (int g = G_MST1; g <= G_MST3; g++) for (int c = 0; c < kCh; c++) q.c.val.v[g][c] = x; };
+        auto check = [&](float room, float music) {
+            int n = 0;
+            for (int g = G_MST1; g <= G_MST3; g++) for (int c = 0; c < kCh; c++) {
+                if (!isUsed(g, c)) continue;
+                CHECK(q.c.val.v[g][c] == (roomSetting(g, c) ? room : music));
+                n += roomSetting(g, c);
+            }
+            CHECK(n == 15);
+        };
+        q.c.page = PG_MAST;
+        fill(0.2f); q.c.savePage(PG_MAST, 0); q.c.save(0);
+        fill(0.7f); q.c.recallPage(PG_MAST, 0); check(0.2f, 0.7f);
+        fill(0.7f); q.c.recall(0); check(0.7f, 0.2f);
+        q.c.savePage(PG_MAST, 3); q.c.savePage(PG_EQ, 3); q.c.recall(0);
+        CHECK(q.c.pagePreset[PG_MAST] == 3 && q.c.pagePreset[PG_EQ] == -1);
+    }
+    // LFO page: destinations at once
+    r.c.page = PG_LFO;
+    r.c.val.v[G_LFO2][0] = 1.f / kDests + 0.01f; r.c.val.v[G_LFO2][1] = 1.f; r.wait(0.01f);
+    const int d = r.c.dest[0][0];
+    tapB(xl::AR_UP, 7, 0.05f); r.c.val.v[G_LFO2][0] = 0.f; r.wait(0.4f);
+    CHECK(d > 0 && r.c.dest[0][0] == 0);
+    tapB(xl::AR_DOWN, 7, 0.05f);
+    CHECK(r.c.dest[0][0] == d);
+    // a preset of the whole desk: page presets stay in memory, none is current any more
+    r.c.save(0); r.c.recall(0);
+    CHECK(r.c.pagePreset[PG_LFO] == -1 && r.c.bank.page[PG_LFO][7].used);
+}
+
+static void testFxTracks() {
+    Rig r;
+    for (int i = 0; i < kCh; i++) CHECK(r.c.fxTrack[i]);
+    r.arrow(xl::AR_LEFT, true); r.wait(0.05f);
+    CHECK(r.shown[xl::LED_TOP + 3] == xl::L_GREEN && !r.c.trackView());
+    r.tapTop(3); r.wait(0.05f);
+    CHECK(!r.c.fxTrack[3] && r.c.fxTrack[2] && !r.c.mute[3] && r.shown[xl::LED_TOP + 3] == xl::L_OFF && r.c.trackView());
+    r.arrow(xl::AR_LEFT, false);
+    CHECK(!r.c.trackView());
+    r.c.save(1);
+    r.arrow(xl::AR_LEFT, true); r.tapTop(3); r.tapTop(0); r.arrow(xl::AR_LEFT, false);
+    CHECK(r.c.fxTrack[3] && !r.c.fxTrack[0]);
+    r.c.recall(1);
+    CHECK(!r.c.fxTrack[3] && r.c.fxTrack[0]);
+    r.c.init();
+    CHECK(r.c.fxTrack[3]);
+}
+
+static void testLfoAmount() {
+    Rig r;
+    r.c.val.v[G_LFO2][0] = 1.f / (kDests - 1); r.c.val.v[G_LFO2][1] = 1.f;      // LFO 1 on the volume of channel 1
+    r.wait(0.4f);
+    float full = 0.f, half = 0.f, none = 0.f;
+    for (float* m : {&full, &half, &none}) {
+        r.c.val.v[G_MST1][MC_LFO] = m == &full ? 1.f : m == &half ? 0.5f : 0.f;
+        for (int k = 0; k < 800; k++) { r.wait(0.01f); *m = std::max(*m, std::fabs(r.c.mod[0][0])); }
+    }
+    CHECK(full > 0.99f && std::fabs(half - 0.5f * full) < 0.01f && none == 0.f);
 }
 
 static void testRecordArm() {
     Rig r;
     r.tapMode(MD_LOOP);
-    CHECK(r.c.mode == MD_LOOP && r.c.page == PG_LOOP); // short press: both stay
+    CHECK(r.c.mode == MD_LOOP && r.c.page == PG_SEND); // short press: the mode only
     r.c.page = PG_EQ; r.tapMode(MD_MUTE);
     CHECK(r.c.page == PG_EQ);
     r.mode(MD_LOOP, true); r.wait(0.5f);
     CHECK(r.c.page == PG_LOOP);
     r.mode(MD_LOOP, false);
     CHECK(r.c.mode == MD_MUTE && r.c.page == PG_EQ);   // held: both come back
-    r.mode(MD_LOOP, true); r.tapArrow(xl::AR_DOWN); r.tapArrow(xl::AR_DOWN); r.wait(0.5f); r.mode(MD_LOOP, false);
+    r.mode(MD_LOOP, true); r.top(0, true); r.top(0, false); r.wait(0.01f);
+    CHECK(r.c.page == PG_LOOP);                        // used: at once
+    r.mode(MD_LOOP, false);
+    CHECK(r.c.mode == MD_MUTE && r.c.page == PG_EQ);
+    r.mode(MD_LOOP, true); r.wait(0.5f); r.tapArrow(xl::AR_DOWN); r.tapArrow(xl::AR_DOWN); r.wait(0.1f); r.mode(MD_LOOP, false);
     CHECK(r.c.page == PG_CHAN);                        // page changed by hand meanwhile: kept
     r.arrow(xl::AR_LEFT, true); r.tapMode(MD_LOOP); r.arrow(xl::AR_LEFT, false);
     CHECK(r.c.quant && r.c.page == PG_CHAN);           // SHIFT + RECORD ARM: QUANT only
+}
+
+static void testDoubleClick() {
+    static const int want[kModes][2] = {{PG_FX, PG_LFO}, {PG_SEND, PG_CHAN}, {PG_FILT, PG_EQ}, {PG_LOOP, PG_LOOP}};
+    auto twice = [](Rig& r, int m) { r.tapMode(m); r.wait(0.1f); r.tapMode(m); r.wait(0.6f); };
+    for (int m = 0; m < kModes; m++) {
+        Rig r;
+        r.c.page = m == MD_FX ? PG_EQ : PG_LFO;
+        const int from = r.c.page;
+        r.tapMode(m); r.wait(0.6f); r.tapMode(m); r.wait(0.6f);
+        CHECK(r.c.page == from && r.c.mode == m);      // two slow clicks: the mode only
+        twice(r, m); CHECK(r.c.page == want[m][0] && r.c.mode == m);
+        twice(r, m); CHECK(r.c.page == want[m][1] && r.c.mode == m);
+        twice(r, m); CHECK(r.c.page == want[m][0]);
+        r.c.page = from;                               // three clicks: as two
+        for (int k = 0; k < 3; k++) { r.tapMode(m); r.wait(0.1f); }
+        CHECK(r.c.page == want[m][0]);
+    }
+    Rig r;
+    r.c.page = PG_LFO;
+    r.tapMode(MD_FX); r.wait(0.05f); r.tapMode(MD_MUTE); r.wait(0.6f);
+    CHECK(r.c.page == PG_LFO && r.c.mode == MD_MUTE);  // two different buttons
+    r.mode(MD_FX, true); r.top(0, true); r.top(0, false); r.mode(MD_FX, false); r.wait(0.05f); r.tapMode(MD_FX);
+    CHECK(r.c.page == PG_LFO && r.c.mode == MD_FX);    // a temporary mode is not a click
+    r.arrow(xl::AR_LEFT, true); r.tapMode(MD_FX); r.wait(0.05f); r.tapMode(MD_FX); r.arrow(xl::AR_LEFT, false);
+    CHECK(r.c.page == PG_LFO && !r.c.latch);           // SHIFT: LATCH, twice
 }
 
 static void testLeds() {
@@ -486,7 +639,7 @@ static void testText(bool verbose) {
 
 int main(int argc, char** argv) {
     const bool verbose = argc > 1 && !std::strcmp(argv[1], "-v");
-    testDecode(); testKnobs(); testPages(); testModes(); testLoops(); testClear(); testTransport(); testSends(); testModulation(); testPresets(); testRecordArm(); testLeds(); testSysex(); testText(verbose);
+    testDecode(); testKnobs(); testPages(); testModes(); testLoops(); testClear(); testTransport(); testSends(); testModulation(); testPresets(); testPagePresets(); testFxTracks(); testLfoAmount(); testRecordArm(); testDoubleClick(); testLeds(); testSysex(); testText(verbose);
     std::printf("%d checks, %d failures\n", checks, fails);
     return fails != 0;
 }
