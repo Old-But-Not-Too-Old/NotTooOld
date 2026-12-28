@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="320" viewBox="0 0 760 320">
+<rect x="0.0" y="0.0" width="760.0" height="320.0" rx="10.0" fill="#1e1f22"/>
+<text x="22.0" y="32.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.0" font-weight="bold" fill="#ececec" text-anchor="start">WHER and DENS: the 16 lines written by GEN (WHAT = NOTE)</text>
+<text x="22.0" y="68.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">RAND, DENS 50 %</text>
+<rect x="200.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="233.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="266.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="299.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="337.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="370.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="403.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="436.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="474.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="507.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="540.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="573.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="611.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="644.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="677.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="710.0" y="52.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<text x="22.0" y="98.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">EUCL, DENS 5</text>
+<rect x="200.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="233.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="266.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="299.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="337.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="370.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="403.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="436.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="474.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="507.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="540.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="573.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="611.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="644.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="677.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="710.0" y="82.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<text x="22.0" y="128.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">EUCL, DENS 5, ROT 2</text>
+<rect x="200.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="233.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="266.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="299.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="337.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="370.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="403.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="436.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="474.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="507.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="540.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="573.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="611.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="644.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="677.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="710.0" y="112.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<text x="22.0" y="158.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">EVRY, DENS 3</text>
+<rect x="200.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="233.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="266.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="299.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="337.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="370.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="403.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="436.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="474.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="507.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="540.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="573.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="611.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="644.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="677.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="710.0" y="142.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<text x="22.0" y="188.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">BLCK, DENS 4</text>
+<rect x="200.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="233.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="266.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="299.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="337.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="370.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="403.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="436.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="474.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="507.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="540.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="573.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="611.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="644.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="677.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="710.0" y="172.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<text x="22.0" y="218.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">EMPT, DENS 50 %</text>
+<rect x="200.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#8c6c20"/>
+<rect x="233.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="266.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#8c6c20"/>
+<rect x="299.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="337.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#8c6c20"/>
+<rect x="370.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="403.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#8c6c20"/>
+<rect x="436.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="474.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#8c6c20"/>
+<rect x="507.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="540.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#8c6c20"/>
+<rect x="573.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<rect x="611.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#8c6c20"/>
+<rect x="644.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="677.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#8c6c20"/>
+<rect x="710.0" y="202.0" width="23.0" height="23.0" rx="3.4" fill="#3fe04a"/>
+<text x="22.0" y="248.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">FULL, DENS 50 %</text>
+<rect x="200.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#8c6c20"/>
+<rect x="233.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="266.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#ffb31a"/>
+<rect x="299.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="337.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#8c6c20"/>
+<rect x="370.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="403.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#8c6c20"/>
+<rect x="436.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="474.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#8c6c20"/>
+<rect x="507.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="540.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#ffb31a"/>
+<rect x="573.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="611.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#ffb31a"/>
+<rect x="644.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="677.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#ffb31a"/>
+<rect x="710.0" y="232.0" width="23.0" height="23.0" rx="3.4" fill="#3a3b40"/>
+<rect x="22.0" y="279.2" width="16.0" height="16.0" rx="2.4" fill="#3fe04a"/>
+<text x="47.0" y="292.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">line written</text>
+<rect x="160.0" y="279.2" width="16.0" height="16.0" rx="2.4" fill="#8c6c20"/>
+<text x="185.0" y="292.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">note already there, kept</text>
+<rect x="390.0" y="279.2" width="16.0" height="16.0" rx="2.4" fill="#ffb31a"/>
+<text x="415.0" y="292.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">note already there, new value</text>
+<rect x="640.0" y="279.2" width="16.0" height="16.0" rx="2.4" fill="#3a3b40"/>
+<text x="665.0" y="292.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">empty</text>
+</svg>

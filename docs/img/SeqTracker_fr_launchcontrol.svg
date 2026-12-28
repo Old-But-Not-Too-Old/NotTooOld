@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="300" viewBox="0 0 980 300">
+<rect x="0.0" y="0.0" width="980.0" height="300.0" rx="10.0" fill="#1e1f22"/>
+<rect x="20.0" y="50.0" width="589.0" height="216.6" rx="15.2" fill="#2c2d31"/>
+<circle cx="65.6" cy="95.6" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M65.6 95.6 L52.2 93.5" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<circle cx="116.9" cy="95.6" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M116.9 95.6 L103.5 93.5" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<circle cx="168.2" cy="95.6" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M168.2 95.6 L154.8 93.5" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<circle cx="219.5" cy="95.6" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M219.5 95.6 L206.1 93.5" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<circle cx="282.2" cy="95.6" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M282.2 95.6 L268.8 93.5" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<circle cx="333.5" cy="95.6" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M333.5 95.6 L320.1 93.5" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<circle cx="384.8" cy="95.6" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M384.8 95.6 L371.4 93.5" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<circle cx="436.1" cy="95.6" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M436.1 95.6 L422.7 93.5" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<circle cx="65.6" cy="146.9" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M65.6 146.9 L52.2 144.8" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<circle cx="116.9" cy="146.9" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M116.9 146.9 L103.5 144.8" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<circle cx="168.2" cy="146.9" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M168.2 146.9 L154.8 144.8" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<circle cx="219.5" cy="146.9" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M219.5 146.9 L206.1 144.8" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<circle cx="282.2" cy="146.9" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M282.2 146.9 L268.8 144.8" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<circle cx="333.5" cy="146.9" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M333.5 146.9 L320.1 144.8" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<circle cx="384.8" cy="146.9" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M384.8 146.9 L371.4 144.8" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<circle cx="436.1" cy="146.9" r="16.0" fill="#4a4b52" stroke="#18191c" stroke-width="1"/>
+<path d="M436.1 146.9 L422.7 144.8" stroke="#e8e8e8" stroke-width="2.8728" fill="none"/>
+<rect x="48.5" y="195.5" width="34.2" height="34.2" rx="5.1" fill="#ffb31a"/>
+<text x="65.6" y="211.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#111111" text-anchor="middle">LINE</text>
+<rect x="99.8" y="195.5" width="34.2" height="34.2" rx="5.1" fill="#2b7030"/>
+<text x="116.9" y="211.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#ececec" text-anchor="middle">TRCK</text>
+<rect x="151.1" y="195.5" width="34.2" height="34.2" rx="5.1" fill="#2b7030"/>
+<text x="168.2" y="211.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#ececec" text-anchor="middle">ROW</text>
+<rect x="202.4" y="195.5" width="34.2" height="34.2" rx="5.1" fill="#2b7030"/>
+<text x="219.5" y="211.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#ececec" text-anchor="middle">SETUP</text>
+<rect x="265.1" y="195.5" width="34.2" height="34.2" rx="5.1" fill="#3a3b40"/>
+<rect x="316.4" y="195.5" width="34.2" height="34.2" rx="5.1" fill="#3a3b40"/>
+<rect x="316.4" y="195.5" width="17.1" height="34.2" rx="5.1" fill="#3fe04a"/>
+<rect x="324.9" y="195.5" width="8.6" height="34.2" rx="0.0" fill="#3fe04a"/>
+<rect x="316.4" y="195.5" width="34.2" height="34.2" rx="5.1" fill="none" stroke="#ffffff" stroke-width="1"/>
+<text x="333.5" y="211.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#111111" text-anchor="middle">SONG</text>
+<rect x="367.7" y="195.5" width="34.2" height="34.2" rx="5.1" fill="#2b7030"/>
+<text x="384.8" y="211.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#ececec" text-anchor="middle">FILL</text>
+<rect x="419.0" y="195.5" width="34.2" height="34.2" rx="5.1" fill="#2b7030"/>
+<text x="436.1" y="211.5" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#ececec" text-anchor="middle">PRESET</text>
+<rect x="484.4" y="110.6" width="28.9" height="21.3" rx="4.6" fill="#3fe04a"/>
+<text x="498.8" y="127.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.2" font-weight="normal" fill="#111111" text-anchor="middle">▲</text>
+<rect x="535.7" y="110.6" width="28.9" height="21.3" rx="4.6" fill="#3a3b40"/>
+<text x="550.1" y="127.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.2" font-weight="normal" fill="#ececec" text-anchor="middle">▼</text>
+<rect x="484.4" y="161.9" width="28.9" height="21.3" rx="4.6" fill="#3a3b40"/>
+<text x="498.8" y="178.2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.2" font-weight="normal" fill="#ececec" text-anchor="middle">◄</text>
+<rect x="535.7" y="161.9" width="28.9" height="21.3" rx="4.6" fill="#3a3b40"/>
+<text x="550.1" y="178.2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.2" font-weight="normal" fill="#ececec" text-anchor="middle">►</text>
+<text x="22.0" y="34.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.0" font-weight="bold" fill="#ececec" text-anchor="start">Le contrôleur de potards</text>
+<rect x="633.0" y="61.2" width="16.0" height="16.0" rx="2.4" fill="#ffb31a"/>
+<text x="658.0" y="74.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">page ou vue affichée</text>
+<rect x="633.0" y="88.2" width="16.0" height="16.0" rx="2.4" fill="#2b7030"/>
+<text x="658.0" y="101.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">autre page, disponible</text>
+<rect x="633.0" y="115.2" width="16.0" height="16.0" rx="2.4" fill="#3a3b40"/>
+<text x="658.0" y="128.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">pad 5 : libre</text>
+<rect x="633.0" y="142.2" width="16.0" height="16.0" rx="2.4" fill="#3a3b40"/>
+<rect x="633.0" y="142.2" width="8.0" height="16.0" rx="2.4" fill="#3fe04a"/>
+<rect x="637.0" y="142.2" width="4.0" height="16.0" rx="0.0" fill="#3fe04a"/>
+<rect x="633.0" y="142.2" width="16.0" height="16.0" rx="2.4" fill="none" stroke="#ffffff" stroke-width="1"/>
+<text x="658.0" y="155.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">pad 6 : morceau ON (dans toutes les vues)</text>
+<rect x="633.0" y="169.2" width="16.0" height="16.0" rx="2.4" fill="#ffb31a"/>
+<text x="658.0" y="182.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">pad 7 : Fill en cours</text>
+<rect x="633.0" y="196.2" width="16.0" height="16.0" rx="2.4" fill="#3fe04a"/>
+<text x="658.0" y="209.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">▲ : lecture ; ◄ ► : FOLW est ON</text>
+<rect x="633.0" y="223.2" width="16.0" height="16.0" rx="2.4" fill="#ff3b2f"/>
+<text x="658.0" y="236.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.0" font-weight="normal" fill="#ececec" text-anchor="start">flèche appuyée</text>
+</svg>

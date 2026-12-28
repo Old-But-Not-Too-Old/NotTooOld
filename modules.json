@@ -239,6 +239,14 @@
              "fr": "Groovebox FM à 8 pistes (une voix FM à quatre opérateurs par piste) avec parameter locks et pool de 128 sons, jouée sur une grille 8×8 et un contrôleur à 16 potards",
              "en": "Eight-track FM groovebox (one four-operator FM voice per track) with parameter locks and a pool of 128 sounds, played on an 8×8 grid and a 16-knob controller"}},
 
+    {"slug": "SeqTracker", "status": "dev", "name": "SeqTracker",
+     "description": "Eight-track CV / gate tracker: two commands per line, independent patterns, note, drum or modulation tracks, played on an 8x8 grid and a 16-knob MIDI controller",
+     "tags": ["Sequencer", "MIDI"],
+     "sources": ["src/SeqTracker.cpp"],
+     "doc": {"category": "modulation", "hp": 28, "guide": true,
+             "fr": "Tracker CV / gate à 8 pistes : deux commandes par ligne, patterns indépendants, pistes de notes, de percussions ou de modulation, joué sur une grille 8×8 et un contrôleur à 16 potards",
+             "en": "Eight-track CV / gate tracker: two commands per line, independent patterns, note, drum or modulation tracks, played on an 8×8 grid and a 16-knob controller"}},
+
     {"slug": "LiveDesk", "status": "dev", "name": "LiveDesk",
      "description": "Live desk: eight channels with loopers, filters and EQ, three sends, hold-to-play effects, four LFOs and presets, played on a 24-knob, 8-fader MIDI controller",
      "tags": ["Mixer", "MIDI"],

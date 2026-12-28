@@ -52,6 +52,8 @@ NTO_RES_EXCLUDE := \
 	res/SeqFM.svg \
 	res/SeqSampler.png \
 	res/SeqSampler.svg \
+	res/SeqTracker.png \
+	res/SeqTracker.svg \
 	res/SeqTwine.png \
 	res/SeqTwine.svg \
 	res/SequencerLab.png \
