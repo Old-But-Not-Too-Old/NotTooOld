@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 810 236" width="810" height="236">
+<rect x="0" y="0" width="810" height="236" rx="8" fill="#111216"/><rect x="20" y="90" width="130" height="52" rx="6" fill="#1f2127" stroke="#ffb020" stroke-width="1.4"/>
+<text x="85" y="113" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#e4e4e8">Hauteur</text>
+<text x="85" y="131" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#9a9ca4">V/OCT, OCT, TUNE</text>
+<rect x="190" y="90" width="170" height="52" rx="6" fill="#1f2127" stroke="#ffb020" stroke-width="1.4"/>
+<text x="275" y="113" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#e4e4e8">4 ZONES</text>
+<text x="275" y="131" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#9a9ca4">formes A et B, MORPH</text>
+<rect x="400" y="90" width="110" height="52" rx="6" fill="#1f2127" stroke="#ffb020" stroke-width="1.4"/>
+<text x="455" y="113" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#e4e4e8">FOLD</text>
+<text x="455" y="131" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#9a9ca4">toute l'onde</text>
+<rect x="550" y="90" width="110" height="52" rx="6" fill="#1f2127" stroke="#ffb020" stroke-width="1.4"/>
+<text x="605" y="113" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#e4e4e8">AM</text>
+<text x="605" y="131" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#9a9ca4">puis ring</text>
+<rect x="700" y="90" width="90" height="52" rx="6" fill="#1f2127" stroke="#ff7a2f" stroke-width="1.4"/>
+<text x="745" y="121" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#e4e4e8">OUT</text>
+<path fill="none" stroke="#e4e4e8" stroke-width="1.6"  d="M150 116L185 116"/><path fill="#e4e4e8" d="M190 116 L182 112 L182 120 Z"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="1.6"  d="M360 116L395 116"/><path fill="#e4e4e8" d="M400 116 L392 112 L392 120 Z"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="1.6"  d="M510 116L545 116"/><path fill="#e4e4e8" d="M550 116 L542 112 L542 120 Z"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="1.6"  d="M660 116L695 116"/><path fill="#e4e4e8" d="M700 116 L692 112 L692 120 Z"/>
+<rect x="190" y="10" width="470" height="52" rx="6" fill="#1f2127" stroke="#40b8ff" stroke-width="1.4"/>
+<text x="425" y="33" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#e4e4e8">Modulant interne</text>
+<text x="425" y="51" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#9a9ca4">sinus à RATIO x la note, ou l'entrée MOD</text>
+<path fill="none" stroke="#40b8ff" stroke-width="1.6"  d="M190 36L85 36"/>
+<path fill="none" stroke="#40b8ff" stroke-width="1.6"  d="M85 36L85 85"/><path fill="#40b8ff" d="M85 90 L89 82 L81 82 Z"/>
+<text x="92" y="64" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#9a9ca4">FMLIN, FMEXP</text>
+<path fill="none" stroke="#40b8ff" stroke-width="1.6"  d="M275 62L275 85"/><path fill="#40b8ff" d="M275 90 L279 82 L271 82 Z"/>
+<text x="283" y="80" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#9a9ca4">INT</text>
+<path fill="none" stroke="#40b8ff" stroke-width="1.6"  d="M605 62L605 85"/><path fill="#40b8ff" d="M605 90 L609 82 L601 82 Z"/>
+<text x="613" y="80" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#9a9ca4">AM</text>
+<rect x="190" y="172" width="320" height="52" rx="6" fill="#1f2127" stroke="#50e070" stroke-width="1.4"/>
+<text x="350" y="195" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#e4e4e8">Enveloppe interne</text>
+<text x="350" y="213" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#9a9ca4">lancée par TRIG : ATT, DEC</text>
+<path fill="none" stroke="#50e070" stroke-width="1.6"  d="M275 172L275 147"/><path fill="#50e070" d="M275 142 L271 150 L279 150 Z"/>
+<text x="283" y="161" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#9a9ca4">MOD (ou Z1 à Z4)</text>
+<path fill="none" stroke="#50e070" stroke-width="1.6"  d="M455 172L455 147"/><path fill="#50e070" d="M455 142 L451 150 L459 150 Z"/>
+<text x="463" y="161" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#9a9ca4">E&gt;FLD</text>
+<path fill="none" stroke="#50e070" stroke-width="1.6"  d="M190 198L85 198"/>
+<path fill="none" stroke="#50e070" stroke-width="1.6"  d="M85 198L85 147"/><path fill="#50e070" d="M85 142 L81 150 L89 150 Z"/>
+<text x="92" y="172" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="start" fill="#9a9ca4">E&gt;FM</text>
+</svg>

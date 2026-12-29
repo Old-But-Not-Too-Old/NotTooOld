@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 712 340" width="712" height="340">
+<rect x="0" y="0" width="712" height="340" rx="8" fill="#111216"/><text x="24" y="30" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#e4e4e8">Page GLOBAL</text>
+<circle cx="62" cy="74" r="20" fill="#2a2c33" stroke="#9a9ca4" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M62 74L62 58"/>
+<text x="62" y="111" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#e4e4e8">MORPH</text>
+<circle cx="146" cy="74" r="20" fill="#2a2c33" stroke="#9a9ca4" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M146 74L146 58"/>
+<text x="146" y="111" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#e4e4e8">SMTH</text>
+<circle cx="230" cy="74" r="20" fill="#2a2c33" stroke="#9a9ca4" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M230 74L230 58"/>
+<text x="230" y="111" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#e4e4e8">FOLD</text>
+<circle cx="314" cy="74" r="20" fill="#2a2c33" stroke="#9a9ca4" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M314 74L314 58"/>
+<text x="314" y="111" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#e4e4e8">AM</text>
+<circle cx="398" cy="74" r="20" fill="#2a2c33" stroke="#9a9ca4" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M398 74L398 58"/>
+<text x="398" y="111" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#e4e4e8">RATIO</text>
+<circle cx="482" cy="74" r="20" fill="#2a2c33" stroke="#9a9ca4" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M482 74L482 58"/>
+<text x="482" y="111" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#e4e4e8">FMLIN</text>
+<circle cx="566" cy="74" r="20" fill="#2a2c33" stroke="#9a9ca4" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M566 74L566 58"/>
+<text x="566" y="111" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#e4e4e8">FMEXP</text>
+<circle cx="650" cy="74" r="20" fill="#2a2c33" stroke="#9a9ca4" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M650 74L650 58"/>
+<text x="650" y="111" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#e4e4e8">RND</text>
+<circle cx="62" cy="158" r="20" fill="#2a2c33" stroke="#ff7a2f" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M62 158L62 142"/>
+<text x="62" y="195" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#ff7a2f">DEST 1</text>
+<circle cx="146" cy="158" r="20" fill="#2a2c33" stroke="#ffd040" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M146 158L146 142"/>
+<text x="146" y="195" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#ffd040">DEST 2</text>
+<circle cx="230" cy="158" r="20" fill="#2a2c33" stroke="#50e070" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M230 158L230 142"/>
+<text x="230" y="195" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#50e070">DEST 3</text>
+<circle cx="314" cy="158" r="20" fill="#2a2c33" stroke="#40b8ff" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M314 158L314 142"/>
+<text x="314" y="195" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#40b8ff">DEST 4</text>
+<circle cx="398" cy="158" r="20" fill="#2a2c33" stroke="#9a9ca4" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M398 158L398 142"/>
+<text x="398" y="195" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#e4e4e8">ATT</text>
+<circle cx="482" cy="158" r="20" fill="#2a2c33" stroke="#9a9ca4" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M482 158L482 142"/>
+<text x="482" y="195" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#e4e4e8">DEC</text>
+<circle cx="566" cy="158" r="20" fill="#2a2c33" stroke="#9a9ca4" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M566 158L566 142"/>
+<text x="566" y="195" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#e4e4e8">E&gt;FM</text>
+<circle cx="650" cy="158" r="20" fill="#2a2c33" stroke="#9a9ca4" stroke-width="2.4"/>
+<path fill="none" stroke="#e4e4e8" stroke-width="2.4"  d="M650 158L650 142"/>
+<text x="650" y="195" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#e4e4e8">E&gt;FLD</text>
+<rect x="22" y="218" width="80" height="46" rx="6" fill="#2a2c33" stroke="#50e070" stroke-width="2"/>
+<text x="62" y="238" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#e4e4e8">FORM</text>
+<text x="62" y="254" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">page</text>
+<text x="62" y="279" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">pad 1</text>
+<rect x="106" y="218" width="80" height="46" rx="6" fill="#2a2c33" stroke="#50e070" stroke-width="2"/>
+<text x="146" y="238" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#e4e4e8">TREAT</text>
+<text x="146" y="254" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">page</text>
+<text x="146" y="279" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">pad 2</text>
+<rect x="190" y="218" width="80" height="46" rx="6" fill="#2a2c33" stroke="#50e070" stroke-width="2"/>
+<text x="230" y="238" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#e4e4e8">GLOBAL</text>
+<text x="230" y="254" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">page</text>
+<text x="230" y="279" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">pad 3</text>
+<rect x="274" y="218" width="80" height="46" rx="6" fill="#2a2c33" stroke="#ffb020" stroke-width="2"/>
+<text x="314" y="238" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#e4e4e8">A / B</text>
+<text x="314" y="254" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">forme éditée</text>
+<text x="314" y="279" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">pad 4</text>
+<rect x="358" y="218" width="80" height="46" rx="6" fill="#2a2c33" stroke="#ffb020" stroke-width="2"/>
+<text x="398" y="238" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#e4e4e8">RANDOM</text>
+<text x="398" y="254" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">tenu : verrou</text>
+<text x="398" y="279" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">pad 5</text>
+<rect x="442" y="218" width="80" height="46" rx="6" fill="#2a2c33" stroke="#ffb020" stroke-width="2"/>
+<text x="482" y="238" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#e4e4e8">COPY</text>
+<text x="482" y="254" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">vers l'autre</text>
+<text x="482" y="279" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">pad 6</text>
+<rect x="526" y="218" width="80" height="46" rx="6" fill="#2a2c33" stroke="#ffb020" stroke-width="2"/>
+<text x="566" y="238" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#e4e4e8">UNDO</text>
+<text x="566" y="254" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">tenu : rétablir</text>
+<text x="566" y="279" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">pad 7</text>
+<rect x="610" y="218" width="80" height="46" rx="6" fill="#2a2c33" stroke="#50e070" stroke-width="2"/>
+<text x="650" y="238" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#e4e4e8">PRESETS</text>
+<text x="650" y="254" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">vue des 64</text>
+<text x="650" y="279" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#9a9ca4">pad 8</text>
+<rect x="22" y="296" width="32" height="28" rx="5" fill="#2a2c33" stroke="#9a9ca4" stroke-width="1.6"/>
+<text x="38" y="316" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#e4e4e8">▲</text>
+<text x="63" y="315" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#9a9ca4">tenue + potard : défaut</text>
+<rect x="270" y="296" width="32" height="28" rx="5" fill="#2a2c33" stroke="#9a9ca4" stroke-width="1.6"/>
+<text x="286" y="316" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#e4e4e8">◄</text>
+<text x="311" y="315" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#9a9ca4">preset précédent</text>
+<rect x="480" y="296" width="32" height="28" rx="5" fill="#2a2c33" stroke="#9a9ca4" stroke-width="1.6"/>
+<text x="496" y="316" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#e4e4e8">►</text>
+<text x="521" y="315" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#9a9ca4">preset suivant</text>
+</svg>

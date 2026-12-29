@@ -310,6 +310,49 @@ draft_docs: |
   img/SeqTwine_screen_trig.png
   img/SeqTwine_screen_twin.png
   img/SeqTwine_screen_twin_fm.png
+  ZoneVCO.md
+  ZoneVCO.en.md
+  img/ZoneVCO_editb.png
+  img/ZoneVCO_en_fold.svg
+  img/ZoneVCO_en_lc_form.svg
+  img/ZoneVCO_en_lc_global.svg
+  img/ZoneVCO_en_lc_presets.svg
+  img/ZoneVCO_en_lc_treat.svg
+  img/ZoneVCO_en_level.svg
+  img/ZoneVCO_en_morph.svg
+  img/ZoneVCO_en_repeat.svg
+  img/ZoneVCO_en_screen.png
+  img/ZoneVCO_en_signal.svg
+  img/ZoneVCO_en_smooth.svg
+  img/ZoneVCO_en_sources.svg
+  img/ZoneVCO_en_treat.svg
+  img/ZoneVCO_en_width.svg
+  img/ZoneVCO_form.png
+  img/ZoneVCO_fr_fold.svg
+  img/ZoneVCO_fr_lc_form.svg
+  img/ZoneVCO_fr_lc_global.svg
+  img/ZoneVCO_fr_lc_presets.svg
+  img/ZoneVCO_fr_lc_treat.svg
+  img/ZoneVCO_fr_level.svg
+  img/ZoneVCO_fr_morph.svg
+  img/ZoneVCO_fr_repeat.svg
+  img/ZoneVCO_fr_screen.png
+  img/ZoneVCO_fr_signal.svg
+  img/ZoneVCO_fr_smooth.svg
+  img/ZoneVCO_fr_sources.svg
+  img/ZoneVCO_fr_treat.svg
+  img/ZoneVCO_fr_width.svg
+  img/ZoneVCO_global.png
+  img/ZoneVCO_mm_module.png
+  img/ZoneVCO_mm_screen.png
+  img/ZoneVCO_morph0.png
+  img/ZoneVCO_morph100.png
+  img/ZoneVCO_morph50.png
+  img/ZoneVCO_moved.png
+  img/ZoneVCO_panel.png
+  img/ZoneVCO_presets.png
+  img/ZoneVCO_random.png
+  img/ZoneVCO_treat.png
   Duet.md
   Duet.en.md
   img/Duet_panel.png

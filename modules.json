@@ -263,6 +263,14 @@
              "fr": "Groovebox à 8 pistes sur les moteurs de Twine (une voix par piste, filtre et enveloppe) avec parameter locks, 4 LFO par piste et pool de 128 sons, jouée sur une grille 8×8 et un contrôleur à 16 potards",
              "en": "Eight-track groovebox on the Twine engines (one voice per track, filter and envelope) with parameter locks, four LFOs per track and a pool of 128 sounds, played on an 8×8 grid and a 16-knob controller"}},
 
+    {"slug": "ZoneVCO", "status": "dev", "name": "ZoneVCO",
+     "description": "Oscillator whose waveform is sculpted by zones: four zones per cycle, each with its source, width, repeats and fold, plus FM, AM, morph, random and 64 presets, played on a 16-knob MIDI controller",
+     "tags": ["Oscillator", "Digital", "Waveshaper", "Random"],
+     "sources": ["src/ZoneVCO.cpp"],
+     "doc": {"category": "sources", "hp": 18, "guide": true,
+             "fr": "Oscillateur à forme d'onde sculptée par zones : source, largeur, répétitions et repli par zone, FM, morph, hasard et 64 presets",
+             "en": "Oscillator sculpted by zones: source, width, repeats and fold per zone, FM, morph, random and 64 presets"}},
+
     {"slug": "Duet", "status": "dev", "name": "Duet",
      "description": "Two digital oscillators: 20 synthesis algorithms with one key parameter each, cross-modulation by normalling",
      "tags": ["Oscillator", "Dual"],
