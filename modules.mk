@@ -32,6 +32,8 @@ NTO_RES_EXCLUDE := \
 	res/Ambre_switch_1.svg \
 	res/Aula.png \
 	res/Aula.svg \
+	res/BassLines.png \
+	res/BassLines.svg \
 	res/Duet.png \
 	res/Duet.svg \
 	res/FMLab.png \

@@ -1,0 +1,167 @@
+# Banque du module BassLines : 4 mesures de 16 pas par ligne. Lancer make_bank.py apres modification.
+# id | nom affiche | nom francais | bpm conseille | tonique conseillee (MIDI) | son d'ecoute (cutoff res envmod decay accent onde gate ; seul le gate va dans la banque) | idee
+# Pas : demi-tons depuis la tonique ; . silence ; - tenue ; ! accent ; ~ glisse vers la note suivante. "/" separe les temps, "//" les mesures.
+# "=" : temps identique a celui de la 1re mesure. 3 mesures ecrites A // B // C = jouees A B A C.
+# L'ordre des lignes est celui du module : ajouter les nouvelles a la fin de leur style, sinon les patchs changent de ligne.
+A01 | Clear Pedal | Pédale claire | 126 | 33 | .28 .80 .60 .35 .75 0 .55 | tonique répétée, une octave glissée
+0! 0 . 0 / 12~ 0 0 . / 0! . 0 3~ / 0 . 12! 0 // = / = / = / 0 . 10 12! // = / = / 0! . 3~ 5~ / 3 0 -2 .
+A02 | Semitone | Demi-ton | 128 | 33 | .26 .84 .62 .30 .80 0 .55 | frottement phrygien contre la tonique
+0! . 1~ 0 / . 0 . 12! / 0 . 1 . / -2~ 0 . 1 // = / = / = / 3~ 1 . 0 // = / = / 13~ 12 . 10 / 1~ 0 . .
+A03 | Cascade | Cascade | 127 | 33 | .30 .78 .60 .40 .75 0 .55 | descente glissée qui répond à la tonique
+12!~ 10 7 . / 0 0 . 3 / 12!~ 10 7 3~ / 0 . 0 . // = / = / = / 0 . 3 5 // = / 5 3 . 0 / 15!~ 12 10 7~ / 3 . 0 .
+A04 | Three On Four | Trois contre quatre | 130 | 33 | .27 .82 .58 .28 .85 1 .50 | groupes de trois pas sur une mesure à quatre temps
+0! 12 . 0! / 12 . 0! 12 / . 0! 12 . / 0! 10~ 7 3 // = / = / = / 0! 7~ 10 12 // = / = / . 3! 15 . / 3! 10~ 7 0
+A05 | Rubber | Caoutchouc | 122 | 31 | .24 .80 .66 .55 .65 1 .60 | glissés longs, très liés
+0!~ 3~ 0 . / 0 . 7~ 10 / 0!~ -2~ 0 . / 12 . 3~ 0 // = / = / = / 10 . 7~ 3 // = / 0 . 10~ 12 / 15!~ 12~ 10 . / 7~ 3~ 0 .
+A06 | Call Response | Question réponse | 126 | 33 | .29 .76 .58 .38 .75 0 .55 | deux mesures : la seconde répond plus haut
+0! . 0 0 / 3 . 0 . / 5!~ 3 0 . / . 0 -2 . // 0! . 0 0 / 3 . 0 . / 7!~ 6~ 5 3 / 0 . 12! . // = / = / 10!~ 7 5 . / 3~ 0 -2 .
+A07 | Tritone | Triton | 130 | 30 | .27 .85 .64 .30 .80 1 .55 | triton glissé, couleur sombre
+0 . 6!~ 0 / 0 . 0 . / 6~ 7 . 0! / . 0 13~ 12 // = / = / = / . 0 6~ 0 // = / 0 . 12 . / 13!~ 12 . 6! / . 1~ 0 .
+A08 | Droplet | Goutte | 124 | 33 | .22 .88 .72 .60 .70 0 .60 | très peu de notes, résonance longue
+0! . . 0 / . . 12~ 0 / . . 0! . / 3 . . . // = / = / = / . . 5 . // = / . . 15~ 12 / = / . -2~ 0 .
+A09 | Machine | Machine | 134 | 31 | .25 .83 .60 .22 .90 0 .50 | doubles croches continues, accents décalés
+0! 0 0 12 / 0 0! 0 0 / 12!~ 0 0 0 / 1 0 12! 0 // = / = / = / 3 0 1! 0 // = / = / 12!~ 13~ 12 0 / 3! 1 0! -2
+A10 | Spiral | Spirale | 128 | 33 | .28 .80 .60 .36 .75 0 .55 | la mélodie monte pendant deux mesures puis retombe
+0! 0 3~ 0 / 5 . 0 . / 0! 0 5~ 3 / 7 . 0 . // 0! 0 7~ 5 / 10 . 0 . / 12!~ 10~ 7 5 / 3~ 0 . . // 0! 0 7~ 5 / 12 . 0 . / 15!~ 12~ 10 7 / 5~ 3~ 0 .
+A11 | Miniature | Miniature | 126 | 33 | .27 .80 .60 .33 .75 0 .55 | petit motif serré, relance en fin de mesure
+0! . . 0 / 0 . 3~ 0 / . 0! . 0 / 0 . -2 . // = / = / = / 0 . 5~ 3 // = / 0 . 7~ 5 / . 3! . 0 / 0 . 12! .
+A12 | Zigzag | Zigzag | 130 | 33 | .26 .82 .58 .30 .78 1 .55 | la note haute descend, la tonique répond
+0! 12 0 10 / 0 7 0! 5 / 0 3~ 0 12! / 0 10 0 . // = / = / = / 0 7 10 . // = / = / 3! 15 3 12 / 5! 7~ 5 3
+A14 | Slow Climb | Lente montée | 128 | 33 | .27 .80 .60 .33 .75 0 .55 | la note glissée grimpe un peu à chaque fois
+0! 0 . 1~ / 3 . 0 . / 0! 0 . 3~ / 5 . 0 . // 0! 0 . 5~ / 7 . 0 . / 0! 0 . 7~ / 8 . 0 . // 0! 0 . 8~ / 10 . 0 . / 12!~ 10~ 8~ 7 / 5~ 3~ 1 .
+A15 | Crack | Fêlure | 127 | 33 | .26 .82 .58 .30 .78 1 .55 | hésite entre mineur et majeur
+0! . 3~ 4 / 0 . 0 7 / . 0! 3~ 4 / . 0 12 . // = / = / = / . 10 7 . // = / 0 . 0 10 / . 12! 10~ 7 / 3~ 4 0 .
+A16 | Nervous | Nerveuse | 136 | 30 | .27 .80 .60 .33 .75 0 .55 | doubles croches et demi-tons accentués
+0! 0 1! 0 / 0 3! 0 0 / 0! 0 1 0! / 0 12~ 0 0 // = / = / = / 0 6~ 0 3 // = / 0 6! 5 3 / = / 13!~ 12 1 0
+A17 | Dorian | Dorienne | 125 | 33 | .27 .80 .60 .33 .75 0 .55 | sixte majeure, plus lumineuse
+0! . 0 9~ / 7 . 0 . / 3! . 0 5~ / 3 . 0 . // = / = / 3! . 5 7~ / 9 . 10 . // = / 7 . 10 . / 12!~ 9~ 7 5 / 3~ 2 0 .
+A18 | Air Pockets | Trous d'air | 123 | 33 | .23 .60 .50 .50 .55 0 .70 | beaucoup de silence, un cri glissé
+0! . . . / . 0 0 . / . . 12!~ 0 / . . . 0 // = / = / . . 10!~ 0 / . . 3 . // = / . 0 3 . / . . 15!~ 12 / . . 0 .
+A19 | Tailspin | Vrille | 132 | 33 | .26 .82 .58 .30 .78 1 .55 | descente en spirale, une note par temps
+12! 0~ 3 0 / 10! 0~ 3 0 / 7! 0~ 3 0 / 5! 0~ 3 0 // = / = / = / 3! 5~ 7 10 // 12! 3~ 5 3 / 10! 3~ 5 3 / = / 5! 3~ 0 .
+A20 | Below Ground | Sous le sol | 126 | 35 | .27 .80 .60 .33 .75 0 .55 | plonge sous la tonique
+0! 0 . -5~ / 0 . 0 . / 0! 0 . -2~ / 0 . -5 . // = / = / = / 3~ 0 -2 . // = / = / 5! 3 . 0~ / -2 . -5 -2
+A21 | Arabesque | Arabesque | 125 | 33 | .26 .82 .58 .30 .78 1 .55 | gamme orientale
+0! . 1 4~ / 5 . 4 1 / 0! . 0 . / 12~ 11 . 8 // = / 5 . 7 8~ / 7! . 5 . / 4~ 1 . 0 // = / = / 12! . 13~ 12 / 8~ 5 4 1
+A22 | Double Game | Double jeu | 131 | 31 | .27 .80 .60 .33 .75 0 .55 | octaves qui se décalent
+0! 0 . 12 / . 0 0! . / 12 . 0 0! / . 12 . 0 // = / = / = / . 10 . 7 // = / = / 15 . 3 3! / . 12 10~ 7
+A23 | Soft Acid | Acide doux | 120 | 33 | .23 .60 .50 .50 .55 0 .70 | mélodique, sans agressivité
+0 . 7~ 10 / . 7 . 3 / 0 . 5~ 7 / . 3 . -2 // = / = / 0 . 10~ 12 / . 10 . 7 // = / . 12 . 10 / 8 . 7~ 5 / . 3~ 2 .
+A24 | Whiplash | Coup de fouet | 129 | 33 | .27 .80 .60 .33 .75 0 .55 | glissé rapide vers l'aigu et retour
+0! 0~ 12~ 0 / . 0 0 . / 0! 0~ 10~ 0 / . 0 3 . // = / = / 0! 0~ 7~ 0 / . 3 5 . // = / = / 0! 0~ 15~ 12 / . 10 7~ 3
+A25 | Signal | Signal | 128 | 31 | .26 .82 .58 .30 .78 1 .55 | appel aigu, réponse grave
+12! . 12 . / 0 0 . 0 / 11!~ 12 . 0 / 0 . 0 . // = / = / 13!~ 12 . 0 / 0 . 3 . // 15! . 15 . / 3 3 . 3 / 14!~ 15 . 12 / 0 . 0 .
+A26 | Seven Steps | Sept pas | 130 | 33 | .27 .80 .60 .33 .75 0 .55 | motif de sept pas qui tourne contre le kick
+0! . 0 3~ / 0 . 12 0! / . 0 3~ 0 / . 12 0! . // 0 3~ 0 . / 12 0! . 0 / 3~ 0 . 12 / 0! . 0 3~ // 0 . 12 0! / . 0 3~ 0 / . 12 0! . / 0 3~ 0 . // 12 0! . 0 / 3~ 0 . 12 / 0! . 0 3~ / 0 . 12 .
+A27 | Half Steps | Demi-tons | 133 | 30 | .27 .80 .60 .33 .75 0 .55 | marche chromatique inquiétante
+0! 0 0 . / 1 1 . 0 / 0! 0 0 . / -1~ 0 . 0 // = / = / 3! 3 . 1 / -1~ 0 . 0 // 6! 6 6 . / 5 5 . 3 / 1! 1 . 0 / -1~ 0 . .
+A28 | The Call | Appel | 126 | 33 | .26 .82 .58 .30 .78 1 .55 | évite le premier temps
+. . 0 0! / . 12~ 0 . / . . 0 0! / . 7~ 3 . // = / = / = / . 10~ 7 . // = / . 15~ 12 . / . . 10 12! / . 7~ 3 0
+A29 | Full Sun | Plein soleil | 124 | 33 | .27 .80 .60 .33 .75 0 .55 | majeure, trois accords
+0! . 4~ 7 / . 0 . 9 / 0! . 4~ 7 / . 12 9 . // 5! . 9~ 12 / . 5 . 14 / 5! . 9~ 12 / . 9 7 . // 7! . 11~ 14 / . 7 . 10 / 7! . 5~ 4 / . 2~ 0 .
+A30 | Tightrope | Fil tendu | 122 | 33 | .23 .60 .50 .50 .55 0 .70 | tout est lié, presque un drone
+0!~ 1~ 0~ 3~ / 1~ 0 . . / 0!~ 3~ 5~ 3~ / 1~ 0 . . // = / = / 0!~ 5~ 6~ 5~ / 3~ 0 . . // 0!~ 3~ 5~ 6~ / 5~ 3 . . / 12!~ 6~ 5~ 3~ / 1~ 0 . .
+H01 | Offbeat | Contretemps | 124 | 33 | .36 .22 .35 .40 .40 1 .85 | basse entre les kicks, montée en fin de phrase
+. . 0! - / . . 0 - / . . 0! - / . . 0 - // . . 0! - / . . 0 - / . . 0! - / . . 3 5 // . . 5! - / . . 5 - / . . 3! - / . . -2 -1
+H02 | Octaves | Octaves | 122 | 33 | .38 .20 .35 .30 .40 0 .75 | octaves disco sur quatre accords
+0! . 12 . / 0 . 12 . / -4! . 8 . / -2 . 10 . // 0! . 12 . / 0 . 12 . / 3! . 15 . / -2 . 10 11 // 0! . 12 . / 3 . 15 . / 5! . 17 . / 7 . 10 11
+H03 | Deep | Profonde | 120 | 31 | .30 .15 .30 .50 .35 1 .90 | deep house syncopée, notes tenues
+0! - . 0 / . . 3 - / . 0 . . / -2 - 0 . // 0! - . 0 / . . 7 - / . 5 . 3 / -2 - . . // = / . . 10 - / . 7 . 5 / 3 - -2 .
+H04 | Organ | Orgue | 123 | 33 | .42 .10 .25 .25 .40 1 .70 | syncopes à l'octave façon orgue
+0! . . 0 / . . 12 . / . 0 . 10 / . 7 . . // 0! . . 0 / . . 12 . / . 3 . 5 / . 6 7 . // = / = / . 10 . 7 / . 5 3 .
+H06 | Simple Riff | Riff simple | 122 | 33 | .34 .40 .45 .30 .55 0 .60 | riff d'une mesure, sec et têtu
+0! . 0 . / . 0 3 . / 0 . . 5 / . 3 . -2 // = / = / 0 . . 7 / . 5 . 3 // = / . 0 5 . / 7 . . 10 / . 7 5 3
+H08 | Filtered | Filtrée | 125 | 33 | .32 .35 .50 .25 .50 0 .65 | groove de basse funk en quatre accords
+0! 0 . 0 / . 0 12 . / 3 3 . 3 / . 3 15 . // 5! 5 . 5 / . 5 17 . / -2 -2 . -2 / . 10 . -2 // 8! 8 . 8 / . 8 20 . / 7 7 . 7 / . 19 . 7
+H09 | Night | Nuit | 119 | 33 | .28 .12 .25 .70 .30 1 .95 | notes longues et espace
+0! - - . / . . 0 . / . . . 3 / - - . . // -4! - - . / . . -4 . / . . -2 - / - . -5 . // 5! - - . / . . 5 . / . . 3 - / - . 2 .
+H10 | Rebound | Rebond | 125 | 32 | .37 .25 .40 .25 .50 0 .65 | jamais sur le kick, toujours autour
+. 0 . 0! / . . 0 . / . 12 . 0 / . . 10 7 // = / = / . 12 . 3 / . . 5 7 // . 3 . 3! / . . 3 . / . 5 . 5 / . 7 10 11
+H11 | Walk | Marche | 122 | 33 | .38 .15 .30 .32 .40 1 .75 | croches régulières qui se promènent
+0! . 0 . / 3 . 0 . / 5 . 3 . / -2 . -1 . // = / = / 7 . 5 . / 3 . 2 . // = / 7 . 5 . / 3 . 0 . / -5 . -2 .
+H12 | Disco | Disco | 124 | 33 | .34 .32 .45 .25 .50 0 .65 | octaves syncopées sur trois accords
+0! . 12 0 / . 0 12 . / 0 . 12 0 / . 7 10 . // 5! . 17 5 / . 5 17 . / 5 . 17 5 / . 3 2 . // -4! . 8 -4 / . -4 8 . / -2 . 10 -2 / . 10 11 .
+H13 | Velvet | Velours | 118 | 33 | .30 .12 .26 .60 .32 1 .92 | tenues longues, réponse à la quinte
+0! - - - / . . 7 - / . . 10 . / 7 - . . // -4! - - - / . . 3 - / . . 7 . / 3 - . . // -2! - - - / . . 5 - / . 3 . 2 / -2 - . .
+H14 | Sway | Déhanchée | 125 | 32 | .34 .32 .45 .25 .50 0 .65 | riff court, note bleue
+0! . 0 0 / . 3 . 0 / . 0 . 5 / . 6 7 . // = / = / . 0 . 10 / . 7 5 . // = / . 5 . 3 / . 0 . 12 / . 10 7 3
+H15 | Heel | Talon | 124 | 33 | .38 .15 .30 .32 .40 1 .75 | octave sur le contretemps
+. . 12! . / . . 0 0 / . . 12! . / . 0 . 0 // = / = / = / . 3 . 5 // . . 15! . / . . 3 3 / . . 17! . / . 5 . 7
+H17 | Tribal | Tribale | 124 | 31 | .38 .15 .30 .32 .40 1 .75 | jeu percussif autour de la tonique
+0! . . 0 / . . 0 . / 0 . 3 . / . 0 . . // = / = / 0 . 5 . / . 3 . . // = / . . 3 . / 5 . 3 . / . 0 -2 .
+H19 | Avenue | Avenue | 123 | 33 | .38 .15 .30 .32 .40 1 .75 | motif syncopé transposé sur trois accords
+0! . 0 . / . 0 . 3 / . 5 . 5 / . 3 . . // -2! . -2 . / . -2 . 2 / . 3 . 3 / . 2 . . // -4! . -4 . / . -4 . 0 / . -2 . -2 / . -2 -1 .
+H20 | Spring | Ressort | 126 | 32 | .34 .32 .45 .25 .50 0 .65 | octaves rebondissantes
+0 . 0! 12 / . 0 . 12 / 0 . 0! 10 / . 0 . 7 // = / = / 3 . 3! 15 / . 3 . 5 // 5 . 5! 17 / . 5 . 17 / 3 . 3! 15 / . -2 . -1
+H22 | Two Chords | Deux accords | 123 | 33 | .38 .15 .30 .32 .40 1 .75 | balancement d'un ton
+0! . 0 . / . 0 . . / -2 . -2 . / . -2 . . // = / . 0 . 7 / = / . 5 . -2 // -4! . -4 . / . -4 . . / -5 . -5 . / . 2 . -1
+H23 | Almost Nothing | Trois fois rien | 124 | 31 | .30 .12 .26 .60 .32 1 .92 | presque vide, laisse la place
+. . . 0! / . . 0 . / . . . 0 / . . . . // = / = / . . . 3 / . . 0 . // = / = / . . . 10 / . . 7 .
+H24 | Bouncy | Bondissante | 126 | 33 | .34 .32 .45 .25 .50 0 .65 | tonique, quinte, octave
+0! . 7 . / 12 . 7 0 / . 0 7 . / 12 . 10 7 // -2! . 5 . / 10 . 5 -2 / . -2 5 . / 10 . 8 5 // -4! . 3 . / 8 . 3 -4 / . -2 5 . / 10 . 11 .
+H26 | Glide | Glissade | 121 | 33 | .30 .12 .26 .60 .32 1 .92 | basse fretless, petits glissés
+0! . . 0~ / 5 . 3 . / . 0 . 0 / . -2~ 0 . // = / 7 . 5 . / = / . 3~ 5 . // 0! . . 3~ / 7 . 5 . / . 3 . 3 / . 2~ 0 .
+H27 | Cellar | Cave | 119 | 33 | .30 .12 .26 .60 .32 1 .92 | grave et espacée
+0! - . . / . . 0 . / . . -5 - / . . -2 . // = / = / . . 3 - / . . -2 . // -4! - . . / . . -4 . / . . -5 - / . . -1 .
+H29 | Punctuation | Ponctuation | 125 | 33 | .34 .32 .45 .25 .50 0 .65 | coups secs et espacés
+0! . . . / 0 . . 0 / . . 10 . / 0 . . . // = / = / . . 12 . / 10 . 7 . // 3! . . . / 3 . . 3 / . . 5 . / 5 . 7 .
+H30 | Daybreak | Lever du jour | 120 | 33 | .30 .12 .26 .60 .32 1 .92 | arpège tenu sur trois accords
+0! - . 7 / . 12 - . / 10 - . 7 / . 5 - . // -4! - . 3 / . 8 - . / 7 - . 3 / . 0 - . // -2! - . 5 / . 10 - . / 12 - . 10 / . 7 - .
+H31 | Chromatic | Chromatique A | 121 | 31 | .36 .15 .30 .35 .40 1 .80 | plus simple : le chromatisme seulement en fin de phrase
+0! . . . / . 0 . 0 / . . 7 . / . . 3 . // = / = / . . 5 . / 3 . 2 . // 5! . . . / . 5 . 5 / . . 3 . / . 2 . .
+H32 | Chromatic Walk | Chromatique B | 121 | 31 | .36 .15 .30 .35 .40 1 .80 | la marche chromatique devient le motif, en croches
+0! . 0 . / . . 0 . / 3 . 4 . / 5 . . . // = / = / 7 . 6 . / 5 . . . // 5! . 5 . / . . 5 . / 4 . 3 . / 2 . 1 .
+T01 | Rolling | Roulement | 134 | 29 | .24 .20 .28 .20 .50 0 .70 | trois doubles entre chaque kick
+. 0 0! 0 / . 0 0! 0 / . 0 0! 0 / . 0 0! 0 // = / = / = / . 0 0! 3 // = / = / = / . 3 1! 0
+T02 | Gallop | Galop | 136 | 29 | .25 .25 .32 .20 .55 0 .65 | galop, avec une relance en fin de mesure
+. . 0! 0 / . . 0! 0 / . . 0! 0 / . 0 3! 0 // = / = / = / . 0 5! 3 // . . 3! 3 / . . 3! 3 / . . 1! 1 / . 0 -2! 0
+T03 | Hammered | Martelée | 138 | 28 | .23 .45 .40 .15 .70 0 .55 | seize doubles, accents qui se déplacent
+0 0 0! 0 / 0 0 0! 0 / 0 0! 0 0 / 1 0 0! 0 // = / = / = / 3 0 0! 1 // = / = / 1 1! 1 1 / 3 1 0! 0
+T04 | Detroit | Detroit | 130 | 33 | .33 .25 .40 .35 .50 0 .75 | riff aéré, réponse à l'octave
+0! . . 0 / . . 10 . / . 0 . . / 7 . 5 . // 0! . . 0 / . . 10 . / . 12 . . / 3 . 5 . // = / . . 12 . / . 10 . . / 7 . 3 .
+T05 | Five Steps | Cinq pas | 134 | 29 | .27 .50 .42 .22 .65 1 .55 | motif de cinq pas qui tourne contre le kick
+0! . 0 . / 1 0! . 0 / . 1 0! . / 0 . 1 0! // . 0 . 1 / 0! . 0 . / 1 0! . 0 / . 1 0 . // 0 . 1 0! / . 0 . 1 / 0! . 0 . / 1 0! . 0 // . 1 0! . / 0 . 1 0! / . 0 . 1 / 0! . 0 .
+T07 | Hypnosis | Hypnose | 132 | 30 | .26 .55 .45 .25 .65 1 .55 | contretemps serrés, une octave par mesure
+. 0 . 0! / . 0 . 12 / . 0 . 0! / . 0 3 . // = / = / = / . 0 5 . // = / . 0 . 15 / = / . 6 5 .
+T08 | Steel | Acier | 137 | 29 | .28 .60 .48 .18 .75 0 .50 | seconde mineure insistante
+. 0! 0 1 / . 0! 0 0 / . 0! 0 1 / . -2 0 0 // = / = / = / . 3 1 0 // . 1! 1 3 / . 1! 1 1 / = / . -2 -1 0
+T10 | Tension | Tension | 135 | 29 | .26 .40 .40 .20 .60 0 .60 | quatre mesures, la dernière note monte à chaque fois
+. 0 0! 0 / . 0 0! 0 / . 0 0! 0 / . 0 3 0 // . 0 0! 0 / . 0 0! 0 / . 0 0! 0 / . 0 5 0 // . 0 0! 0 / . 0 0! 0 / . 0 0! 0 / . 0 6 0 // . 0 0! 0 / . 0 0! 0 / . 0 0! 0 / . 7! 6 3
+T11 | Piston | Piston | 132 | 29 | .21 .20 .25 .45 .45 1 .80 | contretemps purs
+. . 0! . / . . 0! . / . . 0! . / . . 0! 0 // = / = / = / . 0 0! 1 // = / = / . . 3! . / . . 1! 0
+T12 | Rail | Rail | 136 | 29 | .25 .25 .32 .20 .55 0 .65 | galop irrégulier
+0! 0 . 0 / 0 . 0 0 / . 0 0! . / 0 0 . 0 // = / = / = / 0 3 . 0 // = / = / . 1 1! . / 3 1 . 0
+T13 | Radar | Radar | 133 | 29 | .27 .55 .45 .20 .70 0 .55 | roulement avec un bip aigu
+. 0 0 0! / . 0 0 12 / . 0 0 0! / . 0 0 10 // = / = / = / . 0 0 7 // = / . 0 0 15 / = / . 0 12 13
+T15 | Chain | Chaîne | 135 | 30 | .27 .55 .45 .20 .70 0 .55 | accents déplacés, note étrangère
+. 0! . 0 / 0! . 0 . / . 0! . 0 / 0 . 1 . // = / = / = / 0 . 6 . // = / = / . 3! . 3 / 1 . 0 .
+T16 | Factory | Usine | 140 | 28 | .27 .55 .45 .20 .70 0 .55 | doubles continues, octaves accentuées
+0 0 12! 0 / 0 0 0 12! / 0 0 0 0 / 12! 0 0 1 // = / = / = / 12! 0 3 1 // = / = / 1 1 1 13! / 1 1 0! 0
+T17 | Warehouse | Entrepôt | 130 | 29 | .25 .25 .32 .20 .55 0 .65 | groove creux et sombre
+. . 0! 0 / . 0 . . / . . 0! 0 / . 0 . 3 // = / = / = / . 5 . 3 // . . 3! 3 / . 3 . . / . . 1! 1 / . 1 . 0
+T18 | Black Loop | Boucle noire | 128 | 29 | .21 .20 .25 .45 .45 1 .80 | syncope lente et ronde
+. 0 . . / 0! . . 0 / . . 0! . / . 0 . . // = / = / . . 1! . / . 0 . . // = / = / . . 3! . / . 1 . 0
+T19 | Pendulum | Pendule | 131 | 30 | .25 .25 .32 .20 .55 0 .65 | deux notes qui se répondent
+. . 0! . / . . 7 . / . . 0! . / . . 6 . // = / = / = / . . 5 . // = / . . 10 . / . . 8! . / . . 6 .
+T20 | Three Steps | Trois pas | 134 | 29 | .27 .55 .45 .20 .70 0 .55 | groupes de trois contre le kick
+0! . 0 0! / . 0 0! . / 0 0! . 0 / 0! . 0 . // = / = / = / 0! . 3 1 // 3! . 3 3! / . 3 1! . / 1 1! . 1 / 0! . 0 .
+T21 | Siren | Sirène | 135 | 29 | .27 .55 .45 .20 .70 0 .55 | glissés aigus au milieu d'un roulement
+. 0 0! 0~ / 12~ 0 . 0 / . 0 0! 0~ / 10~ 0 . 0 // = / = / = / 7~ 0 . 0 // = / 15~ 12 . 0 / = / 13~ 0 . .
+T22 | Heartbeat | Battement | 128 | 31 | .21 .20 .25 .45 .45 1 .80 | double coup comme un cœur
+0! 0 . . / . . 0 . / 0! 0 . . / . . 0 -2 // = / = / = / . . 3 1 // = / . . 3 . / 3! 3 . . / . . -2 .
+T23 | Steam | Vapeur | 129 | 33 | .25 .25 .32 .20 .55 0 .65 | mélodie de Detroit sans premier temps
+. . 0 . / 3 . . 0! / . . 0 . / . 5 . 3 // = / = / = / . 7 . 5 // = / 10 . . 7! / . . 5 . / . 3 . 0
+T24 | Concrete | Béton | 138 | 28 | .27 .55 .45 .20 .70 0 .55 | motif plein et têtu
+0! . 0 0 / . 0 0! . / 0 0 . 0 / 0! . 0 0 // = / = / = / 0! . 1 0 // = / = / 1 1 . 1 / 3! . 1 0
+T25 | Orbit | Orbite | 131 | 32 | .21 .20 .25 .45 .45 1 .80 | même rythme, deux accords
+. 0 0! . / . 0 0! . / . 0 0! . / . 0 7 . // = / = / = / . 0 8 . // . -4 -4! . / . -4 -4! . / . -2 -2! . / . -2 5 .
+T26 | Seven On Four | Sept contre quatre | 134 | 29 | .25 .25 .32 .20 .55 0 .65 | motif de sept pas qui se décale
+0! 0 . 0 / 1 . 0 0! / 0 . 0 1 / . 0 0! 0 // . 0 1 . / 0 0! 0 . / 0 1 . 0 / 0! 0 . 0 // 1 . 0 0! / 0 . 0 1 / . 0 0! 0 / . 0 1 . // 0 0! 0 . / 0 1 . 0 / 0! 0 . 0 / 1 . 0 .
+T28 | Fracture | Fracture | 136 | 30 | .27 .55 .45 .20 .70 0 .55 | rythme cassé, accents partout
+0! . . 0! / . . 0! . / . 0! . . / 0! . . 1 // = / = / = / 0! . 3 . // = / . . 6! . / . 5! . . / 3! . . 1
+T29 | Turbine | Turbine | 138 | 29 | .25 .25 .32 .20 .55 0 .65 | doubles continues qui changent de palier
+0 0! 0 0 / 0 0! 0 3 / 0 0! 0 0 / 0 0! 5 3 // = / = / = / 0 0! 7 5 // 3 3! 3 3 / 3 3! 3 5 / 1 1! 1 1 / 1 1! 0 -2
+T31 | Submarine | Sous-marine A | 130 | 33 | .25 .20 .30 .35 .45 1 .75 | ne plonge plus, reste sur la tonique
+. 0 0 . / . 0 0! . / . 0 0 . / . 3 0 . // = / = / = / . 5 3 . // = / . 0 3! . / . 3 3 . / . 1 0 .
+T32 | Periscope | Sous-marine B | 130 | 33 | .29 .30 .38 .25 .50 0 .65 | son plus clair, réponse vers le haut
+. 0 0 . / . 0 0! . / . 0 0 . / . -2 0 . // = / = / = / . -2 3 . // = / = / . 0 0! . / . 7 5 .

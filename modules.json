@@ -198,6 +198,14 @@
              "fr": "Rumble techno pour n'importe quel kick : réverbe, delay ou synthé, groove, ducking, lignes de basse au hasard, dérive et fills",
              "en": "Techno rumble for any kick: reverb, delay or synth, groove, ducking, random bass lines, drift and fills"}},
 
+    {"slug": "BassLines", "status": "dev", "name": "BassLines",
+     "description": "Bass line sequencer: 81 acid, house and techno lines to pick from, vary, edit and chain over four slots; drives any voice",
+     "tags": ["Sequencer", "Random", "Clock generator"],
+     "sources": ["src/BassLines.cpp"],
+     "doc": {"category": "modulation", "hp": 36, "guide": true,
+             "fr": "Séquenceur de lignes de basse : 81 lignes acid, house et techno à choisir, varier, retoucher et enchaîner sur quatre emplacements",
+             "en": "Bass line sequencer: 81 acid, house and techno lines to pick from, vary, edit and chain over four slots"}},
+
     {"slug": "FMLab", "status": "dev", "name": "FM-LAB",
      "description": "Four-operator FM voice for drones and evolving sounds: 8 algorithms, two modulation envelopes, overdrive, multimode filter and VCA",
      "tags": ["Oscillator", "Synth voice", "Digital"],
