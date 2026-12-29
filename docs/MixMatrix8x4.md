@@ -24,6 +24,7 @@ Au départ, le gain, les faders et le master sont à 0 dB, PAN au centre, et les
 ## 2. La façade
 
 **Les huit voies** (colonnes 1 à 8, STEREO puis MONO), de haut en bas :
+
 - les entrées : **L** et **R** (voies 1 à 4) ou **IN** (voies 5 à 8) ;
 - **GAIN** : le gain d'entrée ;
 - trois boutons de couleur : les départs vers les sends **1** (orange), **2** (cyan) et **3** (magenta) ;

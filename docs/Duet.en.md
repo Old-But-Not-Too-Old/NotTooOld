@@ -9,6 +9,7 @@ Duet is a **dual digital VCO**. Its two sections, OSC 1 and OSC 2, are identical
 The principle is simple: in each section, you choose an algorithm with **ALGO**, then shape the sound with a single knob, **PARAM**. The rest is classic: octave, tuning, sync.
 
 The variety comes from the **interactions between the two sections**, and they need no cable:
+
 - the PARAM input of each section receives the output of the other;
 - OSC 2 syncs to OSC 1 (as soon as its SYNC switch is not on OFF);
 - OSC 2 follows the note of OSC 1.
@@ -26,6 +27,7 @@ Opening an attenuverter is all it takes for one oscillator to modulate the other
 5. Open **CV AMT 1**, the attenuverter above the PARAM 1 jack. OSC 2 then modulates the timbre of OSC 1, with no cable.
 
 Default settings:
+
 - OSC 1 in Saw/Tri, OSC 2 in Sine one octave higher (OCT 2 on +1);
 - PARAM at 50 %, TUNE and attenuverters at the centre;
 - sync on OFF.
@@ -93,6 +95,7 @@ The internal links are printed in small type under the jacks: "OUT 2", "> OSC 1"
 | 20 | **Noise reso** | Noise into a resonator, Q from 2 to 500: "tuned" noise, whistles. |
 
 Notes:
+
 - **The noises are playable.** The pitch (V/OCT, OCT, TUNE) sets the cutoff frequency. With Noise reso and PARAM around 90 %, you can play whistled melodies. Sync does not act on the noises.
 - **Self-sync (12 to 16)**: the ratio stays constant when the note changes, so the timbre tracks the keyboard.
 - **Even level**: all algorithms come out at roughly the same level (3.2 V RMS ± 2 dB at PARAM 50 %). Changing ALGO does not make the volume jump. The additive algorithms, Quad saw and the noises also compensate for PARAM.
@@ -103,6 +106,7 @@ Notes:
 ## 4. Choosing the algorithm by CV (ALGO 1 and ALGO 2 inputs)
 
 The voltage **offsets** the algorithm selected on the knob:
+
 - **0.5 V per algorithm**: +1 V moves forward by two algorithms, −0.5 V back by one;
 - at 0 V, the knob position plays;
 - **the list is circular**: after 20 comes 1. A ramp or a slow LFO goes through the whole list without hitting an end;
@@ -141,6 +145,7 @@ For FM between the two sections, patch **OUT 2** into **FM**, set OSC 2 to Sine 
 ## 7. Sync
 
 Each section has its own SYNC switch, with a fixed source:
+
 - **OSC 1 ← SYNC input.** With no cable in SYNC, OSC 1's SYNC switch has no effect. The threshold is 1.5 V; the input re-arms below 0.1 V.
 - **OSC 2 ← OSC 1**, always, whether or not the SYNC input is patched. OSC 2 syncs to every cycle of OSC 1: it takes the pitch of OSC 1, and its own tuning (OCT 2, TUNE 2) sets the timbre.
 - **Cascade**: if OSC 1 is itself hard-synced to the SYNC input, each reset of OSC 1 also resyncs OSC 2.
@@ -193,6 +198,7 @@ These connections link the sections. They stay active when the outputs are patch
 ## 10. Context menu
 
 A single convenience setting: **Fixed random seed**.
+
 - Checked, the random generator always restarts from the same seed. The noises and the starting phases of the unisons are identical every time the patch is loaded.
 - Unchecked (default), each instance has its own seed.
 - The setting is saved in the patch.

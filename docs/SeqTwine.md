@@ -721,6 +721,7 @@ ANALOG KICK, ANALOG SNARE et ANALOG HAT verrouillés sur des pas différents.
   - FM : FM E-PIANO, FM BASS, FM BELL, FM STRINGS, FM BRASS.
 
   *Factory sounds (replaces the pool)* les remet (en remplaçant tout le pool).
+
 - **Fichiers de pool** (`.stwpool`) : *Save the sound pool…* écrit le pool dans un fichier ; *Load a sound
   pool (replaces the pool)…* le recharge, chaque son dans sa case d'origine (les pistes, qui désignent des
   cases, retrouvent leurs sons).

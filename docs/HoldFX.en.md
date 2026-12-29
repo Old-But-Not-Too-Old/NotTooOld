@@ -7,6 +7,7 @@
 HoldFX brings together **eight simple effects to play live**. Each effect has one button and two knobs: it works for as long as you hold the button, and goes away when you release it. You can hold several at once.
 
 It is designed for two ways of playing:
+
 - **drones**: with **FADE**, effects settle in and fade away over several seconds; with **LATCH**, they stay in place, hands free; **FREEZE** turns the sound into a sustained pad;
 - **rhythmic parts**: with FADE at minimum, effects snap in, and **QUANT** locks them to the clock.
 

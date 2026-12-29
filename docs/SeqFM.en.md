@@ -713,6 +713,7 @@ factory kick, snare and hi-hat locked on different steps.
 
   **Drum kits.** The drum sounds are edited like any other and follow NOTE (toms and congas can be
   tuned). Two recipes are used:
+
   - **pitch drop** (kicks, toms, CONGA, body of SNARE): LFO 1 (TRI, 10 Hz, TRIG mode, starting at its
     top) modulates TUNE, and LFO 2, standing still, brings the speed of LFO 1 down (destination SPD of the
     other LFO) through its FADE. LFO 1 slows down and stops: the pitch starts at TUNE + DEPT of LFO 1 and

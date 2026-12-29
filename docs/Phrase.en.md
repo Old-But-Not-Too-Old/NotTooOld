@@ -83,6 +83,7 @@ The large red LED flashes on every quarter note, in master as in slave mode.
 
 ### RESET
 A trigger on **RESET** brings playback back to the **start of the loop** (bar 1, beat 1):
+
 - in master mode, the restart is immediate;
 - in slave mode, it happens on the next quarter note received;
 - **Freeze is turned off** (see §11).
@@ -228,6 +229,7 @@ The **SKIP** knob (0–100 %, with **ATT** and **CV**) makes **notes disappear**
 
 ### HUMAN (Humanize)
 The **HUMAN** knob (0–100 %) makes the playing less mechanical:
+
 - each step can be **slightly late** (up to about a third of a step's length); the first step of each bar stays more accurate;
 - the **gate length** varies slightly (except in full legato, to keep the notes tied).
 
@@ -247,6 +249,7 @@ Freeze only has an effect once playback has started.
 
 ### Changing bar: "-" and "+" buttons
 During Freeze, **-** and **+** (on either side of FREEZE) choose **the bar to loop**.
+
 - The chosen bar **starts at the end of the current bar** (no cut in the middle).
 - While waiting, the yellow LED of the chosen bar lights up **dimly**; the LED of the bar playing stays **fully lit**.
 - The buttons wrap around within the loop (from 1 to BARS, cyclically).

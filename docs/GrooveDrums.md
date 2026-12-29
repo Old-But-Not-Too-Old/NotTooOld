@@ -96,6 +96,7 @@ Chaque motif contient des coups **accentués**, des coups **normaux** et des **o
 | 67 à 100 % | En plus, des **fills** sur la dernière mesure de chaque groupe de 4 mesures, plus marqués toutes les 8 mesures. |
 
 Les mutations restent dans le langage de chaque instrument :
+
 - **Kick** : anticipation en fin de mesure, double coup, suppression d'un coup hors temps (le premier temps n'est jamais supprimé).
 - **Snare / Clap** : flam avant le contretemps, ghost note voisine, roulement de 2 à 4 doubles croches en fin de mesure.
 - **Hats** : OH déplacée d'une double croche, paire de CH ajoutée, CH supprimée, accent déplacé.
@@ -139,6 +140,7 @@ Exemple de polyrythmie : LEN 12 sur les hats pendant que le kick reste en Auto (
 ## 8. Sorties
 
 Chaque voix a deux sorties, à 10 V quand elles sont actives :
+
 - **GATE** : un gate à chaque coup, de la durée réglée par GATE.
 - **ACCENT** : un gate de même durée, uniquement sur les coups accentués. Branchez-le sur l'entrée d'accent de votre module de batterie.
 

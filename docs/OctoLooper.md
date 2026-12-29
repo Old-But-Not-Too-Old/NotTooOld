@@ -93,6 +93,7 @@ Le bouton **REC** et l'entrée **RECORD** peuvent être combinés librement pour
 3. Appuyer de nouveau sur **REC** pour quitter le **Punch-In** (**la LED repasse au vert**). De courts fondus à l'entrée et à la sortie évitent les clics.
 
 À savoir :
+
 - Le mélange est un **fondu enchaîné, pas une somme** : les niveaux de l'entrée et de la boucle diminuent à mesure qu'on tourne le bouton, si bien que le niveau de la boucle ne monte pas d'un passage à l'autre.
 - On peut tourner **DRY/WET** pendant le punch-in. Chaque passage écrit selon la position du bouton à ce moment-là.
 - Le Punch-In fonctionne à toutes les vitesses. Mais quand **SPEED** n'est pas à `1.00x` (ou à l'arrêt), une même position de la boucle peut être écrite plusieurs fois de suite : le mélange s'applique alors à répétition, et la boucle se rapproche plus vite de l'entrée.

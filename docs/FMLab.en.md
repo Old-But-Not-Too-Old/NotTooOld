@@ -7,6 +7,7 @@
 FM-LAB is a **complete FM synthesis voice**, designed first for **drones and evolving sounds**. Four oscillators modulate one another, then the sound goes through an overdrive, a filter and an amp.
 
 FM synthesis has a reputation for being complicated. Here, the controls are grouped so that they stay playable:
+
 - **eight algorithms**, drawn on the panel;
 - **two modulations**, A and B, each with an envelope and a level;
 - a large **BRIGHT** knob, from a pure tone to a rich one;
@@ -55,6 +56,7 @@ If you get lost in the settings, start again from a [preset](#9-presets), or rig
 ## 2. Understanding A, B1, B2, C, X and Y
 
 **A, B1, B2 and C are four oscillators.** Depending on the algorithm, each one plays one of these roles, or both:
+
 - **carrier**: you hear it;
 - **modulator**: it distorts the sound of another oscillator, which adds harmonics.
 

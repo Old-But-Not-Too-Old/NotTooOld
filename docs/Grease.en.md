@@ -7,6 +7,7 @@
 Grease is an **overdrive** that goes from "blues" pedal to outright distortion. Over the first half of the DRIVE travel, it **thickens** the sound and gives it warmth and grit on the attacks, while keeping the original sound recognisable. Beyond three quarters, it gets **really dirty**.
 
 It was designed first for **acid bass lines** (303 style), with three ideas in mind:
+
 - **the bass stays firm**: the deep low end does not go through the saturation;
 - **accents and resonance stand out**: the louder a note, the more it saturates;
 - **the level barely moves** when you turn DRIVE: you set the colour, not the volume.
@@ -102,6 +103,7 @@ From silence to **+6 dB**. Default: **0 dB**, around 70 % of the travel (the exa
 | **MIX CV** | Added to the MIX knob: 0 to 10 V = 0 to 100 %. |
 
 **Modulation ideas**:
+
 - your voice's envelope (ENV output of Acid303) into **DRIVE CV**, ATTEN at about 50 %: the grit follows each note;
 - the same envelope, or an accent envelope, into **TONE CV**: the grit opens up on the attack and darkens toward the end of the note;
 - a slow LFO into **MIX CV**: the saturation comes and goes;
@@ -137,6 +139,7 @@ Then adjust LEVEL if needed.
 ## 7. Context menu
 
 **Oversampling** (right-click on the module in Rack):
+
 - **x4** (default): maximum quality, no audible high-frequency artefacts even at full drive.
 - **x2 (eco)**: a little less CPU; at very high DRIVE on very high-pitched sounds, a slight spurious grit may appear in the treble.
 

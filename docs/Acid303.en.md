@@ -59,6 +59,7 @@ The **ENV** output gives this envelope, from 0 to 10 V, accents included: handy 
 ## 5. Accent
 
 The **ACCENT** input is read when the gate rises. Any voltage above 0.5 V accents the note, more so as the voltage rises (10 V = maximum accent). An accented note:
+
 - has a **short** filter envelope (about 200 ms), whatever DECAY is set to;
 - gets an extra **filter kick** (up to 2.5 octaves);
 - is **louder** (up to +50 %).

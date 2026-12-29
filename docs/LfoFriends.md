@@ -86,6 +86,7 @@ Le mode est choisi automatiquement par le jack **CLOCK** : rien de branché, mod
 | Rapport | 1/32 | 1/16 | 1/8 | 1/4 | 1/2 | **1** | 2 | 4 | 8 | 16 | 32 |
 
   Tout à gauche, le plus lent (division par 32) ; au centre, ×1 ; tout à droite, le plus rapide (multiplication par 32).
+
 - Le **CV FREQ MODULATION** décale le choix du rapport : **1 V = 1 cran** (dosé par l'ATVT). On s'en sert pour séquencer des divisions rythmiques.
 - **Suivi du tempo :** le module mesure l'écart entre les impulsions et lisse les petites variations. Un grand changement de tempo (plus d'environ +50 % ou −34 %) est pris en compte immédiatement.
 - **Verrouillage de phase :** les LFO se resynchronisent sur les impulsions d'horloge. Les multiplicateurs repartent à chaque impulsion ; les diviseurs comptent les impulsions (÷4 repart toutes les 4 impulsions, par exemple). Les LFO restent ainsi calés sur le temps au lieu de dériver lentement.

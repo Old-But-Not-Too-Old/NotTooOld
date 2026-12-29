@@ -93,6 +93,7 @@ The **REC** button and **RECORD** input can be mixed freely for the first pass (
 3. Press **REC** again to leave **Punch-In** (**LED returns to Green**). Short fades at entry and exit avoid clicks.
 
 Things to know:
+
 - The mix is a **crossfade, not a sum**: input and loop level are scaled down as you move the knob, so the loop level does not build up from pass to pass.
 - You can move **DRY/WET** while punching in. Each pass writes whatever the knob was set to at that moment.
 - Punch-In works at any speed, but when **SPEED** is not `1.00x` (or is stopped) the same loop position may be written several times in a row, so the mixing is applied repeatedly and the loop converges faster toward the input.

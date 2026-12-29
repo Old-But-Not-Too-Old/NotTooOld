@@ -10,6 +10,7 @@ Dyad is a **dual oscillator with analog character**. Its two sections, OSC 1 on 
 - **OSC 2**: from **sine** to **square**.
 
 At rest, both oscillators produce a very pure sine. Each section has:
+
 - adjustable FM, exponential or linear;
 - an attenuated, invertible pitch input, PROC;
 - two identical outputs: one goes to the mixer, the other can modulate the other oscillator.
@@ -27,6 +28,7 @@ Dyad is inspired by the **Buchla 258t** dual oscillator: two independent section
 5. For a first cross-modulation, connect the second output of OSC 2 to the **FM** input of OSC 1. Then open the **FM** knob of OSC 1.
 
 Default settings:
+
 - FREQ on C4 (orange "C4" mark);
 - FINE and PROC at the centre;
 - FM and WAVESHAPE at 0;
@@ -39,6 +41,7 @@ Default settings:
 The panel is split in two vertically. Each half holds a complete oscillator, with its inputs at the bottom and its outputs in an orange frame at the very bottom.
 
 Each CV knob is linked by a vertical line to the jack it applies to. A colour identifies each type of input:
+
 - **cyan** for **FM** (knob marked "FM");
 - **purple** for **Processing** (knob surrounded by **−** and **+**);
 - **grey** for **WAVESHAPE** (knob surrounded by the waveforms).
@@ -80,6 +83,7 @@ Each oscillator has **two identical outputs**, linked by an orange line in the *
 ### OSC 1: sine → saw
 
 The waveform is obtained by **phase distortion** of a sine. As you turn the knob, the fall of the cycle gets steeper and steeper and the rise slower and slower:
+
 - **0 %**: pure sine;
 - around **50 %**: a "soft saw" with harmonics that are still rounded;
 - **100 %**: rising saw (slow rise, fast drop).
@@ -89,6 +93,7 @@ The sound gets richer steadily over the whole travel, with all harmonics (even a
 ### OSC 2: sine → square
 
 The waveform is obtained by **saturating** a sine harder and harder, which flattens its peaks:
+
 - **0 %**: pure sine;
 - up to around **50 %**, the sound stays very close to the sine: the knob law is deliberately slow at the start, for fine control of the first harmonics;
 - **100 %**: square with steep edges.
@@ -135,6 +140,7 @@ FM acts on the pitch, like a V/OCT CV: **at 100 %, 1 V shifts by one octave**. T
 ### LIN (linear, switch up)
 
 FM acts directly on the frequency: **at 100 %, 1 V shifts by 400 Hz**, whatever the note. ±5 V at full depth therefore gives ±2,000 Hz around the base frequency.
+
 - The perceived pitch stays stable as you open the FM. This is the mode for bell and metallic sounds, with simple frequency ratios between the two oscillators.
 - If the modulation would take the frequency below 0 Hz, the oscillator stops momentarily instead of running backwards (no "through-zero"). With a low note and deep FM, this produces a choppy, harsher sound.
 

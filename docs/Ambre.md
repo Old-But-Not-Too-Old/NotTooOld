@@ -7,6 +7,7 @@
 Ambre est une **voix de synthèse complète**, au son d'esprit analogique. Deux oscillateurs se mélangent, puis le son passe par un filtre, une saturation et un ampli.
 
 Ce qui la distingue :
+
 - une forme d'onde **continue** : un seul bouton va du sinus à l'impulsion, sans saut ;
 - une **FM dans les deux sens** : chaque oscillateur peut moduler l'autre, sans câble ;
 - un **sub-oscillateur** par oscillateur, dont un réglage à la quinte ;
@@ -132,6 +133,7 @@ Le volume d'un oscillateur n'a pas d'effet sur la FM. Avec OSC 2 à 0, on n'ente
 | **VOLUME** | volume général, à la sortie. Il ne change pas le timbre. |
 
 **COLOR** fait plus que filtrer :
+
 - **au centre** : bruit blanc ;
 - **vers la gauche** : bruit rose, puis rouge, de plus en plus sombre. Un souffle ou un grondement.
 - **vers la droite** : le bruit est échantillonné de plus en plus lentement. Il devient granuleux, puis crépite comme un vieux jeu vidéo.
@@ -161,6 +163,7 @@ Le volume d'un oscillateur n'a pas d'effet sur la FM. Avec OSC 2 à 0, on n'ente
 On peut changer de TYPE pendant un son tenu : le passage se fait en fondu, sans clic.
 
 **DRIVE** a deux saturations différentes :
+
 - **vers la gauche**, une saturation douce **dans** le filtre, qui épaissit le son ;
 - **vers la droite**, un écrêtage **après** le filtre, plus agressif.
 
@@ -181,6 +184,7 @@ La rangée **F** commande le filtre, la rangée **A** commande l'ampli. Une LED 
 | **CURVE F + A** | courbe des deux enveloppes : régulière à gauche, rapide puis lente à droite |
 
 L'enveloppe du filtre agit sur trois choses, en positif ou en négatif :
+
 - la **coupure**, avec le bouton **ENV** de la section FILTER ;
 - la **forme d'onde** des deux oscillateurs, avec **> WAVE** ;
 - leur **déformation**, avec **> SHAPE**.

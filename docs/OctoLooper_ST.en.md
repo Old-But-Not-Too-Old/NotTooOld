@@ -62,6 +62,7 @@ A track's mode is decided **when its first recording starts**, then kept for as 
 | none | Mono (silence) | Silence on both outputs. |
 
 What happens if you change the patching later:
+
 - **While the track is empty**, it follows the inputs live: with both inputs patched, the dry signal passes through in stereo; otherwise it passes through in mono.
 - **Mono loop, then you patch the second input:** the loop stays mono until you **CLEAR** the track and record again. A mono track always takes its input from **L** when **L** is patched, and from **R** only when **L** is not: if you recorded from **R** and then patch **L**, the dry signal and **Punch-In** now use **L** and **R** is ignored.
 - **Stereo loop, then you unplug one input:** the loop keeps playing in stereo. The unplugged side simply receives `0 V`, which matters only for the dry part of **DRY/WET** and for what **Punch-In** records on that side.

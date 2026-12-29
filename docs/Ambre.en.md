@@ -7,6 +7,7 @@
 Ambre is a **complete synthesizer voice** with an analog-style sound. Two oscillators are mixed, then the sound goes through a filter, a drive and an amp.
 
 What sets it apart:
+
 - a **continuous** waveform: a single knob goes from sine to pulse, without a jump;
 - **FM both ways**: each oscillator can modulate the other, without a cable;
 - one **sub-oscillator** per oscillator, with a setting tuned to a fifth;
@@ -132,6 +133,7 @@ The level of an oscillator has no effect on FM. With OSC 2 at 0, you no longer h
 | **VOLUME** | overall volume, at the output. It does not change the tone. |
 
 **COLOR** does more than filtering:
+
 - **centre**: white noise;
 - **to the left**: pink, then red noise, darker and darker. A breath or a rumble.
 - **to the right**: the noise is sampled more and more slowly. It turns grainy, then crackles like an old video game.
@@ -161,6 +163,7 @@ The level of an oscillator has no effect on FM. With OSC 2 at 0, you no longer h
 You can change TYPE while a sound is held: the types crossfade without a click.
 
 **DRIVE** has two different saturations:
+
 - **to the left**, a soft saturation **inside** the filter, which thickens the sound;
 - **to the right**, clipping **after** the filter, more aggressive.
 
@@ -181,6 +184,7 @@ Row **F** drives the filter, row **A** drives the amp. An LED shows the position
 | **CURVE F + A** | curve of both envelopes: even on the left, fast then slow on the right |
 
 The filter envelope acts on three things, positively or negatively:
+
 - the **cutoff**, with the **ENV** knob of the FILTER section;
 - the **waveform** of both oscillators, with **> WAVE**;
 - their **shape**, with **> SHAPE**.

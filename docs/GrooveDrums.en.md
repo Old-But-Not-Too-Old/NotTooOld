@@ -96,6 +96,7 @@ Each pattern contains **accented** hits, **normal** hits and **ornaments** (ghos
 | 67 to 100 % | In addition, **fills** on the last bar of every group of 4 bars, stronger every 8 bars. |
 
 Mutations stay within each instrument's vocabulary:
+
 - **Kick**: anticipation at the end of the bar, double hit, removal of an off-beat hit (the first beat is never removed).
 - **Snare / Clap**: flam before the backbeat, neighbouring ghost note, roll of 2 to 4 16th notes at the end of the bar.
 - **Hats**: OH moved by one 16th note, added pair of CH, removed CH, moved accent.
@@ -139,6 +140,7 @@ Polyrhythm example: LEN 12 on the hats while the kick stays on Auto (16).
 ## 8. Outputs
 
 Each voice has two outputs, at 10 V when active:
+
 - **GATE**: a gate on every hit, as long as set by GATE.
 - **ACCENT**: a gate of the same length, only on accented hits. Patch it into your drum module's accent input.
 

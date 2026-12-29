@@ -83,6 +83,7 @@ La grosse LED rouge clignote à chaque noire, en maître comme en esclave.
 
 ### RESET
 Un trig sur **RESET** ramène la lecture au **début de la boucle** (mesure 1, temps 1) :
+
 - en maître, le redémarrage est immédiat ;
 - en esclave, il a lieu à la prochaine noire reçue ;
 - le **Freeze est désactivé** (voir §11).
@@ -228,6 +229,7 @@ Le potard **SKIP** (0–100 %, avec **ATT** et **CV**) fait **disparaître des n
 
 ### HUMAN (Humanize)
 Le potard **HUMAN** (0–100 %) rend le jeu moins mécanique :
+
 - chaque pas peut être **légèrement en retard** (jusqu'à environ un tiers de la durée d'un pas) ; le premier pas de chaque mesure reste plus précis ;
 - la **longueur du gate** varie légèrement (sauf en legato complet, pour garder les notes liées).
 
@@ -247,6 +249,7 @@ Le Freeze n'a d'effet qu'une fois la lecture démarrée.
 
 ### Changer de mesure : boutons « - » et « + »
 Pendant le Freeze, **-** et **+** (de part et d'autre de FREEZE) choisissent **la mesure à boucler**.
+
 - La mesure choisie **démarre à la fin de la mesure en cours** (pas de coupure en plein milieu).
 - En attendant, la LED jaune de la mesure choisie s'allume **faiblement** ; la LED de la mesure qui joue reste **pleine**.
 - Les boutons tournent dans les limites de la boucle (de 1 à BARS, en boucle).

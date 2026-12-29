@@ -29,6 +29,7 @@ Default settings: FREQ at 1 Hz (orange mark), SHAPE on sine, LEVEL at maximum.
 ## 2. The panel
 
 The panel has four bands:
+
 - **LFO 1, LFO 2, LFO 3**: three identical rows, from left to right.
   - **FREQ**, the large knob surrounded by its Hz marks.
   - **SHAPE**, surrounded by the seven waveforms, each at the position where you get it.
@@ -73,6 +74,7 @@ The seven waveforms are spread at equal intervals over the travel, in the order 
 | Waveform | Sine | Triangle | Ramp up | Ramp down | Square | Stepped random | Smooth random |
 
 Between two neighbouring waveforms, the transition is continuous. The sound never jumps when you turn the knob:
+
 1. **Sine → Triangle**: crossfade.
 2. **Triangle → Ramp up**: the peak slides toward the end of the cycle.
 3. **Ramp up → Ramp down**: the peak moves back toward the start of the cycle, passing through the triangle again.
@@ -89,6 +91,7 @@ At audio rate, steep edges (square, ramp drops, random jumps) last at least two 
 ## 4. LOGIC section
 
 Two rows of four outputs:
+
 - **LFO 1·2** row: A = LFO 1, B = LFO 2.
 - **LFO 2·3** row: A = LFO 2, B = LFO 3.
 
@@ -102,10 +105,12 @@ LFO 2 therefore takes part in both rows.
 | **MIX** | average (A + B) / 2 | ±5 V |
 
 A and B are the LFO signals **after LEVEL**, that is, exactly what comes out of their OUT jacks. LEVEL is therefore also used to set how much of each LFO goes into the logic. With LFO 1 at 100 % and LFO 2 at 30 %:
+
 - MIX 1·2 is dominated by LFO 1;
 - AND and OR cut LFO 1 with a reduced version of LFO 2.
 
 What the operations do:
+
 - With **two squares**, AND, OR and XOR behave like real logic gates. AND is high when both LFOs are high, OR when at least one is. XOR goes up to 10 V when they differ and drops to 0 V when they are equal.
 - With **continuous waveforms** (sine, ramps, smooth random), you get "analog" combinations. AND always follows the lower of the two signals, OR the higher. XOR measures the distance between them and MIX averages them.
 - The outputs are only computed if at least one jack of their row is patched.

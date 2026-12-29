@@ -10,6 +10,7 @@ Dyad est un **double oscillateur au caractère analogique**. Ses deux sections, 
 - **OSC 2** : du **sinus** au **carré**.
 
 Au repos, les deux oscillateurs produisent un sinus très pur. Chaque section a :
+
 - une FM réglable, exponentielle ou linéaire ;
 - une entrée de hauteur atténuable et inversable, PROC ;
 - deux sorties identiques : l'une va au mixeur, l'autre peut moduler l'autre oscillateur.
@@ -27,6 +28,7 @@ Dyad s'inspire de l'oscillateur double **Buchla 258t** : deux sections indépend
 5. Pour une première modulation croisée, reliez la seconde sortie d'OSC 2 à l'entrée **FM** d'OSC 1. Ouvrez ensuite le bouton **FM** d'OSC 1.
 
 Réglages par défaut :
+
 - FREQ sur C4 (repère orange « C4 ») ;
 - FINE et PROC au centre ;
 - FM et WAVESHAPE à 0 ;
@@ -39,6 +41,7 @@ Réglages par défaut :
 Le panneau est coupé en deux dans le sens vertical. Chaque moitié contient un oscillateur complet, avec ses entrées en bas et ses sorties dans un cadre orange tout en bas.
 
 Chaque bouton de CV est relié par un trait vertical au jack qui le concerne. Une couleur distingue chaque type d'entrée :
+
 - **cyan** pour la **FM** (bouton marqué « FM ») ;
 - **violet** pour le **Processing** (bouton entouré de **−** et **+**) ;
 - **gris** pour le **WAVESHAPE** (bouton entouré des formes d'onde).
@@ -80,6 +83,7 @@ Chaque oscillateur a **deux sorties identiques**, reliées par un trait orange d
 ### OSC 1 : sinus → dent de scie
 
 La forme est obtenue par **distorsion de phase** d'un sinus. En tournant le bouton, la descente du cycle devient de plus en plus raide et la montée de plus en plus lente :
+
 - **0 %** : sinus pur ;
 - **50 %** environ : une « scie douce » aux harmoniques encore arrondies ;
 - **100 %** : dent de scie montante (montée lente, chute rapide).
@@ -89,6 +93,7 @@ Le son s'enrichit de façon régulière sur toute la course, avec toutes les har
 ### OSC 2 : sinus → carré
 
 La forme est obtenue en **saturant** un sinus de plus en plus fort, ce qui aplatit ses sommets :
+
 - **0 %** : sinus pur ;
 - jusqu'à **50 %** environ, le son reste très proche du sinus : la loi du bouton est volontairement lente au début, pour un réglage fin des premières harmoniques ;
 - **100 %** : carré aux fronts raides.
@@ -135,6 +140,7 @@ La FM agit sur la hauteur, comme une CV V/OCT : **à 100 %, 1 V décale d'une oc
 ### LIN (linéaire, interrupteur en haut)
 
 La FM agit directement sur la fréquence : **à 100 %, 1 V décale de 400 Hz**, quelle que soit la note. ±5 V à pleine profondeur donnent donc ±2 000 Hz autour de la fréquence de base.
+
 - La hauteur perçue reste stable quand on ouvre la FM. C'est le mode des sons de cloche et de métal, avec des rapports de fréquence simples entre les deux oscillateurs.
 - Si la modulation ferait passer la fréquence sous 0 Hz, l'oscillateur s'arrête momentanément au lieu de repartir à l'envers (pas de « through-zero »). Avec une note grave et une FM profonde, cela produit un son haché, plus dur.
 

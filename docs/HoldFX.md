@@ -7,6 +7,7 @@
 HoldFX réunit **huit effets simples à jouer en direct**. Chaque effet a un bouton et deux potards : il agit tant qu'on tient le bouton, et s'en va quand on le relâche. On peut en tenir plusieurs à la fois.
 
 Il est pensé pour deux façons de jouer :
+
 - **les drones** : avec **FADE**, les effets s'installent et disparaissent en plusieurs secondes ; avec **LATCH**, ils restent en place, mains libres ; **FREEZE** fige le son en nappe ;
 - **les parties rythmiques** : avec FADE au minimum, les effets claquent net, et **QUANT** les cale sur l'horloge.
 

@@ -9,6 +9,7 @@ Duet est un **double VCO numérique**. Ses deux sections, OSC 1 et OSC 2, sont i
 Le principe est simple : dans chaque section, on choisit un algorithme avec **ALGO**, puis on façonne le son avec un seul bouton, **PARAM**. Le reste est classique : octave, accord, sync.
 
 La variété vient des **interactions entre les deux sections**, et elles ne demandent aucun câble :
+
 - l'entrée PARAM de chaque section reçoit la sortie de l'autre ;
 - OSC 2 se synchronise sur OSC 1 (dès que son interrupteur SYNC n'est pas sur OFF) ;
 - OSC 2 suit la note d'OSC 1.
@@ -26,6 +27,7 @@ Il suffit d'ouvrir un atténuverteur pour qu'un oscillateur module l'autre.
 5. Ouvrez **CV AMT 1**, l'atténuverteur au-dessus du jack PARAM 1. OSC 2 module alors le timbre d'OSC 1, sans câble.
 
 Réglages par défaut :
+
 - OSC 1 en Saw/Tri, OSC 2 en Sine une octave au-dessus (OCT 2 sur +1) ;
 - PARAM à 50 %, TUNE et atténuverteurs au centre ;
 - sync sur OFF.
@@ -93,6 +95,7 @@ Les liaisons internes sont rappelées en petit sous les jacks : « OUT 2 », « 
 | 20 | **Noise reso** | Bruit dans un résonateur, Q de 2 à 500 : bruit « accordé », sifflements. |
 
 Remarques :
+
 - **Les bruits sont jouables.** La hauteur (V/OCT, OCT, TUNE) règle la fréquence de coupure. Avec Noise reso et PARAM vers 90 %, on joue des mélodies sifflées. La sync n'agit pas sur les bruits.
 - **Self-sync (12 à 16)** : le rapport reste constant quand la note change, donc le timbre suit le clavier.
 - **Volume homogène** : tous les algorithmes sortent à peu près au même niveau (3,2 V RMS ± 2 dB à PARAM 50 %). Changer d'ALGO ne fait pas sauter le volume. L'additif, le Quad saw et les bruits compensent aussi PARAM.
@@ -103,6 +106,7 @@ Remarques :
 ## 4. Choisir l'algorithme par CV (entrées ALGO 1 et ALGO 2)
 
 La tension **décale** l'algorithme choisi au bouton :
+
 - **0,5 V par algorithme** : +1 V avance de deux algorithmes, −0,5 V recule d'un ;
 - à 0 V, c'est la position du bouton qui joue ;
 - **la liste est circulaire** : après 20 vient 1. Une rampe ou un LFO lent parcourt toute la liste sans buter ;
@@ -141,6 +145,7 @@ Pour une FM entre les deux sections, branchez **OUT 2** dans **FM**, réglez OSC
 ## 7. Sync
 
 Chaque section a son interrupteur SYNC, avec une source fixe :
+
 - **OSC 1 ← entrée SYNC.** Sans câble dans SYNC, l'interrupteur SYNC d'OSC 1 n'a pas d'effet. Le seuil est de 1,5 V ; l'entrée se réarme sous 0,1 V.
 - **OSC 2 ← OSC 1**, toujours, que l'entrée SYNC soit branchée ou non. OSC 2 se synchronise sur chaque cycle d'OSC 1 : il prend la hauteur d'OSC 1, et son propre accord (OCT 2, TUNE 2) règle le timbre.
 - **En cascade** : si OSC 1 est lui-même en hard sync sur l'entrée SYNC, chaque reset d'OSC 1 resynchronise aussi OSC 2.
@@ -193,6 +198,7 @@ Ces connexions relient les sections. Elles restent actives quand les sorties son
 ## 10. Menu contextuel
 
 Un seul réglage, de confort : **Fixed random seed**.
+
 - Coché, le générateur aléatoire repart toujours de la même graine. Les bruits et les phases de départ des unissons sont identiques à chaque chargement du patch.
 - Décoché (par défaut), chaque instance a sa propre graine.
 - Le réglage est enregistré dans le patch.

@@ -24,6 +24,7 @@ At first, gain, faders and master are at 0 dB, PAN is centred, and the three sen
 ## 2. The panel
 
 **The eight channels** (columns 1 to 8, STEREO then MONO), from top to bottom:
+
 - the inputs: **L** and **R** (channels 1 to 4) or **IN** (channels 5 to 8);
 - **GAIN**: the input gain;
 - three coloured knobs: the sends to **1** (orange), **2** (cyan) and **3** (magenta);

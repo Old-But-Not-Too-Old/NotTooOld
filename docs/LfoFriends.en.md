@@ -86,6 +86,7 @@ The mode is selected automatically by the **CLOCK** jack: nothing patched = free
 | Ratio | 1/32 | 1/16 | 1/8 | 1/4 | 1/2 | **1** | 2 | 4 | 8 | 16 | 32 |
 
   Fully left = slowest (divide by 32), centre = ×1, fully right = fastest (multiply by 32).
+
 - **FREQ MODULATION CV** shifts the ratio selection: **1 V = 1 step** (scaled by the ATVT). Use it to sequence rhythmic divisions.
 - **Tempo tracking:** the module measures the time between pulses and smooths small variations. A large tempo change (more than about +50 % or −34 %) is accepted immediately.
 - **Phase locking:** the LFOs are re-synchronised on clock pulses. Multipliers restart on every pulse; dividers count pulses (for example ÷4 restarts every 4th pulse). LFOs therefore stay aligned with the beat instead of slowly drifting.

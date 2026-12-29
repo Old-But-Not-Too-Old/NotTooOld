@@ -62,6 +62,7 @@ Le mode d'une piste est fixé **au démarrage de son premier enregistrement**, p
 | aucune | Mono (silence) | Du silence sur les deux sorties. |
 
 Ce qui se passe si l'on change les branchements ensuite :
+
 - **Tant que la piste est vide**, elle suit les entrées en direct : avec les deux entrées branchées, le signal direct passe en stéréo ; sinon, il passe en mono.
 - **Boucle mono, puis on branche la seconde entrée :** la boucle reste mono jusqu'à ce qu'on fasse **CLEAR** et qu'on réenregistre. Une piste mono prend toujours son entrée sur **L** quand **L** est branchée, et sur **R** seulement quand **L** ne l'est pas : si l'on a enregistré depuis **R** et qu'on branche ensuite **L**, le signal direct et le **Punch-In** utilisent désormais **L**, et **R** est ignorée.
 - **Boucle stéréo, puis on débranche une entrée :** la boucle continue d'être lue en stéréo. Le côté débranché reçoit simplement `0 V`, ce qui ne compte que pour la part directe de **DRY/WET** et pour ce que le **Punch-In** enregistre de ce côté.

@@ -734,6 +734,7 @@ grosse caisse, caisse claire et charley d'usine verrouillés sur des pas différ
 
   **Batteries.** Les sons de batterie se règlent comme les autres et suivent NOTE (toms et congas
   accordables). Deux recettes y servent :
+
   - **chute de hauteur** (kicks, toms, CONGA, corps de SNARE) : le LFO 1 (TRI, 10 Hz, mode TRIG, départ en
     haut) module TUNE et le LFO 2, immobile, fait tomber la vitesse du LFO 1 (destination SPD de l'autre
     LFO) avec son FADE. Le LFO 1 freine et s'arrête : la hauteur part de TUNE + DEPT du LFO 1 et retombe

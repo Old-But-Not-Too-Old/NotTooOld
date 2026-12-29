@@ -704,6 +704,7 @@ SNARE and ANALOG HAT locked on different steps.
   - FM: FM E-PIANO, FM BASS, FM BELL, FM STRINGS, FM BRASS.
 
   *Factory sounds (replaces the pool)* brings them back (replacing the whole pool).
+
 - **Pool files** (`.stwpool`): *Save the sound pool…* writes the pool to a file; *Load a sound pool
   (replaces the pool)…* loads it back, each sound in its original slot (the tracks, which point to slots,
   find their sounds again).

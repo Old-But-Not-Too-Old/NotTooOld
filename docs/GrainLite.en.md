@@ -7,6 +7,7 @@
 GrainLite is a **granular processor**: it cuts the incoming sound into small fragments (the **grains**) and plays them back overlapping, changing their pitch, playback direction and position in the stereo image. The result ranges from textures, pads and clouds of sound to chopped echoes.
 
 It has two modes:
+
 - **LIVE**: GrainLite listens to the input all the time and takes its grains from the last few seconds played.
 - **SAMPLE**: you record a passage (up to 8 s), then GrainLite plays its grains within that recording.
 

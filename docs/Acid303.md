@@ -59,6 +59,7 @@ La sortie **ENV** donne cette enveloppe, de 0 à 10 V, accents compris : pratiqu
 ## 5. Accent
 
 L'entrée **ACCENT** est lue au moment où le gate monte. Toute tension au-dessus de 0,5 V accentue la note, d'autant plus que la tension est forte (10 V = accent maximal). Une note accentuée :
+
 - a une enveloppe de filtre **courte** (environ 200 ms), quel que soit DECAY ;
 - reçoit un **coup de filtre** supplémentaire (jusqu'à 2,5 octaves) ;
 - est **plus forte** (jusqu'à +50 %).

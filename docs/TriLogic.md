@@ -28,6 +28,7 @@ Réglages par défaut : FREQ à 1 Hz (repère orange), SHAPE sur le sinus, LEVEL
 ## 2. La façade
 
 La façade comporte quatre bandeaux :
+
 - **LFO 1, LFO 2, LFO 3** : trois lignes identiques, de gauche à droite.
   - **FREQ**, le grand bouton entouré de ses repères en Hz.
   - **SHAPE**, entouré des sept formes d'onde, chacune à la position où on l'obtient.
@@ -72,6 +73,7 @@ Les sept formes sont réparties à intervalles égaux sur la course, dans l'ordr
 | Forme | Sinus | Triangle | Rampe montante | Rampe descendante | Carré | Aléatoire en escalier | Aléatoire lissé |
 
 Entre deux formes voisines, la transition est continue. Le son ne saute jamais quand on tourne le bouton :
+
 1. **Sinus → Triangle** : fondu enchaîné.
 2. **Triangle → Rampe montante** : le sommet glisse vers la fin du cycle.
 3. **Rampe montante → Rampe descendante** : le sommet revient vers le début du cycle, en repassant par le triangle.
@@ -88,6 +90,7 @@ En audio, les fronts raides (carré, chute des rampes, sauts aléatoires) durent
 ## 4. Section LOGIC
 
 Deux lignes de quatre sorties :
+
 - Ligne **LFO 1·2** : A = LFO 1, B = LFO 2.
 - Ligne **LFO 2·3** : A = LFO 2, B = LFO 3.
 
@@ -101,10 +104,12 @@ LFO 2 participe donc aux deux lignes.
 | **MIX** | moyenne (A + B) / 2 | ±5 V |
 
 A et B sont les signaux des LFO **après LEVEL**, c'est-à-dire exactement ce qui sort sur leurs jacks OUT. LEVEL sert donc aussi à doser chaque LFO dans la logique. Avec LFO 1 à 100 % et LFO 2 à 30 % :
+
 - MIX 1·2 est dominé par LFO 1 ;
 - AND et OR découpent LFO 1 avec une version réduite de LFO 2.
 
 Ce que font les opérations :
+
 - Avec **deux carrés**, AND, OR et XOR se comportent comme de vraies portes logiques. AND est haut quand les deux LFO sont hauts, OR quand au moins un l'est. XOR monte à 10 V quand ils diffèrent et retombe à 0 V quand ils sont égaux.
 - Avec des **formes continues** (sinus, rampes, aléatoire lissé), on obtient des combinaisons « analogiques ». AND suit toujours le plus bas des deux signaux, OR le plus haut. XOR mesure l'écart entre eux et MIX en fait la moyenne.
 - Les sorties ne sont calculées que si au moins un jack de leur ligne est branché.
