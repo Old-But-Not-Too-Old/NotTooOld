@@ -1,16 +1,39 @@
 #!/usr/bin/env python3
-"""Génère res/Kick4.svg (panneau 12 HP) : texte converti en tracés, aucun <text>.
-Usage : python3 tools/gen_panel.py [--preview]
-Dépendance : fonttools. Polices : Poppins (OFL).  Les coordonnées (mm) DOIVENT rester
+"""Génère res/Kick4.svg et res/Kick4.png (panneau 12 HP) : texte converti en tracés, aucun <text>.
+
+Usage :
+    python3 tools/Kick4/gen_panel.py              # écrit les deux fichiers
+    python3 tools/Kick4/gen_panel.py --preview P  # écrit aussi dans P un PNG avec les composants
+
+Sous MSYS2 : /c/msys64/mingw64/bin/python3. Dépendances : fonttools et Inkscape 1.x (variable
+INKSCAPE pour un autre chemin). Polices : Poppins-Bold.ttf et Poppins-Medium.ttf (OFL,
+https://github.com/google/fonts/tree/main/ofl/poppins), dans tools/Kick4/fonts/, installées dans
+le système, ou dans le dossier donné par la variable POPPINS_DIR.  Les coordonnées (mm) DOIVENT rester
 synchronisées avec Kick4Widget dans src/Kick4.cpp (voir le dictionnaire POS)."""
-import math, sys, os
+import math, os, subprocess, sys, tempfile
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 
-FONT_DIR = "/usr/share/fonts/truetype/google-fonts"
-BOLD = os.path.join(FONT_DIR, "Poppins-Bold.ttf")
-MED = os.path.join(FONT_DIR, "Poppins-Medium.ttf")
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+INKSCAPE = os.environ.get("INKSCAPE") or (
+    "C:/Program Files/Inkscape/bin/inkscape.exe" if os.name == "nt" else "inkscape")
+PNG_HEIGHT = 240   # écran du MetaModule
+
+FONT_DIRS = [os.environ.get("POPPINS_DIR"), os.path.join(HERE, "fonts"),
+             os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~/AppData/Local"),
+                          "Microsoft", "Windows", "Fonts"),
+             "C:/Windows/Fonts", "/usr/share/fonts/truetype/google-fonts"]
+
+def find_font(name):
+    for d in FONT_DIRS:
+        if d and os.path.isfile(os.path.join(d, name)):
+            return os.path.join(d, name)
+    sys.exit(f"{name} introuvable : le télécharger depuis https://github.com/google/fonts/tree/main/ofl/poppins "
+             f"et le placer dans {os.path.join(HERE, 'fonts')}")
+
+BOLD, MED = find_font("Poppins-Bold.ttf"), find_font("Poppins-Medium.ttf")
 
 W, H = 60.96, 128.5
 BG, PLATE, PLATE2 = "#17181c", "#1f2127", "#0d0e10"
@@ -134,12 +157,28 @@ svg = (f'<?xml version="1.0" encoding="UTF-8"?>\n'
        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}mm" height="{H}mm" viewBox="0 0 {W} {H}">\n'
        + "\n".join(out) + "\n</svg>\n")
 
-root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-with open(os.path.join(root, "res", "Kick4.svg"), "w") as fh:
-    fh.write(svg)
-print("res/Kick4.svg écrit,", len(svg), "octets")
+def inkscape(content, *exports):
+    """Passe un SVG à Inkscape ; exports : listes d'options, une par fichier à écrire."""
+    with tempfile.TemporaryDirectory() as tmp:
+        src = os.path.join(tmp, "kick4.svg")
+        with open(src, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(content)
+        for options in exports:
+            subprocess.run([INKSCAPE, src] + options, check=True, capture_output=True)
 
-if "--preview" in sys.argv:   # même panneau + silhouettes approximatives des composants
+preview = None
+if "--preview" in sys.argv:
+    if sys.argv[-1] == "--preview":
+        sys.exit("--preview : indiquer le fichier PNG à écrire")
+    preview = os.path.abspath(sys.argv[sys.argv.index("--preview") + 1])
+
+out_base = os.path.join(ROOT, "res", "Kick4")
+inkscape(svg,
+         ["--export-plain-svg", "--export-filename=" + out_base + ".svg"],
+         ["--export-type=png", f"--export-height={PNG_HEIGHT}", "--export-filename=" + out_base + ".png"])
+print("res/Kick4.svg et res/Kick4.png écrits")
+
+if preview:   # même panneau + silhouettes approximatives des composants
     pv = []
     def c(x, y, r, col): pv.append(f'<circle cx="{ff(x)}" cy="{ff(y)}" r="{ff(r)}" fill="none" stroke="{col}" stroke-width="0.25"/>')
     for k in ("model", "sustain", "attack", "tone", "drive", "level", "length"): c(*POS[k], KNOB_R, "#4af")
@@ -151,6 +190,5 @@ if "--preview" in sys.argv:   # même panneau + silhouettes approximatives des c
     for sx in (5.3, W - 5.3):
         for sy in (2.6, H - 2.6): c(sx, sy, 2.5, "#888")
     pvsvg = svg.replace("</svg>", "\n".join(pv) + "\n</svg>")
-    with open("/tmp/kick4_preview.svg", "w") as fh:
-        fh.write(pvsvg)
-    print("preview -> /tmp/kick4_preview.svg")
+    inkscape(pvsvg, ["--export-type=png", "--export-height=900", "--export-filename=" + preview])
+    print("aperçu :", preview)
