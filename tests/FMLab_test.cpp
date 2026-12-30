@@ -260,6 +260,32 @@ static void testRobust() {
 	CHECK(!bad, "valeur hors bornes ou NaN");
 }
 
+// Decimator of the PC version, and main output alone: same signal as the plain versions.
+static void testFast() {
+	nto::Decimator d;
+	nto::PairDecimator q;
+	double worst = 0.;
+	unsigned r = 1;
+	for (int i = 0; i < 2000; ++i) {
+		float x[2];
+		for (int k = 0; k < 2; ++k) { r = r * 1664525u + 1013904223u; x[k] = (float) (r >> 8) / 8388608.f - 1.f; d.push(x[k]); }
+		worst = std::max(worst, (double) std::fabs(d.read(nto::Decimator::coefs()) - q.process(x[0], x[1], nto::PairDecimator::coefs())));
+	}
+	CHECK(worst < 1e-6, "PairDecimator : ecart %g", worst);
+
+	fmlab::Engine a, b;
+	fmlab::Params p;
+	p.drone = false; p.mix = 0.5f; p.drive = 0.4f; p.harm = 0.3f; p.bLevel = 0.4f;
+	worst = 0.;
+	for (int i = 0; i < 96000; ++i) {
+		p.hq = i < 48000;
+		p.gate = i % 24000 < 16000;
+		p.cutoff = 8.f + 4.f * (float) (i % 30000) / 30000.f;
+		worst = std::max(worst, (double) std::fabs(a.process(p).out - b.processOut(p)));
+	}
+	CHECK(worst < 1e-6, "processOut : ecart %g", worst);
+}
+
 static void testCpu() {
 	for (int hq = 1; hq >= 0; --hq) {
 		double worst = 0.;
@@ -340,7 +366,7 @@ static int render(const std::string& dir) {
 int main(int argc, char** argv) {
 	if (argc == 3 && !std::strcmp(argv[1], "render")) return render(argv[2]);
 	verbose = argc > 1 && !std::strcmp(argv[1], "-v");
-	testPitch(); testLevels(); testDrive(); testFilter(); testAlias(); testDrone(); testFeedback(); testRobust(); testCpu();
+	testPitch(); testLevels(); testDrive(); testFilter(); testAlias(); testDrone(); testFeedback(); testRobust(); testFast(); testCpu();
 	std::printf(failures ? "\n%d ECHEC(S)\n" : "\nOK\n", failures);
 	return failures ? 1 : 0;
 }

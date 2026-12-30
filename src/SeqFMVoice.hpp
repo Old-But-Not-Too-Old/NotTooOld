@@ -173,17 +173,24 @@ struct Voice {
         apply();
     }
 
+    float engineOut() {
+#ifdef FMLAB_FAST
+        return eng.processOut(prm);
+#else
+        return eng.process(prm).out;
+#endif
+    }
     // one sample, mono, after the amp envelope and VOL (before the pan)
     float render() {
         if (!gate && idle >= kIdleSamples) return 0.f;
         float out;
         if (retrig) {
             prm.gate = false;
-            out = eng.process(prm).out;
+            out = engineOut();
             retrig = false;
         } else {
             prm.gate = gate;
-            out = eng.process(prm).out;
+            out = engineOut();
         }
         prm.gate = gate;
         if (!gate && eng.ampLevel() < 1e-6f) idle++;

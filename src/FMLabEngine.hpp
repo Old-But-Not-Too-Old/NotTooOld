@@ -134,6 +134,24 @@ struct Ramp { // linear ramp over one control period
 	inline float next() { v += inc; return v; }
 };
 
+// FMLAB_MEMO(m, f, x) = f(x), computed again only when x changes: settings that do not move cost
+// nothing, same result. FMLAB_FAST: Rack only, the MetaModule compiles the plain code.
+#if defined(METAMODULE)
+#define FMLAB_MEMO(m, f, ...) f(__VA_ARGS__)
+#else
+#define FMLAB_FAST
+#define FMLAB_MEMO(m, f, ...) m(__VA_ARGS__, [](float v) { return f(v); })
+struct Memo {
+	float x, y;
+	bool known;
+	Memo() : x(0.f), y(0.f), known(false) {}
+	template <class F> inline float operator()(float in, F f) {
+		if (!known || in != x) { x = in; y = f(in); known = true; }
+		return y;
+	}
+};
+#endif
+
 struct DcBlock {
 	float x1, y1;
 	DcBlock() : x1(0.f), y1(0.f) {}
@@ -144,7 +162,12 @@ struct DcBlock {
 	}
 };
 
-using nto::Decimator; // 47-tap half-band, see dsp/HalfBand47.hpp
+// 47-tap half-band, see dsp/HalfBand47.hpp
+#ifdef FMLAB_FAST
+using Decimator = nto::PairDecimator;
+#else
+using nto::Decimator;
+#endif
 
 // Attack then exponential decay to a level that stays live (moving END or SUSTAIN is heard at once).
 struct Envelope {
@@ -256,7 +279,16 @@ public:
 		ampMid = ampOut = 0.f;
 	}
 
+#ifdef FMLAB_FAST
+	Output process(const Params& p) { return run<true>(p); }
+	// Main output only (SeqFM): X and Y are not decimated.
+	float processOut(const Params& p) { return run<false>(p).out; }
+
+	template <bool XY>
+	Output run(const Params& p) {
+#else
 	Output process(const Params& p) {
+#endif
 		gates(p);
 		if (counter == 0) control(p);
 		if (++counter >= ctrl) counter = 0;
@@ -294,6 +326,14 @@ public:
 		const float g = cut.next();
 		const float w24 = lp24.next(), w12 = lp12.next(), whp = hp12.next(), wby = byp.next();
 
+#ifdef FMLAB_FAST
+		// filter gains: the same for the two samples of the oversampling
+		const float ga1 = 1.f / (1.f + g * (g + k1)), ga2 = 1.f / (1.f + g * (g + k2));
+		// samples of the oversampling, kept out of the memory of the filters and of the output:
+		// a value written alone, then read in a block, makes the processor wait
+		float xs[2] = {}, ys[2] = {}, ss[2] = {};
+#endif
+
 		if (fade < 1.f) fade = fade + fadeInc > 1.f ? 1.f : fade + fadeInc;
 
 		for (int n = 0; n < os; ++n) {
@@ -319,19 +359,36 @@ public:
 				adF = fv;
 				s += dw * (dcS.process(shaped, dcR) - s);
 			}
+#ifdef FMLAB_FAST
+			ss[n] = filter(s, g, ga1, ga2, w24, w12, whp, wby);
+			xs[n] = x;
+			ys[n] = y;
+		}
+		float ox = xs[0], oy = ys[0], om = ss[0];
+		if (os == 2) {
+			if (XY) { ox = dX.process(xs[0], xs[1], deci); oy = dY.process(ys[0], ys[1], deci); }
+			om = dS.process(ss[0], ss[1], deci);
+		}
+#else
 			s = filter(s, g, w24, w12, whp, wby);
 			if (os == 2) { dX.push(x); dY.push(y); dS.push(s); }
 			else { o.x = x; o.y = y; o.out = s; }
 		}
 		if (os == 2) { o.x = dX.read(deci); o.y = dY.read(deci); o.out = dS.read(deci); }
+#endif
 
 		// Two smoothing poles round the corners of the envelope: no click at the shortest times.
 		ampMid += declick * (amp - ampMid);
 		ampOut += declick * (ampMid - ampOut);
 		const float gain = ampOut * vel.next();
+#ifdef FMLAB_FAST
+		if (XY) { o.x = ox * gain; o.y = oy * gain; }
+		o.out = soft(om * gain);
+#else
 		o.x *= gain;
 		o.y *= gain;
 		o.out = soft(o.out * gain);
+#endif
 		return o;
 	}
 
@@ -381,6 +438,9 @@ private:
 	DcBlock dcX, dcY, dcS;
 	Decimator dX, dY, dS;
 	float comp[33];
+#ifdef FMLAB_FAST
+	Memo mSlew, mPitch, mCos, mSin, mDrive, mHz, mKnob, mTan, mLog[4];
+#endif
 
 	void clearSignal() {
 		for (int i = 0; i < 4; ++i) fbNew[i][0] = fbNew[i][1] = fbOld[i][0] = fbOld[i][1] = 0.f;
@@ -462,7 +522,7 @@ private:
 		follow(sVel, clampf(p.velocity, 0.f, 1.f));
 		for (int i = 0; i < 3; ++i) follow(sW[i], p.type == i ? 1.f : 0.f);
 
-		ampSlew = 1.f - std::exp(-1.f / (0.01f * sampleRate));
+		ampSlew = 1.f - FMLAB_MEMO(mSlew, std::exp, -1.f / (0.01f * sampleRate));
 		dcR = 1.f - TWO_PI * cal::DC_HZ / osr;
 		fadeInc = 1.f / (cal::ALGO_FADE_S * sampleRate);
 
@@ -477,7 +537,7 @@ private:
 		envelopes(p);
 
 		// Frequencies
-		const float f0 = 261.6256f * std::exp2(clampf(p.pitch, -8.f, 6.f));
+		const float f0 = 261.6256f * FMLAB_MEMO(mPitch, std::exp2, clampf(p.pitch, -8.f, 6.f));
 		const float beat = cal::BEAT_MAX_HZ * clampf(2.f * sDet, 0.f, 1.f);
 		const float wideT = clampf(2.f * sDet - 1.f, 0.f, 1.f);
 		const float wide = cal::DETUNE_WIDE * wideT * wideT;
@@ -523,7 +583,7 @@ private:
 		setWave(wave[B2], 0.f, f[B2], limit);
 
 		// Between constant power (-3 dB) and constant gain (-6 dB): X and Y are often nearly in phase.
-		const float mx = std::cos(0.25f * TWO_PI * sMix), my = sMix < 1e-4f ? 0.f : std::sin(0.25f * TWO_PI * sMix);
+		const float mx = FMLAB_MEMO(mCos, std::cos, 0.25f * TWO_PI * sMix), my = sMix < 1e-4f ? 0.f : FMLAB_MEMO(mSin, std::sin, 0.25f * TWO_PI * sMix);
 		const float mg = 1.f - 0.36f * mx * my;
 		mixX.to(mx * mg, invN);
 		mixY.to(my * mg, invN);
@@ -534,20 +594,20 @@ private:
 		const int i0 = pos32 >= 32.f ? 31 : (int) pos32;
 		driveW.to(dw, invN);
 		if (dw == 0.f && driveW.v < 1e-3f) driveW.set(0.f);
-		driveG.to(driveGain(sDrive), invN);
+		driveG.to(FMLAB_MEMO(mDrive, driveGain, sDrive), invN);
 		driveC.to(comp[i0] + (pos32 - (float) i0) * (comp[i0 + 1] - comp[i0]), invN);
 
 		// Filter
 		const float env = envF.v * sFenv * cal::ENV_OCT;
-		const float hz = std::exp2(clampf(sCut + env + p.keytrack * clampf(p.pitch, -8.f, 6.f), 3.f, 15.5f));
+		const float hz = FMLAB_MEMO(mHz, std::exp2, clampf(sCut + env + p.keytrack * clampf(p.pitch, -8.f, 6.f), 3.f, 15.5f));
 		// Knob fully open and envelope not closing it: key tracking does not matter.
-		const float hzKnob = std::exp2(clampf(sCut + (env < 0.f ? env : 0.f), 3.f, 15.5f));
+		const float hzKnob = FMLAB_MEMO(mKnob, std::exp2, clampf(sCut + (env < 0.f ? env : 0.f), 3.f, 15.5f));
 		const bool open = p.type == HP12 ? (hzKnob < cal::CLOSED_HP_HZ && env <= 0.f) : hzKnob > cal::OPEN_HZ;
 		follow(bypass, open ? 1.f : 0.f);
 		if (first) bypass = open ? 1.f : 0.f;
 		if (bypass > 0.9999f) bypass = 1.f;
 		byp.to(bypass, invN);
-		cut.to(std::tan(0.5f * TWO_PI * clampf(hz / osr, 1e-5f, 0.45f)), invN);
+		cut.to(FMLAB_MEMO(mTan, std::tan, 0.5f * TWO_PI * clampf(hz / osr, 1e-5f, 0.45f)), invN);
 		const float r2 = sRes * (2.f - sRes);
 		const float kMax = 1.4142f;
 		const float k24 = 0.7654f + (0.04f - 0.7654f) * r2; // Butterworth 4 at RES 0
@@ -607,7 +667,7 @@ private:
 		w.sine = h < 1e-4f;
 		if (w.sine) return;
 		const float harmonics = limit / (bandwidth > 1.f ? bandwidth : 1.f);
-		const float m = clampf(harmonics > 1.f ? std::log2(harmonics) - 1.f : 0.f, 0.f, (float) (Tables::MIPS - 1));
+		const float m = clampf(harmonics > 1.f ? FMLAB_MEMO(mLog[&w - wave], std::log2, harmonics) - 1.f : 0.f, 0.f, (float) (Tables::MIPS - 1));
 		int m0 = (int) m;
 		if (m0 > Tables::MIPS - 2) m0 = Tables::MIPS - 2;
 		w.mip = m - (float) m0;
@@ -674,20 +734,30 @@ private:
 	// Two carriers, the second at level l, with a roughly constant loudness.
 	static inline float levelSum(float a, float b, float l) { return (a + l * b) / (1.f + 0.45f * l); }
 
+#ifdef FMLAB_FAST // a1, a2: gains of the two stages
+	inline float filter(float in, float g, float a1, float a2, float w24, float w12, float whp, float wby) {
+#else
 	inline float filter(float in, float g, float w24, float w12, float whp, float wby) {
+#endif
 		if (wby >= 1.f) { // open: keep the state close to the signal for a smooth return
 			f1a = f2a = 0.f;
 			f1b = f2b = whp > 0.5f ? 0.f : in;
 			return in;
 		}
+#ifndef FMLAB_FAST
 		float a1 = 1.f / (1.f + g * (g + k1));
+#endif
 		float v3 = in - f1b;
 		float bp = a1 * (f1a + g * v3);
 		float lp = f1b + g * bp;
 		f1a = 2.f * bp - f1a;
 		f1b = 2.f * lp - f1b;
 		const float hp = in - k1 * bp - lp;
+#ifdef FMLAB_FAST
+		a1 = a2;
+#else
 		a1 = 1.f / (1.f + g * (g + k2));
+#endif
 		v3 = lp - f2b;
 		const float bp2 = a1 * (f2a + g * v3);
 		const float lp2 = f2b + g * bp2;

@@ -52,4 +52,42 @@ struct Decimator {
 	}
 };
 
+// Same filter for a PC processor (same result but for the rounding), two input samples per call.
+// One half-band phase is a plain delay, the other a 24-tap FIR on contiguous memory. The newest
+// sample is taken from its register: reading it back at once in a block of four would make the
+// processor wait for the memory at every sample.
+struct PairDecimator {
+	static constexpr int TAPS = 24;
+	float a[2 * TAPS], b[2 * TAPS]; // first and second samples of the pairs, newest at pos
+	int pos;
+	PairDecimator() { reset(); }
+	void reset() {
+		pos = 0;
+		for (int i = 0; i < 2 * TAPS; ++i) a[i] = b[i] = 0.f;
+	}
+	static const float* coefs() { // of the pairs 1 .. 24 back (the last is 0), then of the newest
+		struct C {
+			float c[TAPS + 1];
+			C() {
+				const float* h = Decimator::coefs();
+				for (int k = 1; k < TAPS; ++k) c[k - 1] = h[k < 12 ? 11 - k : k - 12];
+				c[TAPS - 1] = 0.f;
+				c[TAPS] = h[11];
+			}
+		};
+		static const C c;
+		return c.c;
+	}
+	inline float process(float x0, float x1, const float* c) {
+		const float* q = b + pos;
+		float y = 0.f;
+		for (int k = 0; k < TAPS; ++k) y += c[k] * q[k];
+		y += c[TAPS] * x1 + 0.5f * a[pos + 10]; // 11 pairs back, the newest one not stored yet
+		pos = pos ? pos - 1 : TAPS - 1;
+		a[pos] = a[pos + TAPS] = x0;
+		b[pos] = b[pos + TAPS] = x1;
+		return y;
+	}
+};
+
 } // namespace nto
