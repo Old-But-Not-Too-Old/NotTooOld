@@ -1,6 +1,6 @@
 # SEQTWINE — Guide utilisateur
 
-**Module : SeqTwine** · 28 HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · groovebox à 8 voix Twine, jouée sur deux contrôleurs MIDI
+**Module : SeqTwine** · 28 HP (53 grille ouverte) · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · groovebox à 8 voix Twine, jouée à la souris ou sur deux contrôleurs MIDI
 
 <p align="center"><img src="img/SeqTwine_panel.png" alt="Façade de SeqTwine dans VCV Rack" width="504"></p>
 
@@ -13,8 +13,8 @@ s'inspire du Digitone d'Elektron : c'est une réalisation indépendante, ni affi
 par la marque. Les moteurs Twine reposent sur le code libre (MIT) de Plaits (Mutable Instruments) et du
 firmware Plaits Palette (Rubato Audio), sans affiliation ni approbation de leur part.
 
-Le module se joue **entièrement sur deux contrôleurs MIDI**, qu'il pilote lui-même (il allume chaque
-LED) :
+Le module se joue **à la souris** ([§ 3](#à-la-souris-et-au-clavier)) ou, plus à l'aise en direct,
+**sur deux contrôleurs MIDI** qu'il pilote lui-même (il allume chaque LED) :
 
 - une **grille 8 × 8** à LED bicolores (Novation Launchpad Mini, première génération), sur le canal 1 :
   les pas, les patterns, un clavier, le pool de sons, les modes ;
@@ -44,7 +44,7 @@ Au programme :
 
 1. [Façade](#1-façade)
 2. [Mise en route](#2-mise-en-route)
-3. [Les deux contrôleurs](#3-les-deux-contrôleurs)
+3. [Les deux contrôleurs](#3-les-deux-contrôleurs), et [la souris](#à-la-souris-et-au-clavier)
 4. [Pistes, patterns et pas](#4-pistes-patterns-et-pas)
 5. [La grille : les modes](#5-la-grille--les-modes)
 6. [Gestes avec un bouton maintenu](#6-gestes-avec-un-bouton-maintenu)
@@ -62,6 +62,9 @@ Au programme :
 | Élément | Rôle |
 |---|---|
 | **Écran** | Page affichée, valeurs des 16 potards, messages (§ 9) |
+| **A à H** (à gauche de l'écran) | piste : clic = sélection, clic droit = mute ; le petit numéro est celui de son pattern (§ 3) |
+| **TAKE CONTROLLERS** | donne les contrôleurs MIDI à ce module (§ 3) |
+| **OPEN GRID** | ouvre la grille à droite du module, pour jouer à la souris (§ 3) |
 | **MIDI GRID / KNOBS** | LED d'activité : clignotent à chaque message reçu de la grille / des potards |
 | **PLAY** | Lecture / arrêt (la LED est allumée pendant la lecture). PLAY repart toujours du début |
 | **BPM** | Tempo, 30 à 300 BPM (lié au réglage BPM de la page SETUP : le dernier touché l'emporte) |
@@ -71,9 +74,13 @@ Au programme :
 | **A à H** | Une sortie mono par piste. **Une sortie branchée retire sa piste du mix principal** |
 | **MAIN L / R** | Mix stéréo (±5 V, saturation douce au-delà) |
 
-Sans contrôleur, le module joue les patterns enregistrés dans le patch (PLAY, RUN, BPM, VOLUME).
+Les contrôleurs ne sont pas obligatoires : tout se fait aussi à la souris (§ 3).
 
 ## 2. Mise en route
+
+**Sans contrôleur**, sautez les étapes 1 et 2 et cliquez sur **OPEN GRID** : la grille s'ouvre avec les mêmes
+boutons. *Appuyer* = clic, *maintenir* ou *garder appuyé* = clic droit, *tourner un potard* = glisser sa case sur
+l'écran (§ 3).
 
 1. **Branchez les deux contrôleurs** en USB, puis ajoutez SeqTwine. Le module choisit tout seul le
    premier périphérique dont le nom contient « Launchpad » pour la grille et « Launch Control » pour les
@@ -125,6 +132,48 @@ qui perd les contrôleurs continue de jouer ; les pads qu'il tenait sont relâch
 (**S1**, **S2**…) : en vert, le module a les contrôleurs ; en gris, un autre slot les a. Un template *User*
 ne change rien à la grille, mais les potards n'agissent plus. *Select knob template* donne les contrôleurs
 au module depuis son menu.
+
+### À la souris et au clavier
+
+Les contrôleurs ne sont pas obligatoires : tous les gestes de ce guide se font aussi à la souris, avec les
+mêmes boutons. Le bouton **OPEN GRID**, à droite de l'écran, ouvre la grille ; **CLOSE GRID** la referme. Les
+modules de droite sont poussés, puis ramenés à leur place.
+
+<p align="center"><img src="img/SeqTwine_unfolded.png" alt="SeqTwine, grille ouverte dans VCV Rack" width="716"></p>
+
+**Une seule règle : clic = appuyer, clic droit = maintenir.** Ce qui est tenu reste tenu (cadre blanc)
+jusqu'au clic suivant dessus. **Échap** lâche tout. Lâcher un pas tenu ne l'efface pas.
+
+| Pour… | À la souris |
+|---|---|
+| poser ou retirer un pas | clic sur son pad |
+| verrouiller des réglages sur un pas | clic droit sur le pas, puis glisser les cases des potards |
+| copier un pas | clic droit sur le pas, puis clic sur la destination |
+| choisir une piste, la muter | clic, clic droit sur **A à H**, à gauche de l'écran |
+| tourner un potard | glisser sa case vers le haut ou le bas ; **Ctrl** = réglage fin ; double-clic = valeur par défaut (pas tenu : retire le verrou) |
+| changer de page | clic sur les onglets en bas de l'écran ; second clic sur **TRIG** = page ARP |
+| régler toutes les pistes (pad de page tenu) | clic droit sur l'onglet, puis glisser |
+| régler tous les pas (▼) | clic sur **ALL**, glisser, puis clic sur **ALL** |
+| changer de mode | clic sur **1 à 8**, en haut de la grille |
+| remplissage euclidien | clic droit sur **2**, puis clic sur un pad |
+| charger un son | clic sur **5 SOUNDS**, puis sur une case |
+| ranger le son de la piste | clic sur **5 SOUNDS**, puis sur une case vide ; sur une case pleine : clic droit sur **6**, puis clic |
+| tenir une note (KEYS) | clic droit sur le pad |
+| enchaîner des patterns (PATTERN) | clic droit sur le premier, clic sur le dernier |
+| copier un pattern | clic sur la colonne 8, clic sur la source, puis sur la destination |
+
+- **Volet fermé**, on garde les pistes et leurs mutes, les pages et les cases des potards ; sur la page TRIG, le
+  petit plan des 64 pas se clique aussi.
+- **Au clavier**, la souris sur le module : **1 à 8** pour les boutons du haut, **A à H** pour les pistes. Une
+  touche gardée appuyée vaut un bouton maintenu.
+- La **ligne d'aide**, en bas du volet, dit ce que fera un clic à l'endroit pointé.
+- La lecture se lance avec **PLAY**, sur la façade. Le menu du module s'ouvre par un clic droit sur la façade
+  ou sur une case de potard.
+
+**Avec les contrôleurs.** Souris et contrôleurs marchent en même temps. Quand plusieurs modules se partagent
+les contrôleurs, un clic sur **TAKE CONTROLLERS** les donne à ce module : son cadre devient vert et le bouton
+affiche **CONTROLLERS HERE**. Les autres modules restent jouables à la souris, et ce qu'elle tient reste tenu
+quand les contrôleurs partent.
 
 ## 4. Pistes, patterns et pas
 
@@ -660,6 +709,8 @@ ci-dessus. Avec LEN 1 et OFS1 à 0, l'arpège parcourt simplement les octaves.
   - les messages (« A: 002 ACID LINE », « A SAVED TO 027 », « SLOT 027 CLEARED », « STEP RESET », « TRACK A: CHAIN 1-3 »,
     « ALL STEPS: VEL », « TRIGS CLEARED: A », « FACTORY SOUNDS LOADED »…) et le nom complet de la gamme ;
   - le nom complet et la valeur du dernier potard tourné.
+- **Onglets**, sur la dernière ligne : les 8 pages, à cliquer (§ 3). Le nom et la valeur du dernier potard
+  tourné s'affichent alors à la place des messages. Les captures d'écran de ce guide n'ont pas ces onglets.
 
 ## 10. Enregistrer en jouant (mode REC)
 
@@ -800,6 +851,9 @@ Le maître et le module doivent avoir la **même cadence** : 1/16 par défaut de
 SeqTwine fonctionne de la même façon sur le MetaModule : mêmes contrôleurs, mêmes modes, mêmes pages,
 même écran (affiché net quand on ouvre l'écran du module, avec des textes en jaune et orange francs). Les
 captures d'écran de ce guide viennent d'ailleurs du MetaModule.
+
+La souris, le clavier et la grille dépliable (§ 3) n'existent que dans VCV Rack : sur le MetaModule, le module
+se joue avec les contrôleurs.
 
 ### Brancher les deux contrôleurs
 

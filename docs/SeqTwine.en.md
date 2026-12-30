@@ -1,6 +1,6 @@
 # SEQTWINE — User Guide
 
-**Module: SeqTwine** · 28 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · groovebox with 8 Twine voices, played on two MIDI controllers
+**Module: SeqTwine** · 28 HP (53 with the grid open) · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · groovebox with 8 Twine voices, played with the mouse or on two MIDI controllers
 
 <p align="center"><img src="img/SeqTwine_panel.png" alt="SeqTwine panel in VCV Rack" width="504"></p>
 
@@ -13,7 +13,8 @@ independent work, neither affiliated with nor endorsed by Elektron. The Twine en
 open-source (MIT) code of Plaits (Mutable Instruments) and of the Plaits Palette firmware (Rubato Audio),
 without affiliation or endorsement from them.
 
-The module is played **entirely on two MIDI controllers**, which it drives itself (it lights every LED):
+The module is played **with the mouse** ([§ 3](#with-the-mouse-and-the-computer-keyboard)) or, handier live, **on two
+MIDI controllers**, which it drives itself (it lights every LED):
 
 - an **8 × 8 grid** with two-colour LEDs (Novation Launchpad Mini, first generation), on channel 1: the
   steps, the patterns, a keyboard, the sound pool, the modes;
@@ -43,7 +44,7 @@ In short:
 
 1. [Panel](#1-panel)
 2. [Getting started](#2-getting-started)
-3. [The two controllers](#3-the-two-controllers)
+3. [The two controllers](#3-the-two-controllers), and [the mouse](#with-the-mouse-and-the-computer-keyboard)
 4. [Tracks, patterns and steps](#4-tracks-patterns-and-steps)
 5. [The grid: the modes](#5-the-grid-the-modes)
 6. [Gestures with a held button](#6-gestures-with-a-held-button)
@@ -61,6 +62,9 @@ In short:
 | Element | Role |
 |---|---|
 | **Screen** | Page shown, values of the 16 knobs, messages (§ 9) |
+| **A to H** (left of the screen) | track: click = select, right click = mute; the small number is that of its pattern (§ 3) |
+| **TAKE CONTROLLERS** | gives the MIDI controllers to this module (§ 3) |
+| **OPEN GRID** | opens the grid on the right of the module, to play with the mouse (§ 3) |
 | **MIDI GRID / KNOBS** | Activity LEDs: blink on each message received from the grid / the knobs |
 | **PLAY** | Play / stop (the LED is lit while playing). PLAY always restarts from the beginning |
 | **BPM** | Tempo, 30 to 300 BPM (linked to the BPM setting of the SETUP page: the last one touched wins) |
@@ -70,9 +74,12 @@ In short:
 | **A to H** | One mono output per track. **A patched output removes its track from the main mix** |
 | **MAIN L / R** | Stereo mix (±5 V, soft saturation beyond) |
 
-Without controllers, the module plays the patterns saved in the patch (PLAY, RUN, BPM, VOLUME).
+The controllers are optional: everything also works with the mouse (§ 3).
 
 ## 2. Getting started
+
+**Without controllers**, skip steps 1 and 2 and click **OPEN GRID**: the grid opens with the same buttons. *Press* =
+click, *hold* or *keep pressed* = right click, *turn a knob* = drag its cell on the screen (§ 3).
 
 1. **Plug both controllers** in over USB, then add SeqTwine. The module picks by itself the first device
    whose name contains "Launchpad" for the grid and "Launch Control" for the knobs, for input and output.
@@ -121,6 +128,48 @@ controllers keeps playing; the pads it was holding are released. The screen show
 **S2**…): green, this module has the controllers; grey, another slot has them. A *User* template changes
 nothing for the grid, but the knobs no longer act. *Select knob template* gives the controllers to the
 module from its menu.
+
+### With the mouse and the computer keyboard
+
+The controllers are optional: every gesture of this guide also works with the mouse, on the same buttons.
+The **OPEN GRID** button, right of the screen, opens the grid; **CLOSE GRID** closes it. The modules on the
+right are pushed aside, then brought back.
+
+<p align="center"><img src="img/SeqTwine_unfolded.png" alt="SeqTwine, grid open in VCV Rack" width="716"></p>
+
+**One rule: click = press, right click = hold.** What is held stays held (white frame) until you click it
+again. **Esc** releases everything. Releasing a held step does not erase it.
+
+| To… | With the mouse |
+|---|---|
+| place or remove a step | click its pad |
+| lock settings on a step | right click the step, then drag the knob cells |
+| copy a step | right click the step, then click the destination |
+| choose a track, mute it | click, right click **A to H**, left of the screen |
+| turn a knob | drag its cell up or down; **Ctrl** = fine; double click = default value (step held: removes the lock) |
+| change page | click the tabs at the bottom of the screen; a second click on **TRIG** = ARP page |
+| set all the tracks (page pad held) | right click the tab, then drag |
+| set all the steps (▼) | click **ALL**, drag, then click **ALL** |
+| change mode | click **1 to 8**, at the top of the grid |
+| Euclidean fill | right click **2**, then click a pad |
+| load a sound | click **5 SOUNDS**, then a slot |
+| store the track's sound | click **5 SOUNDS**, then an empty slot; for a full slot: right click **6**, then click |
+| hold a note (KEYS) | right click the pad |
+| chain patterns (PATTERN) | right click the first one, click the last one |
+| copy a pattern | click column 8, click the source, then the destination |
+
+- **With the grid closed**, you keep the tracks and their mutes, the pages and the knob cells; on the TRIG
+  page, the small map of the 64 steps can be clicked too.
+- **On the computer keyboard**, with the mouse over the module: **1 to 8** for the top buttons, **A to H** for
+  the tracks. A key kept down works as a held button.
+- The **help line**, at the bottom of the grid, says what a click will do where you point.
+- Playback starts with **PLAY**, on the panel. The module's menu opens with a right click on the panel or on
+  a knob cell.
+
+**With the controllers.** The mouse and the controllers work at the same time. When several modules share the
+controllers, a click on **TAKE CONTROLLERS** gives them to this module: its frame turns green and the button
+reads **CONTROLLERS HERE**. The other modules can still be played with the mouse, and what the mouse holds
+stays held when the controllers leave.
 
 ## 4. Tracks, patterns and steps
 
@@ -644,6 +693,8 @@ again (in a 7-note scale, +7 = an octave). That is the setting of the screen abo
   - messages ("A: 002 ACID LINE", "A SAVED TO 027", "SLOT 027 CLEARED", "STEP RESET", "TRACK A: CHAIN 1-3", "ALL STEPS: VEL",
     "TRIGS CLEARED: A", "FACTORY SOUNDS LOADED"…) and the full name of the scale;
   - the full name and value of the last knob turned.
+- **Tabs**, on the last line: the 8 pages, to click (§ 3). The name and value of the last knob turned then take
+  the place of the messages. The screen captures in this guide do not have these tabs.
 
 ## 10. Recording while playing (REC mode)
 
@@ -782,6 +833,9 @@ The master and the module need the **same rate**: 1/16 by default on both sides.
 SeqTwine works the same way on the MetaModule: same controllers, same modes, same pages, same screen
 (shown sharp when you open the module's screen, with plain yellow and amber text). The screen captures in
 this guide actually come from the MetaModule.
+
+The mouse, the computer keyboard and the fold-out grid (§ 3) only exist in VCV Rack: on the MetaModule, the
+module is played with the controllers.
 
 ### Connecting both controllers
 

@@ -1,6 +1,6 @@
 # SEQTRACKER — User Guide
 
-**Module: SeqTracker** · 28 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · eight-track CV / gate sequencer in the spirit of a tracker, played on two MIDI controllers
+**Module: SeqTracker** · 28 HP (53 with the grid open) · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · eight-track CV / gate sequencer in the spirit of a tracker, played with the mouse or on two MIDI controllers
 
 <p align="center"><img src="img/SeqTracker_panel.png" alt="SeqTracker panel in VCV Rack" width="504"></p>
 
@@ -13,7 +13,8 @@ patterns, CV / gate): it is an independent creation, neither affiliated with the
 **No need to know trackers.** And unlike them, **nothing scrolls**: the screen shows 8 fixed lines, and the
 playhead is what goes down.
 
-The module is played on two MIDI controllers, and lights their LEDs itself:
+The module is played **with the mouse** ([§ 3.4](#34-with-the-mouse-and-the-computer-keyboard)) or, handier live, on
+**two MIDI controllers**, whose LEDs it lights itself:
 
 - an **8 × 8 grid** (Novation Launchpad Mini, first generation), on channel 1;
 - a **16-knob controller** (Novation Launch Control, first generation, factory template 1), on channel 9.
@@ -32,7 +33,7 @@ What it offers:
 
 1. [Panel](#1-panel)
 2. [Getting started](#2-getting-started)
-3. [The two controllers](#3-the-two-controllers)
+3. [The two controllers](#3-the-two-controllers), and [the mouse](#34-with-the-mouse-and-the-computer-keyboard)
 4. [The words of a tracker](#4-the-words-of-a-tracker)
 5. [The screen](#5-the-screen)
 6. [Writing: the LINE and TRCK views](#6-writing-the-line-and-trck-views)
@@ -55,6 +56,9 @@ What it offers:
 | Element | Role |
 |---|---|
 | **Screen** | lines, settings of the 16 knobs, messages (§ 5) |
+| **1 to 8** (left of the screen) | track: click = select, right click = mute; the small number is that of its pattern (§ 3.4) |
+| **TAKE CONTROLLERS** | gives the MIDI controllers to this module (§ 3.4) |
+| **OPEN GRID** | opens the grid on the right of the module, to play with the mouse (§ 3.4) |
 | **PLAY** | play / stop; the playback starts again from the beginning |
 | **BPM** | tempo, 30 to 300 (the same setting as BPM on the SETUP page) |
 | **MIDI GRID / KNOBS** | LEDs: a message comes from the grid / the knobs |
@@ -65,9 +69,12 @@ What it offers:
 | **CLK**, **RST**, **RUN** (on the right) | clock, back to the start and playback outputs (§ 16.2) |
 | **CLICK** | audio output of the metronome (§ 16.3) |
 
-Without a controller, the module plays what is saved in the patch.
+The controllers are optional: everything also works with the mouse (§ 3.4).
 
 ## 2. Getting started
+
+**Without controllers**, skip the connection and click **OPEN GRID**: the grid opens with the same buttons. *Press* =
+click, *hold* or *keep pressed* = right click, *turn a knob* = drag its cell on the screen (§ 3.4).
 
 1. **Connect the controllers**, then add SeqTracker. In VCV Rack it chooses by itself the devices whose name
    contains "Launchpad" and "Launch Control". Otherwise, choose them in the module's menu (§ 17). If the knobs do
@@ -137,6 +144,47 @@ turn the knob all the way.
 ### 3.3 The gestures with the knobs
 
 <p align="center"><img src="img/SeqTracker_en_knob_gestures.svg" alt="Gestures with the knob controller" width="760"></p>
+
+### 3.4 With the mouse and the computer keyboard
+
+The controllers are optional: every gesture of this guide also works with the mouse, on the same buttons. The
+**OPEN GRID** button, right of the screen, opens the grid; **CLOSE GRID** closes it. The modules on the right are
+pushed aside, then brought back.
+
+<p align="center"><img src="img/SeqTracker_unfolded.png" alt="SeqTracker, grid open in VCV Rack" width="716"></p>
+
+**One rule: click = press, right click = keep pressed.** What is held stays held (white frame) until you click it
+again. **Esc** releases everything. Releasing a held line does not erase it.
+
+| To… | With the mouse |
+|---|---|
+| put or erase a line | click its pad, or directly on the screen |
+| set a line | right click the line, then drag the knob cells |
+| set several lines together | right click each of them, then drag |
+| choose a track, mute it | click, right click **1 to 8**, left of the screen |
+| turn a knob | drag its cell up or down; **Ctrl** = fine; double click = default value |
+| change the view | click **LINE** to **PERF**, right of the grid |
+| change the knob page | click **LINE**, **TRCK**, **ROW**, **SETUP**, under the grid |
+| undo, redo | click **UNDO**, **REDO** |
+| clear | right click **UNDO**, then click the lines, the patterns or the tracks at the top |
+| copy | right click **REDO**, click the source, then the destination |
+| MAGIC | right click **GEN**, then click a track at the top |
+| hold a note (KEYS) or an effect (PERF) | right click the pad |
+| chain patterns (PATT) | right click the first one, click the last one |
+| set all the lines of the pattern (▼) | click **ALL**, drag, then click **ALL** |
+| page following or not (◄ + ►) | right click **<**, then click **>** |
+
+- **With the grid closed**, you keep the tracks and their mutes, the lines of the screen and the knob cells. The pads
+  of the KEYS view and the knob pages need the grid open.
+- **On the computer keyboard**, with the mouse over the module: **1 to 8** for the tracks, **A to H** for the buttons
+  on the right. A key kept down works as a held button.
+- The **help line**, at the bottom of the grid, says what a click will do where you point.
+- The module's menu opens with a right click on the panel or on a knob cell.
+
+**With the controllers.** The mouse and the controllers work at the same time. When several modules share the
+controllers (§ 17), a click on **TAKE CONTROLLERS** gives them to this module: its frame turns green and the button
+reads **CONTROLLERS HERE**. The other modules can still be played with the mouse, and what the mouse holds stays held
+when the controllers leave.
 
 ## 4. The words of a tracker
 
@@ -882,6 +930,9 @@ It does not save the undo history.
 ## Appendix: 4ms MetaModule
 
 SeqTracker works the same way on the MetaModule: same controllers, same views, same screen.
+
+The mouse, the computer keyboard and the fold-out grid (§ 3.4) only exist in VCV Rack: on the MetaModule, the
+module is played with the controllers.
 
 ### Connecting the two controllers
 

@@ -1,6 +1,6 @@
 # SEQTRACKER — Guide utilisateur
 
-**Module : SeqTracker** · 28 HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · séquenceur CV / gate à 8 pistes dans l'esprit d'un tracker, joué sur deux contrôleurs MIDI
+**Module : SeqTracker** · 28 HP (53 grille ouverte) · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · séquenceur CV / gate à 8 pistes dans l'esprit d'un tracker, joué à la souris ou sur deux contrôleurs MIDI
 
 <p align="center"><img src="img/SeqTracker_panel.png" alt="Façade de SeqTracker dans VCV Rack" width="504"></p>
 
@@ -14,7 +14,8 @@ indépendante, ni affiliée à ces marques ni approuvée par elles.
 **Pas besoin de connaître les trackers.** Et contrairement à eux, **rien ne défile** : l'écran montre
 8 lignes fixes, et c'est la tête de lecture qui descend.
 
-Le module se joue sur deux contrôleurs MIDI, dont il allume lui-même les LED :
+Le module se joue **à la souris** ([§ 3.4](#34-à-la-souris-et-au-clavier)) ou, plus à l'aise en direct, sur
+**deux contrôleurs MIDI**, dont il allume lui-même les LED :
 
 - une **grille 8 × 8** (Novation Launchpad Mini, première génération), sur le canal 1 ;
 - un **contrôleur de 16 potards** (Novation Launch Control, première génération, template d'usine 1), sur
@@ -34,7 +35,7 @@ Au programme :
 
 1. [Façade](#1-façade)
 2. [Mise en route](#2-mise-en-route)
-3. [Les deux contrôleurs](#3-les-deux-contrôleurs)
+3. [Les deux contrôleurs](#3-les-deux-contrôleurs), et [la souris](#34-à-la-souris-et-au-clavier)
 4. [Les mots du tracker](#4-les-mots-du-tracker)
 5. [L'écran](#5-lécran)
 6. [Écrire : les vues LINE et TRCK](#6-écrire--les-vues-line-et-trck)
@@ -57,6 +58,9 @@ Au programme :
 | Élément | Rôle |
 |---|---|
 | **Écran** | lignes, réglages des 16 potards, messages (§ 5) |
+| **1 à 8** (à gauche de l'écran) | piste : clic = sélection, clic droit = mute ; le petit numéro est celui de son pattern (§ 3.4) |
+| **TAKE CONTROLLERS** | donne les contrôleurs MIDI à ce module (§ 3.4) |
+| **OPEN GRID** | ouvre la grille à droite du module, pour jouer à la souris (§ 3.4) |
 | **PLAY** | lecture / arrêt ; la lecture repart du début |
 | **BPM** | tempo, 30 à 300 (le même réglage que BPM de la page SETUP) |
 | **MIDI GRID / KNOBS** | LED : un message arrive de la grille / des potards |
@@ -67,9 +71,13 @@ Au programme :
 | **CLK**, **RST**, **RUN** (à droite) | sorties d'horloge, de retour au début et de lecture (§ 16.2) |
 | **CLICK** | sortie audio du métronome (§ 16.3) |
 
-Sans contrôleur, le module joue ce qui est enregistré dans le patch.
+Les contrôleurs ne sont pas obligatoires : tout se fait aussi à la souris (§ 3.4).
 
 ## 2. Mise en route
+
+**Sans contrôleur**, sautez le branchement et cliquez sur **OPEN GRID** : la grille s'ouvre avec les mêmes
+boutons. *Appuyer* = clic, *maintenir* ou *garder appuyé* = clic droit, *tourner un potard* = glisser sa case sur
+l'écran (§ 3.4).
 
 1. **Branchez les contrôleurs**, puis ajoutez SeqTracker. Dans VCV Rack, il choisit tout seul les
    périphériques dont le nom contient « Launchpad » et « Launch Control ». Sinon, choisissez-les dans le menu
@@ -142,6 +150,47 @@ Pour atteindre une extrémité, allez jusqu'à la butée.
 ### 3.3 Les gestes avec les potards
 
 <p align="center"><img src="img/SeqTracker_fr_knob_gestures.svg" alt="Gestes avec le contrôleur de potards" width="760"></p>
+
+### 3.4 À la souris et au clavier
+
+Les contrôleurs ne sont pas obligatoires : tous les gestes de ce guide se font aussi à la souris, avec les mêmes
+boutons. Le bouton **OPEN GRID**, à droite de l'écran, ouvre la grille ; **CLOSE GRID** la referme. Les modules
+de droite sont poussés, puis ramenés à leur place.
+
+<p align="center"><img src="img/SeqTracker_unfolded.png" alt="SeqTracker, grille ouverte dans VCV Rack" width="716"></p>
+
+**Une seule règle : clic = appuyer, clic droit = garder appuyé.** Ce qui est tenu reste tenu (cadre blanc)
+jusqu'au clic suivant dessus. **Échap** lâche tout. Lâcher une ligne tenue ne l'efface pas.
+
+| Pour… | À la souris |
+|---|---|
+| poser ou effacer une ligne | clic sur son pad, ou directement sur l'écran |
+| régler une ligne | clic droit sur la ligne, puis glisser les cases des potards |
+| régler plusieurs lignes ensemble | clic droit sur chacune, puis glisser |
+| choisir une piste, la muter | clic, clic droit sur **1 à 8**, à gauche de l'écran |
+| tourner un potard | glisser sa case vers le haut ou le bas ; **Ctrl** = réglage fin ; double-clic = valeur par défaut |
+| changer de vue | clic sur **LINE** à **PERF**, à droite de la grille |
+| changer de page de potards | clic sur **LINE**, **TRCK**, **ROW**, **SETUP**, sous la grille |
+| annuler, rétablir | clic sur **UNDO**, **REDO** |
+| effacer | clic droit sur **UNDO**, puis clic sur les lignes, les patterns ou les pistes du haut |
+| copier | clic droit sur **REDO**, clic sur la source, puis sur la destination |
+| MAGIC | clic droit sur **GEN**, puis clic sur une piste du haut |
+| tenir une note (KEYS) ou un effet (PERF) | clic droit sur le pad |
+| enchaîner des patterns (PATT) | clic droit sur le premier, clic sur le dernier |
+| régler toutes les lignes du pattern (▼) | clic sur **ALL**, glisser, puis clic sur **ALL** |
+| page suivie ou non (◄ + ►) | clic droit sur **<**, puis clic sur **>** |
+
+- **Volet fermé**, on garde les pistes et leurs mutes, les lignes de l'écran et les cases des potards. Les pads de
+  la vue KEYS et les pages de potards demandent la grille ouverte.
+- **Au clavier**, la souris sur le module : **1 à 8** pour les pistes, **A à H** pour les boutons de droite. Une
+  touche gardée appuyée vaut un bouton tenu.
+- La **ligne d'aide**, en bas du volet, dit ce que fera un clic à l'endroit pointé.
+- Le menu du module s'ouvre par un clic droit sur la façade ou sur une case de potard.
+
+**Avec les contrôleurs.** Souris et contrôleurs marchent en même temps. Quand plusieurs modules se partagent les
+contrôleurs (§ 17), un clic sur **TAKE CONTROLLERS** les donne à ce module : son cadre devient vert et le bouton
+affiche **CONTROLLERS HERE**. Les autres modules restent jouables à la souris, et ce qu'elle tient reste tenu quand
+les contrôleurs partent.
 
 ## 4. Les mots du tracker
 
@@ -901,6 +950,9 @@ MIDI. Il n'enregistre pas l'historique d'annulation.
 ## Annexe : 4ms MetaModule
 
 SeqTracker fonctionne de la même façon sur le MetaModule : mêmes contrôleurs, mêmes vues, même écran.
+
+La souris, le clavier et la grille dépliable (§ 3.4) n'existent que dans VCV Rack : sur le MetaModule, le module
+se joue avec les contrôleurs.
 
 ### Brancher les deux contrôleurs
 

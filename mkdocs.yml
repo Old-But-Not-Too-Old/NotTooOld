@@ -157,6 +157,7 @@ draft_docs: |
   img/SeqSampler_screen_setup.svg
   img/SeqSampler_screen_src.svg
   img/SeqSampler_screen_trig.svg
+  img/SeqSampler_unfolded.png
   SeqFM.md
   SeqFM.en.md
   img/SeqFM_en_controllers.svg
@@ -195,6 +196,7 @@ draft_docs: |
   img/SeqFM_screen_syn1.png
   img/SeqFM_screen_syn2.png
   img/SeqFM_screen_trig.png
+  img/SeqFM_unfolded.png
   SeqTracker.md
   SeqTracker.en.md
   img/SeqTracker_en_commands.svg
@@ -263,6 +265,7 @@ draft_docs: |
   img/SeqTracker_screen_track_drum.png
   img/SeqTracker_screen_track_mod.png
   img/SeqTracker_screen_track_note.png
+  img/SeqTracker_unfolded.png
   LiveDesk.md
   LiveDesk.en.md
   img/LiveDesk_en_controller.svg
@@ -329,6 +332,7 @@ draft_docs: |
   img/SeqTwine_screen_trig.png
   img/SeqTwine_screen_twin.png
   img/SeqTwine_screen_twin_fm.png
+  img/SeqTwine_unfolded.png
   ZoneVCO.md
   ZoneVCO.en.md
   img/ZoneVCO_editb.png
