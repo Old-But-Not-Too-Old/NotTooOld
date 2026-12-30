@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Génère res/GrainLite.svg (22 HP) ET le bloc widget C++ de GrainLite.cpp, à partir
+"""Génère res/GrainLite.svg + .png (22 HP) ET le bloc widget C++ de src/GrainLite.cpp, à partir
 d'une seule description de grille => SVG et code ne peuvent plus se désynchroniser.
 
 - Texte converti en paths (fontTools, Poppins OFL) : aucune balise <text>
@@ -7,16 +7,48 @@ d'une seule description de grille => SVG et code ne peuvent plus se désynchroni
 - 3 layers Inkscape : background / art / components (components masqué)
 - Les libellés sont placés à partir de rayons "de sécurité" volontairement plus
   grands que les widgets standard, pour ne jamais toucher un composant.
+
+Usage :
+    python3 tools/GrainLite/gen_panel.py              # écrit les trois fichiers
+    python3 tools/GrainLite/gen_panel.py --preview P  # écrit aussi dans P un PNG avec les composants
+
+Sous MSYS2 : /c/msys64/mingw64/bin/python3. Dépendances : fonttools et Inkscape 1.x (variable
+INKSCAPE pour un autre chemin). Polices : Poppins-Bold.ttf et Poppins-Medium.ttf (OFL,
+https://github.com/google/fonts/tree/main/ofl/poppins), dans tools/GrainLite/fonts/, installées
+dans le système, ou dans le dossier donné par la variable POPPINS_DIR.
 """
-import math, os, re
+import math, os, subprocess, sys, tempfile
 from fontTools.ttLib import TTFont
 from fontTools.pens.basePen import BasePen
 
-FONT_DIR   = "/usr/share/fonts/truetype/google-fonts/"
-FONT_LABEL = FONT_DIR + "Poppins-Medium.ttf"
-FONT_TITLE = FONT_DIR + "Poppins-Bold.ttf"
-SVG_OUT    = "/mnt/user-data/outputs/res/GrainLite.svg"
-CPP_FILE   = "/mnt/user-data/outputs/GrainLite.cpp"
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+SVG_OUT  = os.path.join(ROOT, "res", "GrainLite.svg")
+PNG_OUT  = os.path.join(ROOT, "res", "GrainLite.png")
+CPP_FILE = os.path.join(ROOT, "src", "GrainLite.cpp")
+INKSCAPE = os.environ.get("INKSCAPE") or (
+    "C:/Program Files/Inkscape/bin/inkscape.exe" if os.name == "nt" else "inkscape")
+PNG_HEIGHT = 240   # écran du MetaModule
+
+FONT_DIRS = [os.environ.get("POPPINS_DIR"), os.path.join(HERE, "fonts"),
+             os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~/AppData/Local"),
+                          "Microsoft", "Windows", "Fonts"),
+             "C:/Windows/Fonts", "/usr/share/fonts/truetype/google-fonts"]
+
+def find_font(name):
+    for d in FONT_DIRS:
+        if d and os.path.isfile(os.path.join(d, name)):
+            return os.path.join(d, name)
+    sys.exit(f"{name} introuvable : le télécharger depuis https://github.com/google/fonts/tree/main/ofl/poppins "
+             f"et le placer dans {os.path.join(HERE, 'fonts')}")
+
+FONT_LABEL, FONT_TITLE = find_font("Poppins-Medium.ttf"), find_font("Poppins-Bold.ttf")
+
+preview = None
+if "--preview" in sys.argv:
+    if sys.argv[-1] == "--preview":
+        sys.exit("--preview : indiquer le fichier PNG à écrire")
+    preview = os.path.abspath(sys.argv[sys.argv.index("--preview") + 1])
 
 HP = 22
 W, H = round(HP * 5.08, 2), 128.5          # mm (1 unité utilisateur = 1 mm)
@@ -80,10 +112,10 @@ def label(text, x, y, em=LABEL_EM, anchor="middle", fill=WHITE, font=FONT_LABEL,
     idattr = ' id="%s"' % ident if ident else ""
     art.append('<path%s d="%s" fill="%s"/>' % (idattr, text_path(text, x, y, em, anchor, font, ls), fill))
 
-def ring(cx, cy, r):
+def ring(cx, cy, r):   # arc de 300 degrés, ouvert vers le bas
     a = math.radians(150)
-    x0, y0 = cx - r * math.sin(a), cy + r * math.cos(a)
-    x1, y1 = cx + r * math.sin(a), cy + r * math.cos(a)
+    x0, y0 = cx - r * math.sin(a), cy - r * math.cos(a)
+    x1, y1 = cx + r * math.sin(a), cy - r * math.cos(a)
     art.append('<path d="M%.3f %.3fA%.3f %.3f 0 1 1 %.3f %.3f" fill="none" stroke="%s" '
                'stroke-width="0.35" stroke-linecap="round"/>' % (x0, y0, r, r, x1, y1, RING))
 
@@ -203,8 +235,6 @@ svg = f'''<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 </g>
 </svg>
 '''
-os.makedirs(os.path.dirname(SVG_OUT), exist_ok=True)
-open(SVG_OUT, "w").write(svg)
 
 # ---------------------------------------------------------------- Bloc widget C++
 widget_cpp = '''struct GrainLiteWidget : ModuleWidget {
@@ -220,9 +250,33 @@ widget_cpp = '''struct GrainLiteWidget : ModuleWidget {
 
 ''' % (HP, "\n".join("\t\t" + w for w in widgets))
 
-cpp = open(CPP_FILE).read()
+with open(CPP_FILE, encoding="utf-8", newline="") as fh:
+    cpp = fh.read()
+if "\r\n" in cpp:
+    widget_cpp = widget_cpp.replace("\n", "\r\n")
 i, j = cpp.index("struct GrainLiteWidget"), cpp.index("Model* modelGrainLite")
-open(CPP_FILE, "w").write(cpp[:i] + widget_cpp + cpp[j:])
+new_cpp = cpp[:i] + widget_cpp + cpp[j:]
+
+# ---------------------------------------------------------------- Écriture
+def export_png(src, dst, height):
+    subprocess.run([INKSCAPE, src, "--export-type=png", "--export-height=%d" % height,
+                    "--export-filename=" + dst], check=True, capture_output=True)
+
+with open(SVG_OUT, "w", encoding="utf-8", newline="\n") as fh:
+    fh.write(svg)
+export_png(SVG_OUT, PNG_OUT, PNG_HEIGHT)
+if new_cpp != cpp:
+    with open(CPP_FILE, "w", encoding="utf-8", newline="") as fh:
+        fh.write(new_cpp)
+print("res/GrainLite.svg et res/GrainLite.png écrits, src/GrainLite.cpp",
+      "mis à jour" if new_cpp != cpp else "inchangé")
+if preview:
+    with tempfile.TemporaryDirectory() as tmp:
+        src = os.path.join(tmp, "preview.svg")
+        with open(src, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(svg.replace('style="display:none"', 'style="opacity:0.6"'))
+        export_png(src, preview, 900)
+    print("aperçu :", preview)
 
 # ---------------------------------------------------------------- Contrôles
 print("Panel %d HP = %.2f mm, colonnes %s (pas %.2f mm)" % (HP, W, [round(c, 2) for c in COLS], PITCH))
