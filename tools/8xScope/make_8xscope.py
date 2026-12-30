@@ -2,25 +2,41 @@
 """
 Génère le panel et les composants SVG du module 8xScope (20 HP).
 
-Usage :  python3 make_8xscope.py [dossier_de_sortie]
+Usage :
+    python3 tools/8xScope/make_8xscope.py              # écrit les fichiers ci-dessous
+    python3 tools/8xScope/make_8xscope.py --preview P  # écrit aussi dans P un PNG avec les
+                                                       # composants et des courbes factices
+
+Sous MSYS2 : /c/msys64/mingw64/bin/python3. Dépendance : Inkscape 1.x (variable INKSCAPE pour
+un autre chemin), qui convertit le texte en contours et exporte le PNG.
 
 Produit :
-  res/8xScope.svg                  panel propre (sans composants), pour le plugin
-  res/8xScope_preview.svg          panel + composants + courbes factices (validation visuelle)
+  res/8xScope.svg + .png           panel propre (sans composants), pour le plugin
   res/components/ScopeJack.svg
   res/components/ScopeKnob.svg
   res/components/ScopeSwitch_0.svg (levier en bas  = -5V..+5V)
   res/components/ScopeSwitch_1.svg (levier en haut = -10V..+10V)
-  8xScope_layout.hpp               coordonnées en mm, partagées avec le .cpp
+  src/8xScope_layout.hpp           coordonnées en mm, partagées avec le .cpp
 
 Toutes les unités sont en mm (1 HP = 5.08 mm). Sur le MetaModule, 128.5 mm = 240 px
 (1.868 px/mm) : tailles de texte et épaisseurs de trait choisies en conséquence.
 """
 import math
 import os
+import subprocess
 import sys
+import tempfile
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else "."
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+INKSCAPE = os.environ.get("INKSCAPE") or (
+    "C:/Program Files/Inkscape/bin/inkscape.exe" if os.name == "nt" else "inkscape")
+PNG_HEIGHT = 240   # écran du MetaModule
+
+PREVIEW = None
+if "--preview" in sys.argv:
+    if sys.argv[-1] == "--preview":
+        sys.exit("--preview : indiquer le fichier PNG à écrire")
+    PREVIEW = os.path.abspath(sys.argv[sys.argv.index("--preview") + 1])
 
 # ---------------------------------------------------------------- géométrie
 HP = 20
@@ -213,18 +229,45 @@ def layout_hpp():
 
 # ---------------------------------------------------------------- écriture
 def write(path, content):
-    full = os.path.join(OUT, path)
-    os.makedirs(os.path.dirname(full) or ".", exist_ok=True)
-    with open(full, "w", encoding="utf-8") as f:
+    """Écrit un fichier texte en gardant les fins de ligne du fichier existant."""
+    full = os.path.join(ROOT, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    crlf = os.path.isfile(full) and b"\r\n" in open(full, "rb").read()
+    with open(full, "w", encoding="utf-8", newline="\r\n" if crlf else "\n") as f:
         f.write(content)
     print("écrit :", full)
 
 
+def inkscape(*args):
+    subprocess.run([INKSCAPE] + list(args), check=True, capture_output=True)
+
+
+def write_panel(path, content):
+    """Écrit le panel (texte converti en contours par Inkscape) et son PNG."""
+    full = os.path.join(ROOT, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    png = full[:-4] + ".png"
+    with tempfile.TemporaryDirectory() as tmp:
+        src = os.path.join(tmp, "panel.svg")
+        with open(src, "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
+        inkscape(src, "--export-text-to-path", "--export-plain-svg", "--export-filename=" + full)
+    inkscape(full, "--export-type=png", f"--export-height={PNG_HEIGHT}", "--export-filename=" + png)
+    print("écrit :", full)
+    print("écrit :", png)
+
+
 if __name__ == "__main__":
-    write("res/8xScope.svg", panel(False))
-    write("res/8xScope_preview.svg", panel(True))
+    write_panel("res/8xScope.svg", panel(False))
     write("res/components/ScopeJack.svg", comp_svg(JACK_SIZE, jack_inner()))
     write("res/components/ScopeKnob.svg", comp_svg(KNOB_SIZE, knob_inner()))
     write("res/components/ScopeSwitch_0.svg", comp_svg(SWITCH_SIZE, switch_inner(False)))
     write("res/components/ScopeSwitch_1.svg", comp_svg(SWITCH_SIZE, switch_inner(True)))
-    write("8xScope_layout.hpp", layout_hpp())
+    write("src/8xScope_layout.hpp", layout_hpp())
+    if PREVIEW:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "preview.svg")
+            with open(src, "w", encoding="utf-8", newline="\n") as f:
+                f.write(panel(True))
+            inkscape(src, "--export-type=png", "--export-height=900", "--export-filename=" + PREVIEW)
+        print("aperçu :", PREVIEW)

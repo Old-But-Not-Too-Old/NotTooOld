@@ -2,9 +2,23 @@
 """
 Génère la face avant SVG (28 HP) sans affichage pas-à-pas (style Grids)
 et le header C++ src/panel_coords.hpp pour VCV Rack 2 et 4ms MetaModule.
+
+Module retiré du plugin (remplacé par GrooveDrums) : tout est écrit dans l'archive
+tools/GridsDrums/ (res/GridsDrums.svg + .png, src/panel_coords.hpp), jamais dans le plugin.
+
+Usage : python3 tools/GridsDrums/generate_panel.py
+Sous MSYS2 : /c/msys64/mingw64/bin/python3. Dépendance : Inkscape 1.x (variable INKSCAPE pour
+un autre chemin), qui convertit le texte en contours et exporte le PNG.
 """
 
-from pathlib import Path
+import os
+import subprocess
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+INKSCAPE = os.environ.get("INKSCAPE") or (
+    "C:/Program Files/Inkscape/bin/inkscape.exe" if os.name == "nt" else "inkscape")
+PNG_HEIGHT = 240   # écran du MetaModule
 
 HP = 28
 WIDTH_MM = HP * 5.08   # 142.24 mm
@@ -45,7 +59,36 @@ def svg_text(x, y, text, size=2.1, fill="#E6E8EC", weight="bold", anchor="middle
     )
 
 
-def generate_svg(svg_path: Path):
+def write(path, content):
+    """Écrit un fichier texte en gardant les fins de ligne du fichier existant."""
+    full = os.path.join(HERE, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    crlf = os.path.isfile(full) and b"\r\n" in open(full, "rb").read()
+    with open(full, "w", encoding="utf-8", newline="\r\n" if crlf else "\n") as f:
+        f.write(content)
+    print("écrit :", full)
+
+
+def inkscape(*args):
+    subprocess.run([INKSCAPE] + list(args), check=True, capture_output=True)
+
+
+def write_panel(path, content):
+    """Écrit le panel (texte converti en contours par Inkscape) et son PNG."""
+    full = os.path.join(HERE, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    png = full[:-4] + ".png"
+    with tempfile.TemporaryDirectory() as tmp:
+        src = os.path.join(tmp, "panel.svg")
+        with open(src, "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
+        inkscape(src, "--export-text-to-path", "--export-plain-svg", "--export-filename=" + full)
+    inkscape(full, "--export-type=png", f"--export-height={PNG_HEIGHT}", "--export-filename=" + png)
+    print("écrit :", full)
+    print("écrit :", png)
+
+
+def panel_svg():
     lines = [
         '<?xml version="1.0" encoding="UTF-8" standalone="no"?>',
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH_MM:.2f}mm" height="{HEIGHT_MM:.2f}mm" '
@@ -122,12 +165,11 @@ def generate_svg(svg_path: Path):
             )
 
     lines.append('</svg>')
-    svg_path.parent.mkdir(parents=True, exist_ok=True)
-    svg_path.write_text("\n".join(lines), encoding="utf-8")
+    return "\n".join(lines)
 
 
-def generate_header(header_path: Path):
-    content = f"""#pragma once
+def header():
+    return f"""#pragma once
 // Généré automatiquement par generate_panel.py - Ne pas éditer à la main
 
 namespace PanelCoords {{
@@ -157,11 +199,8 @@ namespace PanelCoords {{
     static constexpr float Y_VEL_OUT = {Y_VEL_OUT:.2f}f;
 }}
 """
-    header_path.parent.mkdir(parents=True, exist_ok=True)
-    header_path.write_text(content, encoding="utf-8")
 
 
 if __name__ == "__main__":
-    generate_svg(Path("res/GridsDrums.svg"))
-    generate_header(Path("src/panel_coords.hpp"))
-    print("Généré : res/GridsDrums.svg et src/panel_coords.hpp")
+    write_panel("res/GridsDrums.svg", panel_svg())
+    write("src/panel_coords.hpp", header())
