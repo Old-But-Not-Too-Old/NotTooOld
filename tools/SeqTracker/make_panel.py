@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""SeqTracker panel generator: res/SeqTracker.svg + res/SeqTracker.png (MetaModule) + src/SeqTrackerLayout.hpp.
+
+Same style and screen as the other Seq* (docs/Specs/SeqTracker_Specs.md section 9): screen, PLAY button,
+BPM knob, 12 inputs (CLOCK, RESET, RUN, FILL, CV 1-8), two outputs and a type LED per track, CLICK (metronome),
+MIDI LEDs (top right). Text is converted to outlines by Inkscape.
+
+Requirements: Python 3 (standard library only) + Inkscape 1.x
+(env INKSCAPE to override the path). Under MSYS2 use /c/msys64/mingw64/bin/python3.
+
+Usage:
+    python3 tools/SeqTracker/make_panel.py              # writes the three files
+    python3 tools/SeqTracker/make_panel.py --preview P  # also writes a preview PNG with
+                                                   # component placeholders to P
+
+The screen is drawn on a virtual 240 x 140 canvas (MetaModule screen pixels):
+DISPLAY_SIZE keeps that ratio.
+"""
+import os
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+INKSCAPE = os.environ.get("INKSCAPE") or (
+    "C:/Program Files/Inkscape/bin/inkscape.exe" if os.name == "nt" else "inkscape")
+
+HP = 28
+W = round(HP * 5.08, 2)  # 142.24 mm
+H = 128.5
+PNG_HEIGHT = 240
+
+BG, ZONE, OUTBOX = "#17181c", "#1f2127", "#0d0e10"
+ORANGE, GREY, WHITE = "#ff7a2f", "#6b6f7a", "#e9e9ec"
+FONT = "Segoe UI"
+
+# ------------------------------------------------------------------ layout (mm)
+CANVAS_W, CANVAS_H = 240.0, 140.0
+DISP_W = 120.0
+DISP_H = round(DISP_W * CANVAS_H / CANVAS_W, 3)
+DISP_X = (W - DISP_W) / 2
+DISP_Y = 12.5
+ZONE_TOP = DISP_Y + DISP_H + 2.4
+ROW_A = ZONE_TOP + 9.4
+ROW_X = ROW_A + 15.6
+ROW_Y = ROW_X + 10.4
+SMALL = 2.5      # labels
+CAPTION = 2.2    # captions under the boxes
+
+
+def fmt(v):
+    s = "%.3f" % v
+    s = s.rstrip("0").rstrip(".")
+    return "0" if s in ("-0", "") else s
+
+
+elems, ov, pos = [], [], {}
+
+
+def text(s, x, y, size=2.3, color=WHITE, weight="600", anchor="middle", spacing=0.06):
+    elems.append(
+        '<text x="%s" y="%s" font-family="%s" font-weight="%s" font-size="%s" letter-spacing="%s" '
+        'text-anchor="%s" fill="%s">%s</text>'
+        % (fmt(x), fmt(y), FONT, weight, fmt(size), fmt(spacing * size), anchor, color, s))
+
+
+def rect(x, y, w, h, fill, rx=1.2, stroke=None):
+    st = ' stroke="%s" stroke-width="0.3"' % stroke if stroke else ""
+    elems.append('<rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="%s"%s/>'
+                 % (fmt(x), fmt(y), fmt(w), fmt(h), rx, fill, st))
+
+
+def comp(kind, ident, x, y, r):
+    pos[ident] = (x, y)
+    ov.append((kind, x, y, r))
+
+
+def jack(ident, label, x, y, color=WHITE):
+    text(label, x, y - 5.6, size=SMALL, color=color, weight="bold" if color == ORANGE else "600", spacing=0.02)
+    comp("jack", ident, x, y, 4.2)
+
+
+# ------------------------------------------------------------------ build
+rect(0, 0, W, H, BG, rx=0)
+text("SEQTRACKER", W / 2, 7.2, size=4.0, color=ORANGE, weight="bold", spacing=0.08)
+text("8-TRACK CV / GATE TRACKER", W / 2, 10.7, size=2.2, color=GREY, weight="normal", spacing=0.03)
+
+# MIDI activity LEDs, top right
+text("MIDI", 115.0, 5.6, size=CAPTION, color=GREY, weight="normal", anchor="end")
+comp("led", "LED_GRID", 122.0, 4.6, 1.2)
+comp("led", "LED_KNOBS", 133.0, 4.6, 1.2)
+text("GRID", 122.0, 9.2, size=CAPTION, color=GREY, weight="normal")
+text("KNOBS", 133.0, 9.2, size=CAPTION, color=GREY, weight="normal")
+
+# screen frame (the screen itself is drawn by the module)
+rect(DISP_X - 1.0, DISP_Y - 1.0, DISP_W + 2.0, DISP_H + 2.0, OUTBOX, rx=1.5, stroke=GREY)
+pos["DISPLAY"] = (DISP_X, DISP_Y)
+pos["DISPLAY_SIZE"] = (DISP_W, DISP_H)
+
+rect(1.5, ZONE_TOP, W - 3.0, H - ZONE_TOP - 1.5, ZONE)
+
+# row A: transport, tempo, inputs
+text("PLAY", 8.0, ROW_A - 5.6, size=SMALL)
+comp("button", "PLAY", 8.0, ROW_A, 3.0)
+comp("led", "LED_PLAY", 13.2, ROW_A - 3.6, 0.9)
+text("BPM", 20.0, ROW_A - 5.6, size=SMALL)
+comp("knob", "BPM", 20.0, ROW_A, 4.0)
+IX = [31.6 + 9.3 * i for i in range(12)]
+for i, (lab, ident) in enumerate([("CLK", "CLOCK_IN"), ("RST", "RESET_IN"), ("RUN", "RUN_IN"), ("FILL", "FILL_IN")]
+                                 + [("CV%d" % n, "CV%d" % n) for n in range(1, 9)]):
+    jack(ident, lab, IX[i], ROW_A)
+
+# rows X and Y: the two outputs of each track, in a column
+OX = [22.4 + 11.2 * i for i in range(8)]
+SX = [117.8, 133.6]    # clock outputs and metronome
+rect(3.0, ROW_X - 9.6, W - 6.0, ROW_Y - ROW_X + 14.6, OUTBOX, stroke=ORANGE)
+for row, name, sub in ((ROW_X, "X", ("V/OCT", "TRIG", "CV")), (ROW_Y, "Y", ("GATE", "VEL", "CV"))):
+    text(name, 6.6, row + 1.2, size=3.4, color=ORANGE, weight="bold")
+    for j, s in enumerate(sub):
+        text(s, 10.0, row - 1.9 + 2.7 * j, size=2.1, color=GREY, weight="normal", anchor="start", spacing=0.02)
+for i, x in enumerate(OX):
+    text(str(i + 1), x, ROW_X - 5.4, size=2.8, color=ORANGE, weight="bold")
+    comp("led", "LED_TYPE%d" % (i + 1), x + 4.6, ROW_X - 6.3, 0.9)
+    comp("jack", "X%d" % (i + 1), x, ROW_X, 4.2)
+    comp("jack", "Y%d" % (i + 1), x, ROW_Y, 4.2)
+rect(107.0, ROW_X - 7.0, 0.3, ROW_Y - ROW_X + 9.4, GREY, rx=0)
+for lab, ident, x, y in (("CLK", "CLOCK_OUT", SX[0], ROW_X), ("RST", "RESET_OUT", SX[1], ROW_X),
+                         ("RUN", "RUN_OUT", SX[0], ROW_Y), ("CLICK", "CLICK", SX[1], ROW_Y)):
+    text(lab, x - 4.9, y + 0.8, size=2.1, color=ORANGE, weight="bold", anchor="end", spacing=0.0)
+    comp("jack", ident, x, y, 4.2)
+
+SVG_HEAD = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<svg xmlns="http://www.w3.org/2000/svg" width="%smm" height="%smm" viewBox="0 0 %s %s">\n'
+            % (fmt(W), fmt(H), fmt(W), fmt(H)))
+
+
+def overlay_elems():
+    out = ['<rect x="%s" y="%s" width="%s" height="%s" fill="#000"/>'
+           % (fmt(DISP_X), fmt(DISP_Y), fmt(DISP_W), fmt(DISP_H))]
+    for kind, x, y, r in ov:
+        if kind == "jack":
+            out.append('<circle cx="%s" cy="%s" r="%s" fill="#8a909c" stroke="#333" stroke-width="0.15"/>' % (fmt(x), fmt(y), fmt(r)))
+            out.append('<circle cx="%s" cy="%s" r="1.8" fill="#111"/>' % (fmt(x), fmt(y)))
+        elif kind == "led":
+            out.append('<circle cx="%s" cy="%s" r="%s" fill="#3c8"/>' % (fmt(x), fmt(y), fmt(r)))
+        elif kind == "knob":
+            out.append('<circle cx="%s" cy="%s" r="%s" fill="#333" stroke="#999" stroke-width="0.3"/>' % (fmt(x), fmt(y), fmt(r)))
+        elif kind == "button":
+            out.append('<circle cx="%s" cy="%s" r="%s" fill="#555"/>' % (fmt(x), fmt(y), fmt(r)))
+    return out
+
+
+def inkscape(*args):
+    subprocess.run([INKSCAPE] + list(args), check=True, capture_output=True)
+
+
+def main(argv):
+    preview = argv[argv.index("--preview") + 1] if "--preview" in argv else None
+    svg_out = os.path.join(ROOT, "res", "SeqTracker.svg")
+    png_out = os.path.join(ROOT, "res", "SeqTracker.png")
+    with tempfile.TemporaryDirectory() as tmp:
+        src = os.path.join(tmp, "seqtracker_text.svg")
+        with open(src, "w", encoding="utf-8") as f:
+            f.write(SVG_HEAD + "\n".join(elems) + "\n</svg>\n")
+        inkscape(src, "--export-text-to-path", "--export-plain-svg", "--export-filename=" + svg_out)
+        inkscape(svg_out, "--export-type=png", "--export-height=%d" % PNG_HEIGHT, "--export-filename=" + png_out)
+        if preview:
+            pv = os.path.join(tmp, "preview.svg")
+            with open(pv, "w", encoding="utf-8") as f:
+                f.write(SVG_HEAD + "\n".join(elems + overlay_elems()) + "\n</svg>\n")
+            inkscape(pv, "--export-type=png", "--export-height=900", "--export-filename=" + preview)
+
+    lines = ["// AUTO-GENERATED by tools/SeqTracker/make_panel.py - do not edit.",
+             "// Positions in millimetres, panel origin top-left (res/SeqTracker.svg, %g HP)." % HP,
+             "// DISPLAY is the top-left corner of the screen, DISPLAY_SIZE its width / height",
+             "// (virtual canvas %g x %g)." % (CANVAS_W, CANVAS_H),
+             "#pragma once", "", "namespace seqtracker_layout {",
+             "struct Pos { float x, y; };", ""]
+    for k, (x, y) in pos.items():
+        lines.append("constexpr Pos %s{%.3ff, %.3ff};" % (k, x, y))
+    lines.append("}  // namespace seqtracker_layout\n")
+    with open(os.path.join(ROOT, "src", "SeqTrackerLayout.hpp"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines))
+    print("wrote res/SeqTracker.svg, res/SeqTracker.png (%g x %g mm, %d HP) and src/SeqTrackerLayout.hpp" % (W, H, HP))
+    if preview:
+        print("wrote preview", preview)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
