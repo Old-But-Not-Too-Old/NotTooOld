@@ -15,11 +15,14 @@
 /presets
 
 # Working archives, calibration recordings and scripts (not part of the plugin)
-# except the panel generators (tools/<Module>/make_panel.py)
+# except the panel generators
 /tools/*
 !/tools/*/
 /tools/*/*
 !/tools/*/make_panel.py
+!/tools/*/gen_panel.py
+!/tools/GridsDrums/generate_panel.py
+!/tools/8xScope/make_8xscope.py
 
 # Build outputs of the Twine host tests and the standalone test programs
 /twine/build

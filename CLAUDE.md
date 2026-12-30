@@ -109,7 +109,7 @@ Transport commun aux quatre modules Seq* : `src/SeqClock.hpp` (entrées et sorti
 
 - `src/<Module>.cpp` : module + widget Rack (le « collage »). Le DSP lourd est dans des en-têtes séparés, sans dépendance à Rack : `src/*Dsp.hpp`, `src/*DSP.hpp`, `src/*Engine.hpp`, et `src/dsp/` (briques partagées : biquad, delay line, FDN, shimmer, wavetables, FastMath…).
 - **Layouts générés** : `src/*Layout.hpp`, `src/*_layout.hpp`, `src/PanelLayout.hpp` (utilisé par Phrase) contiennent les positions en mm des composants, générés avec le SVG du panneau par un script Python (`make_panel.py` / `gen_panel.py`, voir `tools/<Module>/` ou les zips qui s'y trouvent). Ne pas les éditer à la main : modifier le générateur et régénérer SVG + en-tête ensemble.
-- `tools/<Module>/` : archives de travail (zips de versions, notes `INTEGRATION.md`, scripts). Non compilé. Hors Git, sauf les générateurs de façade `tools/<Module>/make_panel.py`.
+- `tools/<Module>/` : archives de travail (zips de versions, notes `INTEGRATION.md`, scripts). Non compilé. Hors Git, sauf les générateurs de façade (`make_panel.py`, `gen_panel.py`, et ceux de GridsDrums et 8xScope, nommés dans `.gitignore`).
 - `docs/` : guides utilisateur (FR + EN) et spécifications (`docs/Specs/`, en français, hors site).
 
 ### Écrans de module (référence : SeqSampler, validé net sur le MetaModule)
