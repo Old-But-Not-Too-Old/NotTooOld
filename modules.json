@@ -206,6 +206,15 @@
              "fr": "Séquenceur de lignes de basse : 81 lignes acid, house et techno à choisir, varier, retoucher et enchaîner sur quatre emplacements",
              "en": "Bass line sequencer: 81 acid, house and techno lines to pick from, vary, edit and chain over four slots"}},
 
+    {"slug": "Tape8", "status": "dev", "name": "Tape 8", "vcv_only": true,
+     "res": ["res/Tape8.*", "res/Tape8_*"],
+     "description": "Eight-track recorder with a timeline: records and plays stereo tracks together, drives the sequencers with its own clock",
+     "tags": ["Recording", "Mixer", "Clock generator"],
+     "sources": ["src/Tape8.cpp", "src/Tape8Disk.cpp"],
+     "doc": {"category": "tools", "hp": 77, "guide": true,
+             "fr": "Magnétophone 8 pistes avec timeline, pour enregistrer un morceau entier dans Rack",
+             "en": "Eight-track recorder with a timeline, for recording whole songs inside Rack"}},
+
     {"slug": "FMLab", "status": "dev", "name": "FM-LAB",
      "description": "Four-operator FM voice for drones and evolving sounds: 8 algorithms, two modulation envelopes, overdrive, multimode filter and VCA",
      "tags": ["Oscillator", "Synth voice", "Digital"],

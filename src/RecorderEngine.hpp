@@ -172,15 +172,15 @@ inline uint32_t getLE32(const uint8_t* p) {
 static const int WAV_HEADER_BYTES = 44;
 static const int REC_CHANNELS = 2;
 
-// Canonical 44-byte PCM header (stereo, 16 or 24 bit).
-inline void makeWavHeader(uint8_t* h, uint32_t sampleRate, int bits, uint32_t dataBytes) {
-	const uint32_t blockAlign = REC_CHANNELS * (uint32_t)bits / 8;
+// Canonical 44-byte PCM header (stereo unless told otherwise, 16 or 24 bit).
+inline void makeWavHeader(uint8_t* h, uint32_t sampleRate, int bits, uint32_t dataBytes, int channels = REC_CHANNELS) {
+	const uint32_t blockAlign = (uint32_t)channels * (uint32_t)bits / 8;
 	std::memcpy(h, "RIFF", 4);
 	putLE32(h + 4, 36 + dataBytes);
 	std::memcpy(h + 8, "WAVEfmt ", 8);
 	putLE32(h + 16, 16);
 	putLE16(h + 20, 1);  // PCM
-	putLE16(h + 22, REC_CHANNELS);
+	putLE16(h + 22, (uint32_t)channels);
 	putLE32(h + 24, sampleRate);
 	putLE32(h + 28, sampleRate * blockAlign);
 	putLE16(h + 32, blockAlign);

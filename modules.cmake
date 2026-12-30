@@ -62,6 +62,14 @@ set(NTO_RES_EXCLUDE
     res/SeqTwine.svg
     res/SequencerLab.png
     res/SequencerLab.svg
+    res/Tape8.svg
+    res/Tape8_jack.svg
+    res/Tape8_knob_aux1.svg
+    res/Tape8_knob_aux2.svg
+    res/Tape8_knob_master.svg
+    res/Tape8_knob_pan.svg
+    res/Tape8_knob_tempo.svg
+    res/Tape8_knob_vol.svg
     res/ZoneVCO.png
     res/ZoneVCO.svg
     res/components/ScopeJack.svg
