@@ -1599,6 +1599,42 @@ static void topTap(Control& c, int b) { top(c, b, true); top(c, b, false); }
 
 #include "SeqSlots.inc"
 
+#include "SeqMouse.inc"
+
+// what SeqSampler adds to the mouse: SAMPLING view, target slot (SAMPLES)
+static void testMouseSampling() {
+    typedef Control C;
+    std::unique_ptr<Sampler> smp(new Sampler);
+    std::unique_ptr<Pool> pool(new Pool);
+    Rig r; C& c = r.ctrl; Seq& s = r.seq;
+    smp->setRate(48000.f);
+    c.sampler = smp.get();
+    c.pool = pool.get();
+    mhold(c, C::MW_TOP, TB_SAMPLES); mclick(c, C::MW_TOP, TB_RANDOM); mhold(c, C::MW_TOP, TB_SAMPLES);
+    CHECK(c.mode == GM_SAMPLING && !c.ms.any() && c.knobPage() == PG_SAMPLING);
+    mhold(c, C::MW_PAD, SP_REC); CHECK(smp->state != Sampler::IDLE && !c.ms.any());        // right click = click here
+    if (smp->state == Sampler::ARMED) for (int i = 0; i < 10; i++) smp->tick(0.5f);
+    for (int i = 0; i < 48000; i++) smp->tick(0.5f * std::sin(i * 0.05f));
+    mclick(c, C::MW_PAD, SP_REC);
+    for (int i = 0; i < 100; i++) smp->tick(0.f);
+    c.tick(0.001f);
+    CHECK(smp->hasTake());
+    // the cells are those of the sampling
+    mev(c, C::MW_CELL, C::MA_MOVE, 8, 0.25f); CHECK(knobParam(PG_SAMPLING, 8) != P_SSTRT || s.get(P_SSTRT, 0) > 20);
+    mev(c, C::MW_CELL, C::MA_DEFAULT, 8); CHECK(s.get(P_SSTRT, 0) == def(P_SSTRT).def);
+    // PLAY: click = once, held = loop, until it is released
+    mclick(c, C::MW_PAD, SP_PLAY); CHECK(smp->playing && !smp->loop && !c.playHeld);
+    mclick(c, C::MW_PAD, SP_PLAY); CHECK(!smp->playing);
+    mhold(c, C::MW_PAD, SP_PLAY); c.tick(0.001f); CHECK(smp->playing && smp->loop && c.ms.pad[SP_PLAY]);
+    c.midiIn(0xB9, 21, 10); CHECK(!c.focus.here() && smp->playing && c.playHeld);          // controllers gone: the loop goes on
+    mhold(c, C::MW_PAD, SP_PLAY); CHECK(!smp->playing && !c.playHeld);
+    mhold(c, C::MW_PAD, SP_PLAY); c.tick(0.001f);
+    mclick(c, C::MW_PAGE, PG_FLTR);                                                       // the view is left: it stops
+    CHECK(c.mode == GM_SAMPLES && c.page == PG_FLTR && !smp->playing && !c.ms.any());
+    mhold(c, C::MW_PAD, 9); CHECK(c.targetSlot.load() == 9 && !c.ms.any());
+    mclick(c, C::MW_PAD, 9); CHECK(c.targetSlot.load() == -1);
+}
+
 static void clkPrepare(Seq& s) { for (int i = 0; i < 16; i++) s.setState(0, i, ST_STEP); s.track[0].p().first = 0; s.track[0].p().last = 15; }
 static int clkRun(Seq& s) {
     s.process(s.stepsPerSample(48000.f));
@@ -1613,6 +1649,8 @@ int main(int argc, char** argv) {
     testScale();
     testControl();
     testSlots();
+    testMouse();
+    testMouseSampling();
     testClock();
     testRec();
     testLfo();

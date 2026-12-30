@@ -664,6 +664,8 @@ static void render(const std::string& dir) {
 
 #include "SeqSlots.inc"
 
+#include "SeqMouse.inc"
+
 static void clkPrepare(Seq& s) { for (int i = 0; i < 16; i++) s.setState(0, i, ST_STEP); s.track[0].p().first = 0; s.track[0].p().last = 15; }
 static int clkRun(Seq& s) {
     s.process(s.stepsPerSample(48000.f));
@@ -681,6 +683,7 @@ int main(int argc, char** argv) {
     testSeqValues();
     testControl();
     testSlots();
+    testMouse();
     testClock();
     testSeqAdditions();
     testSeqAdditions2();

@@ -227,6 +227,10 @@ struct Control {
     float blink = 0.f;
 
     Control() {
+#if !defined(METAMODULE)
+        std::memset(wantGrid, L_OFF, sizeof(wantGrid));      // drawn on the panel
+        std::memset(wantKnob, L_OFF, sizeof(wantKnob));
+#endif
         for (int i = 0; i < 72; i++) keyTrack[i] = -1;
         for (int t = 0; t < kTracks; t++) patHeld[t] = -1;
         for (int k = 0; k < kKnobs; k++) { raw[k] = -1; recAge[k] = 1e9f; recParam[k] = -1; recTrack[k] = 0; }
@@ -340,6 +344,9 @@ struct Control {
         if (was) resync();
     }
     void releaseControls() {
+#if !defined(METAMODULE)
+        if (ms.any()) { releaseControllers(); return; }    // the mouse holds something: it stays held
+#endif
         if (playHeld) samplingPad(SP_PLAY, false);         // SAMPLING view: PLAY released
         for (int i = 0; i < 72; i++) recRelease(i);        // keys and hits held: notes released
         for (int i = 0; i < 64; i++) keyHeld[i] = false;
@@ -358,6 +365,12 @@ struct Control {
         for (int k = 0; k < kKnobs; k++) recAge[k] = 1e9f;
         releaseAllSteps();
     }
+
+#if !defined(METAMODULE)
+#define SEQ_SAMPLING
+    static constexpr int kSlotParam = P_SMPL;
+#include "SeqMouse.inc"
+#endif
 
     // ------------------------------------------------------------ MIDI in
     Source midiIn(uint8_t s, uint8_t d1, uint8_t d2) {
@@ -802,6 +815,16 @@ struct Control {
         if (r1 > r0) return v + (top - v) * (float)(r1 - r0) / (float)(127 - r0);
         return v - v * (float)(r0 - r1) / (float)r0;
     }
+    // ... or dragged with the mouse (VCV Rack): the value follows, r0 and r1 are not used
+    float moved(float v, int n, int r0, int r1) const {
+#if !defined(METAMODULE)
+        if (ms.turning) {
+            const float x = v + ms.delta * (float)(n - 1);
+            return x < 0.f ? 0.f : x > (float)(n - 1) ? (float)(n - 1) : x;
+        }
+#endif
+        return scaled(v, n, r0, r1);
+    }
 
     // a knob moved from CC r0 to r1
     void knob(int k, int r0, int r1) {
@@ -821,7 +844,7 @@ struct Control {
                 double off;
                 recVal[k] = (float)seq->get(p, t, seq->nearestStep(t, off));
             }
-            float v = scaled(recVal[k], n, r0, r1);
+            float v = moved(recVal[k], n, r0, r1);
             recVal[k] = v < 0.f ? 0.f : v > n - 1 ? (float)(n - 1) : v;
             recParam[k] = p; recTrack[k] = t; recAge[k] = 0.f;
             recLock(k);
@@ -830,7 +853,7 @@ struct Control {
         const bool onSteps = !all && !spread && nHeld > 0 && stepView(mode) && page != PG_MIX && (isStepParam(p) || isLockable(p));
         const int ref = onSteps ? holdOrder[0] : -1;
         const int cur = seq->get(p, t, ref);
-        const float nf = scaled(cur + frac[k], n, r0, r1);
+        const float nf = moved(cur + frac[k], n, r0, r1);
         int nv = (int)std::floor(nf + 0.5f);
         if (nv < 0) nv = 0;
         if (nv > n - 1) nv = n - 1;
@@ -969,6 +992,9 @@ struct Control {
         for (int t = 0; t < kTracks; t++) if (flash[t] > 0.f) flash[t] -= dt;
         refreshTimer += dt;
         recTick(dt);
+#if !defined(METAMODULE)
+        mouseSync();
+#endif
         samplingTick();
         computeLeds();
         if (!focus.here()) return;

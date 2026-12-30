@@ -18,6 +18,8 @@
 #include <string>
 #include <vector>
 #if !defined(METAMODULE)
+#include "SeqFoldState.hpp"
+#include "SeqMouseRing.hpp"
 #include <chrono>
 #include <mutex>
 #include <thread>
@@ -82,6 +84,10 @@ struct SeqTracker : Module {
     std::atomic<bool> stopThreads{false};
     std::atomic<bool> hasControllers{true};   // false: what is still in the ring is dropped
     std::thread midiThread;
+
+    // mouse and keyboard (SeqTrackerPanel.inc): events for the audio thread; unfolded panel, kept in the patch
+    MouseRing<trk::Control::MouseEvent> mouseRing;
+    SeqFoldState fold;
 #endif
 
     SeqTracker() {
@@ -281,6 +287,8 @@ struct SeqTracker : Module {
             readInput(midiIn[P_GRID], args.frame, true);
 #if !defined(METAMODULE)
             readInput(midiIn[P_KNOBS], args.frame, !knobInputIsDuplicate());
+            trk::Control::MouseEvent ev;
+            while (mouseRing.pop(ev)) ctrl.mouse(ev);
 #endif
             if (reqResync.exchange(false)) ctrl.resync();
             const int slot = reqSlot.exchange(-1);
@@ -570,6 +578,9 @@ struct SeqTracker : Module {
             json_array_append_new(tracks, tj);
         }
         json_object_set_new(root, "tracks", tracks);
+#if !defined(METAMODULE)
+        fold.toJson(root);
+#endif
         return root;
     }
 
@@ -674,6 +685,9 @@ struct SeqTracker : Module {
             ctrl.presetFull[n] = true;
         }
         if (json_object_get(root, "preset")) ctrl.presetNow = num(root, "preset", -1, trk::kPresets - 1);
+#if !defined(METAMODULE)
+        fold.fromJson(root);
+#endif
         reqResync = true;
     }
 };
@@ -1039,7 +1053,7 @@ struct SeqTrackerDisplay : Widget {
         SeqTracker* m = module;
         if (!m) {
             text(120.f, 60.f, AMBER, NVG_ALIGN_CENTER, "8-TRACK CV / GATE TRACKER");
-            text(120.f, 80.f, DIM, NVG_ALIGN_CENTER, "GRID CH 1 + 16 KNOBS CH 9");
+            text(120.f, 80.f, DIM, NVG_ALIGN_CENTER, TRK_MM ? "GRID CH 1 + 16 KNOBS CH 9" : "MOUSE, OR GRID CH 1 + 16 KNOBS CH 9");
             return;
         }
         drawModule(m);
@@ -1088,7 +1102,22 @@ static void trkPortMenu(Menu* menu, SeqTracker* m, midi::Port* port, bool isInpu
     }
 }
 
+#if !defined(METAMODULE)
+// ---------------------------------------------------------------- mouse
+namespace sq = trk;
+#define SEQ_MODULE SeqTracker
+#include "SeqTrackerPanel.inc"
+#endif
+
 struct SeqTrackerWidget : ModuleWidget {
+#if !defined(METAMODULE)
+    SeqFold fold;
+    SeqMouseLayer* layer = nullptr;
+    void onHoverKey(const HoverKeyEvent& e) override {
+        if (layer && layer->key(e)) { e.consume(this); return; }
+        ModuleWidget::onHoverKey(e);
+    }
+#endif
     SeqTrackerWidget(SeqTracker* module) {
         namespace L = seqtracker_layout;
         auto mm = [](L::Pos p) { return mm2px(Vec(p.x, p.y)); };
@@ -1120,6 +1149,16 @@ struct SeqTrackerWidget : ModuleWidget {
         addOutput(createOutputCentered<PJ301MPort>(mm(L::RUN_OUT), module, SeqTracker::RUN_OUTPUT));
         addChild(createLightCentered<SmallLight<GreenLight>>(mm(L::LED_GRID), module, SeqTracker::GRID_LIGHT));
         addChild(createLightCentered<SmallLight<GreenLight>>(mm(L::LED_KNOBS), module, SeqTracker::KNOBS_LIGHT));
+#if !defined(METAMODULE)
+        fold.init(this, module);
+        layer = new SeqMouseLayer;
+        layer->module = module;
+        layer->fold = &fold;
+        layer->screen = Vec(L::DISPLAY.x, L::DISPLAY.y);
+        layer->unit = L::DISPLAY_SIZE.x / 240.f;
+        layer->box.size = box.size;
+        addChild(layer);
+#endif
     }
 
     void appendContextMenu(Menu* menu) override {

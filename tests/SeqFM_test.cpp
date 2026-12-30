@@ -1,6 +1,6 @@
 // SeqFM tests: parameters and texts, factory sounds, sequencer (timing, slide flag), values of a
 // trigger (lock > sound lock > track), controller layer (MIDI simulated: SOUNDS mode, SND knob,
-// pages, locks), FM voices (note, gate, retrigger without click, slide / legato, idle voices,
+// pages, locks), mouse and keyboard (SeqMouse.inc), FM voices (note, gate, retrigger without click, slide / legato, idle voices,
 // LFO), CPU time of eight voices. Sequencer, controllers and LFOs come from SeqSampler (tested by
 // tests/SeqSampler_test.cpp). No Rack dependency.
 //   g++ -std=c++11 -O2 -I src tests/SeqFM_test.cpp -o seqfm_test && ./seqfm_test [-v]
@@ -552,6 +552,8 @@ static void render(const std::string& dir) {
 
 #include "SeqSlots.inc"
 
+#include "SeqMouse.inc"
+
 static void clkPrepare(Seq& s) { for (int i = 0; i < 16; i++) s.setState(0, i, ST_STEP); s.track[0].p().first = 0; s.track[0].p().last = 15; }
 static int clkRun(Seq& s) {
     s.process(s.stepsPerSample(48000.f));
@@ -567,6 +569,7 @@ int main(int argc, char** argv) {
     testSeqValues();
     testControl();
     testSlots();
+    testMouse();
     testClock();
     testSeqAdditions();
     testSeqAdditions2();

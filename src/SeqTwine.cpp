@@ -36,6 +36,8 @@
 #include "filesystem/async_filebrowser.hh"
 #include "system/time.hh"
 #else
+#include "SeqFoldState.hpp"
+#include "SeqMouseRing.hpp"
 #include <osdialog.h>
 #include <chrono>
 #include <mutex>
@@ -226,6 +228,10 @@ struct SeqTwine : Module {
     std::atomic<bool> stopThreads{false};
     std::atomic<bool> hasControllers{true};   // false: what is still in the ring is dropped
     std::thread midiThread;
+
+    // mouse and keyboard (SeqMousePanel.inc): events for the audio thread; unfolded panel, kept in the patch
+    MouseRing<stw::Control::MouseEvent> mouseRing;
+    SeqFoldState fold;
 #endif
 
     SeqTwine() {
@@ -440,6 +446,8 @@ struct SeqTwine : Module {
             readInput(midiIn[P_GRID], args.frame, true);
 #if !defined(METAMODULE)
             readInput(midiIn[P_KNOBS], args.frame, !knobInputIsDuplicate());
+            stw::Control::MouseEvent ev;
+            while (ctrl.nPreview < 12 && mouseRing.pop(ev)) ctrl.mouse(ev);
 #endif
             if (reqResync.exchange(false)) ctrl.resync();
             const int slot = reqSlot.exchange(-1);
@@ -759,6 +767,9 @@ struct SeqTwine : Module {
         }
         json_object_set_new(root, "tracks", tracks);
         json_object_set_new(root, "pool", poolToJson(pool));
+#if !defined(METAMODULE)
+        fold.toJson(root);
+#endif
         return root;
     }
 
@@ -846,6 +857,9 @@ struct SeqTwine : Module {
             stw::SoundPool p;
             if (poolFromJson(a, p)) stagePool(p);
         }
+#if !defined(METAMODULE)
+        fold.fromJson(root);
+#endif
         reqResync = true;
     }
 };
@@ -1295,6 +1309,17 @@ struct SeqTwineDisplay : Widget {
         return m->seq.get(p + stw::LK_SYNC - stw::LK_SPD, t, s);
     }
 
+    // page tabs of the last line, clicked with the mouse (VCV Rack)
+    void drawTabs(const stw::Control& c) {
+        const int cur = c.knobPage() < stw::kPages ? stw::pagePadOf(c.page) : -1;      // none in the SAMPLING view
+        for (int p = 0; p < 8; p++) {
+            const bool on = cur == p;
+            fillRect(p * 30.f + 0.7f, 126.5f, 28.6f, 13.f, on ? AMBER : nvgRGB(0x1d, 0x1b, 0x16));
+            if (c.pagePad[p]) strokeRect(p * 30.f + 1.2f, 127.f, 27.6f, 12.f, LIGHT);
+            text(p * 30.f + 15.f, 136.5f, on ? BLACK : stw::pageAvailable(p) ? AMBER : FAINT, NVG_ALIGN_CENTER, stw::pageName(on ? c.page : p));
+        }
+    }
+
     void drawFooter(SeqTwine* m) {
         const stw::Control& c = m->ctrl;
         char b[64];
@@ -1315,10 +1340,21 @@ struct SeqTwineDisplay : Widget {
         const bool fill = m->seq.inFill(t);
         text(238.f, 111.f, fill ? RED : DIM, NVG_ALIGN_RIGHT, fill ? "FILL" : b);
         // line 2: message; on the right, the full name of the scale
-        text(238.f, 122.f, m->seq.scale ? AMBER : DIM, NVG_ALIGN_RIGHT, stw::scaleDef(m->seq.scale).name);
-        if (c.msgAge < 2.f) text(2.f, 122.f, AMBER, NVG_ALIGN_LEFT, c.msg);
+        bool line2 = true;
+        // VCV Rack: the page tabs take the last line; the knob turned is shown on line 2
+        bool scaleName = true;
+        float knobY = 133.f;
+        if (!IS_MM) {
+            drawTabs(c);
+            knobY = 122.f;
+            if (c.msgAge >= 2.f && c.lastKnob >= 0 && c.lastKnobAge < 4.f && stw::knobParam(c.knobPage(), c.lastKnob) >= 0) line2 = false;
+            scaleName = line2 && (c.msgAge >= 2.f || std::strlen(c.msg) < 26);
+        }
+        if (scaleName) text(238.f, 122.f, m->seq.scale ? AMBER : DIM, NVG_ALIGN_RIGHT, stw::scaleDef(m->seq.scale).name);
+        if (!line2) {}
+        else if (c.msgAge < 2.f) text(2.f, 122.f, AMBER, NVG_ALIGN_LEFT, c.msg);
         // line 3: long name and value of the last knob turned
-        if (c.lastKnob >= 0 && c.lastKnobAge < 4.f) {
+        if (c.lastKnob >= 0 && c.lastKnobAge < 4.f && (IS_MM || !line2)) {
             const int pg = c.page;
             const int p = stw::knobParam(pg, c.lastKnob);
             if (p >= 0) {
@@ -1334,12 +1370,12 @@ struct SeqTwineDisplay : Widget {
                                nm, sizeof(nm), nullptr, 0, &si);
                     std::snprintf(b, sizeof(b), "%c %s %d: %s", 'A' + tt, p == stw::P_BANK ? "BANK" : p == stw::P_MODE ? "MODE" : "SOUND",
                                   p == stw::P_TSND ? si + 1 : m->seq.get(p, tt, st) + (p == stw::P_BANK), nm);
-                    text(2.f, 133.f, GREY, NVG_ALIGN_LEFT, b);
+                    text(2.f, knobY, GREY, NVG_ALIGN_LEFT, b);
                     return;
                 }
                 if (c.lastKnobAll) std::snprintf(b, sizeof(b), "ALL %s: %s", stw::def(p).longName, v);
                 else std::snprintf(b, sizeof(b), "%c %s: %s", 'A' + tt, stw::def(p).longName, v);
-                text(2.f, 133.f, GREY, NVG_ALIGN_LEFT, b);
+                text(2.f, knobY, GREY, NVG_ALIGN_LEFT, b);
             }
         }
     }
@@ -1395,7 +1431,7 @@ struct SeqTwineDisplay : Widget {
         if (!m) {
             text(2.f, 10.f, AMBER, NVG_ALIGN_LEFT, "A1 TWIN");
             text(120.f, 39.f, DIM, NVG_ALIGN_CENTER, "8-TRACK TWINE GROOVEBOX");
-            text(120.f, 80.f, DIM, NVG_ALIGN_CENTER, "GRID CH 1 + 16 KNOBS CH 9");
+            text(120.f, 80.f, DIM, NVG_ALIGN_CENTER, IS_MM ? "GRID CH 1 + 16 KNOBS CH 9" : "MOUSE, OR GRID CH 1 + 16 KNOBS CH 9");
             return;
         }
         drawHeader(m);
@@ -1481,6 +1517,7 @@ static void loadPoolDialog(SeqTwine* m) {
 
 #if !defined(METAMODULE)
 // text field of the menu: renames the slot of the selected track's sound
+namespace {    // SeqFM and SeqTwine both have a RenameField
 struct RenameField : ui::TextField {
     SeqTwine* module = nullptr;
     int slot = -1;
@@ -1494,9 +1531,26 @@ struct RenameField : ui::TextField {
         if (!e.getTarget()) ui::TextField::onSelectKey(e);
     }
 };
+}  // namespace
+#endif
+
+#if !defined(METAMODULE)
+// ---------------------------------------------------------------- mouse
+namespace sq = stw;
+#define SEQ_MODULE SeqTwine
+#define SEQ_DISPLAY SeqTwineDisplay
+#include "SeqMousePanel.inc"
 #endif
 
 struct SeqTwineWidget : ModuleWidget {
+#if !defined(METAMODULE)
+    SeqFold fold;
+    SeqMouseLayer* layer = nullptr;
+    void onHoverKey(const HoverKeyEvent& e) override {
+        if (layer && layer->key(e)) { e.consume(this); return; }
+        ModuleWidget::onHoverKey(e);
+    }
+#endif
     SeqTwineWidget(SeqTwine* module) {
         namespace L = seqtwine_layout;
         auto mm = [](L::Pos p) { return mm2px(Vec(p.x, p.y)); };
@@ -1526,6 +1580,16 @@ struct SeqTwineWidget : ModuleWidget {
             addOutput(createOutputCentered<PJ301MPort>(mm(outs[t]), module, SeqTwine::TRACK_OUTPUT + t));
         addChild(createLightCentered<SmallLight<GreenLight>>(mm(L::LED_GRID), module, SeqTwine::GRID_LIGHT));
         addChild(createLightCentered<SmallLight<GreenLight>>(mm(L::LED_KNOBS), module, SeqTwine::KNOBS_LIGHT));
+#if !defined(METAMODULE)
+        fold.init(this, module);
+        layer = new SeqMouseLayer;
+        layer->module = module;
+        layer->fold = &fold;
+        layer->screen = Vec(L::DISPLAY.x, L::DISPLAY.y);
+        layer->unit = L::DISPLAY_SIZE.x / 240.f;
+        layer->box.size = box.size;
+        addChild(layer);
+#endif
     }
 
     void appendContextMenu(Menu* menu) override {

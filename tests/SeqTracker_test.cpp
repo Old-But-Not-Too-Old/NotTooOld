@@ -1078,6 +1078,311 @@ static int clkRun(Seq& s) {
 }
 #include "SeqClock.inc"
 
+// ---------------------------------------------------------------- mouse and keyboard (SeqTrackerMouse.inc)
+struct MouseRig : Rig {
+    typedef Control C;
+    void ev(int what, int act, int i, float v = 0.f) {
+        C::MouseEvent e;
+        e.what = (uint8_t)what; e.act = (uint8_t)act; e.i = (int16_t)i; e.v = v;
+        c.mouse(e);
+        run(64);
+    }
+    void click(int what, int i) { ev(what, C::MA_DOWN, i); run(30000); ev(0, C::MA_UP, 0); }   // slow: still a click
+    void hold(int what, int i) { ev(what, C::MA_HOLD, i); }
+    void drag(int k, float v) { ev(C::MW_CELL, C::MA_START, k); for (int i = 0; i < 10; i++) ev(C::MW_CELL, C::MA_MOVE, k, v / 10.f); }
+    void twice(int k) { ev(C::MW_CELL, C::MA_DEFAULT, k); }
+    void esc() { ev(0, C::MA_RELEASE_ALL, 0); }
+};
+static void testMouse() {
+    typedef Control C;
+    std::unique_ptr<MouseRig> r(new MouseRig);
+    Control& c = r->c;
+    // lines: click = on / off, right click = held (knobs), let go without erasing
+    r->click(C::MW_PAD, 8 * 2 + 1);
+    CHECK(!r->line(1, 2).empty() && c.nHeld == 0 && !c.ms.any() && c.selected == 1);
+    r->hold(C::MW_PAD, 8 * 2 + 1);
+    CHECK(c.nHeld == 1 && c.ms.pad[17] && r->led(17) == L_RED);
+    r->drag(1, -0.5f);
+    NEAR(r->line(1, 2).vel, 100 - 63.5, 1.0);
+    r->twice(1);
+    CHECK(r->line(1, 2).vel == 100);
+    r->drag(4, 1.f);
+    CHECK(r->line(1, 2).cmd[0] == kCmds - 1);
+    r->drag(5, -1.f);
+    CHECK(r->line(1, 2).val[0] == 0);
+    r->twice(5);
+    CHECK(r->line(1, 2).val[0] == cmdDef(kCmds - 1).def);
+    r->twice(4);
+    CHECK(r->line(1, 2).cmd[0] == 0);
+    r->hold(C::MW_PAD, 8 * 2 + 1);
+    CHECK(c.nHeld == 0 && !r->line(1, 2).empty() && !c.ms.any());
+    r->hold(C::MW_PAD, 17);
+    r->esc();
+    CHECK(!r->line(1, 2).empty() && !c.ms.any());
+    // a slow drag is not lost
+    r->ev(C::MW_CELL, C::MA_START, 1);
+    const int fresh = r->seq.track[1].fresh.vel;
+    for (int i = 0; i < 100; i++) r->ev(C::MW_CELL, C::MA_MOVE, 1, -0.001f);
+    NEAR(r->seq.track[1].fresh.vel, fresh - 12.7, 1.0);
+    // two lines held, the second one follows
+    r->click(C::MW_PAD, 8 * 4 + 3);
+    r->hold(C::MW_PAD, 17);
+    r->hold(C::MW_PAD, 35);
+    const int v0 = r->line(1, 2).vel, v1 = r->line(3, 4).vel;
+    r->drag(1, -0.2f);
+    CHECK(r->line(1, 2).vel < v0 && r->line(1, 2).vel - v0 == r->line(3, 4).vel - v1);
+    // UNDO with lines held: they are let go, then the undo
+    r->click(C::MW_LETTER, B_CLEAR);
+    CHECK(c.nHeld == 0 && r->line(1, 2).vel == v0);
+    r->click(C::MW_LETTER, B_COPY);
+    CHECK(r->line(1, 2).vel < v0);
+    // COPY held by the mouse
+    r->hold(C::MW_LETTER, B_COPY);
+    r->click(C::MW_PAD, 17);
+    r->click(C::MW_PAD, 8 * 6 + 5);
+    CHECK(r->line(5, 6).vel == r->line(1, 2).vel && !r->line(5, 6).empty());
+    r->hold(C::MW_LETTER, B_COPY);
+    CHECK(!c.right[B_COPY] && c.copyFrom < 0 && !r->line(5, 6).empty());     // no redo, no undo
+    // CLEAR held: line, then the pattern of a track
+    r->hold(C::MW_LETTER, B_CLEAR);
+    r->click(C::MW_PAD, 8 * 6 + 5);
+    CHECK(r->line(5, 6).empty());
+    r->click(C::MW_TOP, 3);
+    CHECK(r->line(3, 4).empty());
+    r->esc();
+    CHECK(!c.right[B_CLEAR] && r->line(3, 4).empty() && r->line(5, 6).empty());
+    // mute: beside the screen, or F held + track
+    r->ev(C::MW_MUTE, C::MA_DOWN, 6);
+    CHECK(r->seq.track[6].mute && c.selected != 6);
+    r->hold(C::MW_LETTER, B_PERF);
+    r->click(C::MW_TOP, 6);
+    CHECK(!r->seq.track[6].mute);
+    // views: a click changes the view and lets go of the one held
+    r->click(C::MW_LETTER, B_TRCK);
+    CHECK(c.view == V_TRCK && !c.right[B_PERF] && c.gridView() == V_TRCK);
+    r->ev(C::MW_TRACK, C::MA_DOWN, 1);
+    r->hold(C::MW_PAD, 8 * 2);
+    CHECK(c.nHeld == 1 && c.heldTrack() == 1 && c.heldLine() == 2);
+    r->ev(C::MW_TRACK, C::MA_DOWN, 2);
+    CHECK(c.nHeld == 0 && !c.ms.any() && c.selected == 2 && !r->line(1, 2).empty());
+    r->hold(C::MW_LETTER, B_TRCK);                 // last line
+    r->click(C::MW_PAD, 8 * 7 + 2);
+    CHECK(r->seq.track[2].p().last == 23);
+    r->esc();
+    r->hold(C::MW_LETTER, B_LINE);                  // plan
+    r->click(C::MW_PAD, 8 * 1 + 4);
+    CHECK(c.linePage == 1 && c.selected == 4 && c.gridView() == V_PLAN);
+    r->hold(C::MW_LETTER, B_LINE);
+    CHECK(c.view == V_TRCK && c.gridView() == V_TRCK);
+    // arrows: pages, both = follow, DOWN = all the lines
+    r->click(C::MW_ARROW, AR_LEFT);
+    CHECK(c.linePage == 0);
+    r->hold(C::MW_ARROW, AR_RIGHT);
+    r->click(C::MW_ARROW, AR_LEFT);
+    CHECK(r->seq.follow && c.linePage == 0 && !c.arrow[AR_LEFT] && !c.arrow[AR_RIGHT] && !c.ms.any());
+    r->hold(C::MW_ARROW, AR_LEFT);
+    r->click(C::MW_ARROW, AR_RIGHT);
+    CHECK(!r->seq.follow);
+    r->click(C::MW_LETTER, B_LINE);
+    r->click(C::MW_PAD, 0);
+    r->click(C::MW_PAD, 8);
+    r->ev(C::MW_TRACK, C::MA_DOWN, 0);
+    r->hold(C::MW_ARROW, AR_DOWN);
+    r->drag(1, -1.f);
+    CHECK(r->line(0, 0).vel == 0 && r->line(0, 1).vel == 0);
+    r->esc();
+    r->hold(C::MW_ARROW, AR_UP);                    // never held
+    CHECK(c.togglePlay && !c.ms.any());
+    c.togglePlay = false;
+    // KEYS: a note while pressed, held with the right button
+    r->click(C::MW_LETTER, B_KEYS);
+    CHECK(c.view == V_KEYS);
+    r->ev(C::MW_PAD, C::MA_DOWN, 60);
+    CHECK(c.keyTrack[60] == 0 && r->seq.outY[0] > 1.f);
+    r->ev(0, C::MA_UP, 0);
+    r->run(STEP);
+    CHECK(c.keyTrack[60] < 0 && r->seq.outY[0] < 1.f);
+    r->hold(C::MW_PAD, 60);
+    r->run(3 * STEP);
+    CHECK(r->seq.outY[0] > 1.f);
+    r->click(C::MW_LETTER, B_KEYS);                 // REC: the note is let go
+    r->run(STEP);
+    CHECK(c.rec && r->seq.outY[0] < 1.f);
+    r->hold(C::MW_LETTER, B_LINE);
+    r->esc();
+    c.cursor = 5;
+    r->click(C::MW_PAD, 58);
+    CHECK(!r->line(0, 5).empty() && c.cursor == 6);
+    // PERF: while pressed, or held
+    r->click(C::MW_LETTER, B_PERF);
+    CHECK(c.view == V_PERF && !c.rec);
+    r->ev(C::MW_PAD, C::MA_DOWN, 8 * 3);
+    CHECK(r->seq.perf.fx[0] == 3);
+    r->ev(0, C::MA_UP, 0);
+    CHECK(r->seq.perf.fx[0] < 0);
+    r->hold(C::MW_PAD, 8 * 3);
+    r->hold(C::MW_PAD, 8 * 2 + 4);
+    CHECK(r->seq.perf.fx[0] == 3 && r->seq.perf.fx[4] == 2);
+    r->click(C::MW_TOP, 2);
+    CHECK(!((r->seq.perf.mask >> 2) & 1));
+    r->hold(C::MW_PAD, 8 * 3);
+    CHECK(r->seq.perf.fx[0] < 0 && r->seq.perf.fx[4] == 2);
+    r->click(C::MW_LETTER, B_PERF);
+    CHECK(r->seq.perf.fx[4] < 0 && !c.ms.any());
+    // PATT: ask, chain, settings of the pattern held
+    r->click(C::MW_LETTER, B_PATT);
+    r->click(C::MW_PAD, 8 * 2);
+    CHECK(r->seq.track[0].target == 2);
+    r->hold(C::MW_PAD, 8 * 4);
+    r->drag(0, 1.f);
+    CHECK(r->seq.track[0].pat[4].rep == kReps - 1);
+    r->hold(C::MW_PAD, 8 * 4);
+    CHECK(r->seq.track[0].target == 2 && c.patHeld[0] < 0);     // let go: not asked
+    r->hold(C::MW_PAD, 8 * 1);
+    r->click(C::MW_PAD, 8 * 3);
+    CHECK(r->seq.track[0].chained() && r->seq.track[0].chainLo == 1 && r->seq.track[0].chainHi == 3);
+    r->esc();
+    CHECK(r->seq.track[0].chained());
+    r->hold(C::MW_LETTER, B_PATT);                  // all the tracks
+    r->click(C::MW_PAD, 8 * 5 + 6);
+    CHECK(r->seq.track[0].target == 5 && r->seq.track[7].target == 5);
+    r->hold(C::MW_LETTER, B_COPY);                  // C + H: a row to another
+    r->click(C::MW_PAD, 0);
+    r->click(C::MW_PAD, 8 * 7);
+    r->esc();
+    CHECK(!r->seq.track[1].pat[7].line[2].empty() && !c.right[B_PATT] && !c.right[B_COPY]);
+    // pads of the knob controller: pages, FILL, SONG, PRESETS
+    r->click(C::MW_PAGE, PG_SETUP);
+    CHECK(c.view == V_LINE && c.knobPage() == PG_SETUP);
+    r->ev(C::MW_PAGE, C::MA_DOWN, kFillPad);
+    CHECK(c.fillHeld);
+    r->ev(0, C::MA_UP, 0);
+    CHECK(!c.fillHeld);
+    r->hold(C::MW_PAGE, kFillPad);
+    CHECK(c.fillHeld);
+    r->hold(C::MW_PAGE, kFillPad);
+    CHECK(!c.fillHeld);
+    r->hold(C::MW_PAGE, kSongPad);
+    CHECK(c.view == V_SONG && !c.ms.any());
+    r->click(C::MW_PAD, 0);
+    CHECK(r->seq.song[0].row == 1);
+    r->hold(C::MW_PAD, 0);
+    r->drag(1, 1.f);
+    CHECK(r->seq.song[0].rep == kReps - 1);
+    r->click(C::MW_ARROW, AR_UP);
+    CHECK(c.togglePlay && r->seq.songOn);
+    c.togglePlay = false;
+    r->hold(C::MW_PAD, 0);
+    CHECK(r->seq.song[0].row == 1 && c.stepFirst < 0);
+    r->click(C::MW_PAGE, kSongPad);
+    CHECK(!r->seq.songOn);
+    r->click(C::MW_PAGE, kPresetPad);
+    CHECK(c.view == V_PRES);
+    r->hold(C::MW_LETTER, B_COPY);
+    r->click(C::MW_PAD, 9);
+    r->esc();
+    CHECK(c.presetFull[9]);
+    r->click(C::MW_LETTER, B_LINE);
+    r->hold(C::MW_PAD, 8 * 3 + 3);
+    CHECK(c.nHeld == 1);
+    r->click(C::MW_PAGE, kPresetPad);
+    CHECK(!c.ms.any() && c.nHeld == 0);
+    r->click(C::MW_PAD, 9);
+    CHECK(c.presetNow == 9);
+    // GEN: tracks beside the screen, MAGIC
+    r->click(C::MW_LETTER, B_GEN);
+    r->ev(C::MW_TRACK, C::MA_DOWN, 5);
+    CHECK(c.view == V_GEN && c.genMask == 32 && c.selected == 5);
+    r->drag(1, 0.3f);
+    CHECK(!r->seq.track[5].p().empty());
+    r->hold(C::MW_LETTER, B_GEN);
+    r->click(C::MW_TOP, 7);
+    CHECK(!r->seq.track[7].p().empty() && c.genMask == 128);
+    r->esc();
+    // keyboard: real press times
+    r->ev(C::MW_LETTER, C::MA_KEY_DOWN, B_PATT);
+    r->run(30000);
+    CHECK(c.gridView() == V_PATT);
+    r->ev(C::MW_LETTER, C::MA_KEY_UP, B_PATT);
+    CHECK(c.view == V_GEN);
+    r->ev(C::MW_LETTER, C::MA_KEY_DOWN, B_LINE);
+    r->ev(C::MW_LETTER, C::MA_KEY_UP, B_LINE);
+    CHECK(c.view == V_LINE);
+    // out of range: nothing
+    for (int w = 0; w < 12; w++) for (int a = 0; a < 9; a++) { r->ev(w, a, -1); r->ev(w, a, 200); }
+    r->esc();
+    CHECK(!c.ms.any());
+}
+// the controllers leave for another module: what the mouse holds stays, what they held goes
+static void testMouseSlots() {
+    typedef Control C;
+    std::unique_ptr<MouseRig> r(new MouseRig);
+    Control& c = r->c;
+    r->click(C::MW_PAD, 0);
+    r->click(C::MW_PAD, 9);
+    r->hold(C::MW_PAD, 9);
+    r->pad(0, 0, true);
+    CHECK(c.nHeld == 2);
+    c.midiIn(0xB9, 21, 64);                         // a message on channel 10: slot 2
+    if (c.focus.here()) { c.setSlot(3); c.setSlot(0); }
+    c.releaseControls();
+    r->run(64);
+    CHECK(c.nHeld == 1 && c.order[0] == 9 && c.ms.pad[9] && c.cell[0] < 0 && !r->line(0, 0).empty());
+    const int v = r->line(1, 1).vel;
+    r->drag(1, -0.3f);
+    CHECK(r->line(1, 1).vel < v);
+    r->hold(C::MW_PAD, 9);
+    CHECK(c.nHeld == 0 && !r->line(1, 1).empty());
+    // a view shown by the controllers goes, FILL held by the mouse stays
+    r->hold(C::MW_PAGE, kFillPad);
+    c.right[B_PATT] = true;
+    c.topHeld[3] = true;
+    c.releaseControls();
+    CHECK(c.fillHeld && !c.right[B_PATT] && !c.topHeld[3]);
+    r->esc();
+    CHECK(!c.fillHeld);
+    // temporary effects: held by the mouse, both the view and the pad stay
+    r->hold(C::MW_LETTER, B_PERF);
+    r->hold(C::MW_PAD, 8 * 4 + 2);
+    c.releaseControls();
+    r->run(64);
+    CHECK(r->seq.perf.fx[2] == 4 && c.gridView() == V_PERF);
+    r->esc();
+    CHECK(r->seq.perf.fx[2] < 0 && c.gridView() == V_LINE);
+}
+// anything in any order: nothing stays held, no pad held twice
+static void testMouseRandom() {
+    typedef Control C;
+    uint32_t x = 12345;
+    auto rnd = [&](int n) { x = x * 1664525u + 1013904223u; return (int)((x >> 16) % (uint32_t)n); };
+    for (int pass = 0; pass < 6; pass++) {
+        std::unique_ptr<MouseRig> r(new MouseRig);
+        Control& c = r->c;
+        if (pass & 1) r->start();
+        for (int k = 0; k < 4000; k++) {
+            r->n = 0;
+            const int what = rnd(9), i = rnd(what == C::MW_PAD ? 64 : what == C::MW_CELL ? 16 : what == C::MW_ARROW ? 4 : 8);
+            if (rnd(8) == 0) {                      // the controllers meanwhile
+                if (rnd(2)) r->pad(rnd(8), rnd(9), rnd(2)); else r->cc(rnd(16), rnd(128));
+            } else if (rnd(60) == 0) c.releaseControls();
+            else r->ev(what, rnd(40) ? rnd(8) : (int)C::MA_RELEASE_ALL, i, rnd(200) / 100.f - 1.f);
+            r->run(32);                             // a tick: the mouse forgets what the controllers released
+            bool ok = c.nHeld >= 0 && c.nHeld <= 64;
+            int n = 0;
+            for (int p = 0; p < 64; p++) { n += c.cell[p] >= 0; if (c.ms.pad[p] && !c.padHeld(p)) ok = false; }
+            if (n != c.nHeld) ok = false;
+            for (int b = 0; b < 8; b++) if (c.ms.letter[b] && !c.right[b]) ok = false;
+            CHECK(ok);
+            if (!ok) return;
+        }
+        r->esc();
+        c.releaseControls();
+        r->run(64);
+        CHECK(!c.ms.any() && c.nHeld == 0 && !c.fillHeld && c.stepFirst < 0);
+        for (int b = 0; b < 8; b++) CHECK(!c.right[b]);
+    }
+}
+
 int main() {
     testNotes();
     testTypes();
@@ -1095,6 +1400,9 @@ int main() {
     testPresets();
     testMetro();
     testNames();
+    testMouse();
+    testMouseSlots();
+    testMouseRandom();
     cpu();
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;

@@ -173,6 +173,10 @@ struct Control {
     float refreshTimer = 0.f, blink = 0.f;
 
     Control() {
+#if !defined(METAMODULE)
+        std::memset(wantGrid, L_OFF, sizeof(wantGrid));     // drawn on the panel
+        std::memset(wantKnob, L_OFF, sizeof(wantKnob));
+#endif
         for (int i = 0; i < 64; i++) cell[i] = keyTrack[i] = -1;
         for (int t = 0; t < kTracks; t++) patHeld[t] = lastKey[t] = -1;
         for (int f = 0; f < kPerf; f++) perfLock[f] = -1;
@@ -270,6 +274,9 @@ struct Control {
         if (was) resync();
     }
     void releaseControls() {
+#if !defined(METAMODULE)
+        if (ms.any()) { releaseControllers(); return; }    // the mouse holds something: it stays held
+#endif
         if (right[B_PERF] && view != V_PERF) perfOff();    // temporary effects
         for (int i = 0; i < 64; i++) perfAt[i] = 0;
         perfUpdate();
@@ -279,6 +286,10 @@ struct Control {
         fillHeld = false;
         copyFrom = presetAsk = -1;
     }
+
+#if !defined(METAMODULE)
+#include "SeqTrackerMouse.inc"
+#endif
 
     // ------------------------------------------------------------ MIDI in
     Source midiIn(uint8_t s, uint8_t d1, uint8_t d2) {
@@ -309,19 +320,7 @@ struct Control {
                 } else if (d1 >= 114 && d1 <= 117) arrowIn(d1 - 114, d2 > 0);
             } else if (on || off) {
                 const int p = d1 >= 9 && d1 <= 12 ? d1 - 9 : d1 >= 25 && d1 <= 28 ? 4 + d1 - 25 : -1;
-                if (p == kFillPad) { fillHeld = on; if (on) message("FILL"); }
-                else if (off) {}
-                else if (p >= 0 && p < kPages) { if (view >= V_GEN || view == V_PATT) setView(V_LINE); page = p; resetFrac(); }
-                else if (p == kSongPad) {
-                    rec = false;
-                    if (view != V_SONG) setView(V_SONG);
-                    else setSong(!seq->songOn);
-                } else if (p == kPresetPad && right[B_CLEAR]) {
-                    useRight();
-                    if (presetAsk == kAskNew) startNew();
-                    else { presetAsk = kAskNew; message("CLEAR ALL BUT PRESETS? AGAIN = YES"); }
-                } else if (p == kPresetPad) { rec = false; setView(V_PRES); }
-                else if (p >= 0) message("NOTHING ON THIS PAD");
+#include "SeqTrackerKnobPads.inc"
             }
         }
         return src;
@@ -742,6 +741,16 @@ struct Control {
         if (r1 > r0) return v + (top - v) * (float)(r1 - r0) / (float)(127 - r0);
         return v - v * (float)(r0 - r1) / (float)r0;
     }
+    // ... or dragged with the mouse (VCV Rack): the value follows, r0 and r1 are not used
+    float moved(float v, int n, int r0, int r1) const {
+#if !defined(METAMODULE)
+        if (ms.turning) {
+            const float x = v + ms.delta * (float)(n - 1);
+            return x < 0.f ? 0.f : x > (float)(n - 1) ? (float)(n - 1) : x;
+        }
+#endif
+        return scaled(v, n, r0, r1);
+    }
     // line and track a knob acts on (line -1: values of the new lines)
     int knobLine(int p) const { return isLineParam(p) ? heldLine() : -1; }
     int trackOf(int k) const { return knobPage() == PG_ROW || knobPage() == PG_PERF || knobPage() == PG_PATT ? k % 8 : knobPage() == PG_LINE ? heldTrack() : selected; }
@@ -907,7 +916,7 @@ struct Control {
         const int n = count(p, t, ref);
         if (n < 2) return;
         const int cur = get(p, t, ref);
-        const float nf = scaled(cur + frac[k], n, r0, r1);
+        const float nf = moved(cur + frac[k], n, r0, r1);
         const int nv = clampi((int)std::floor(nf + 0.5f), 0, n - 1);
         frac[k] = nf - nv;
         if (frac[k] > 0.5f || frac[k] < -0.5f) frac[k] = 0.f;
@@ -1010,6 +1019,9 @@ struct Control {
             patScan = (patScan + 1) % (kTracks * kPatterns);
         }
         refreshTimer += dt;
+#if !defined(METAMODULE)
+        mouseSync();
+#endif
         computeLeds();
         if (!focus.here()) return;
         if (focusWait > 0.f) {

@@ -32,6 +32,8 @@
 #include "system/time.hh"
 #include "threads/async_thread.hh"
 #else
+#include "SeqFoldState.hpp"
+#include "SeqMouseRing.hpp"
 #include <osdialog.h>
 #include <chrono>
 #include <mutex>
@@ -147,6 +149,10 @@ struct SeqSampler : Module {
     std::atomic<bool> stopThreads{false};
     std::atomic<bool> hasControllers{true};   // false: what is still in the ring is dropped
     std::thread midiThread, loaderThread;
+
+    // mouse and keyboard (SeqMousePanel.inc): events for the audio thread; unfolded panel, kept in the patch
+    MouseRing<ss::Control::MouseEvent> mouseRing;
+    SeqFoldState fold;
 #endif
 
     SeqSampler() {
@@ -304,6 +310,8 @@ struct SeqSampler : Module {
             readInput(midiIn[P_GRID], args.frame, true);
 #if !defined(METAMODULE)
             readInput(midiIn[P_KNOBS], args.frame, !knobInputIsDuplicate());
+            ss::Control::MouseEvent ev;
+            while (ctrl.nPreview < 12 && mouseRing.pop(ev)) ctrl.mouse(ev);
 #endif
             if (reqResync.exchange(false)) ctrl.resync();
             const int slot = reqSlot.exchange(-1);
@@ -692,6 +700,9 @@ struct SeqSampler : Module {
         }
         pool.uiLeave();
         json_object_set_new(root, "samples", samples);
+#if !defined(METAMODULE)
+        fold.toJson(root);
+#endif
         return root;
     }
 
@@ -793,6 +804,9 @@ struct SeqSampler : Module {
             const char* path = json_string_value(json_array_get(e, 1));
             if (slot >= 0 && slot < ss::kSlots && path) pool.requestFile(slot, path);
         }
+#if !defined(METAMODULE)
+        fold.fromJson(root);
+#endif
         reqResync = true;
     }
 };
@@ -1286,6 +1300,17 @@ struct SeqSamplerDisplay : Widget {
     }
     static int stepViewHeld(SeqSampler* m) { return ss::stepView(m->ctrl.mode) ? m->ctrl.firstHeld() : -1; }
 
+    // page tabs of the last line, clicked with the mouse (VCV Rack)
+    void drawTabs(const ss::Control& c) {
+        const int cur = c.knobPage() < ss::kPages ? ss::pagePadOf(c.page) : -1;      // none in the SAMPLING view
+        for (int p = 0; p < 8; p++) {
+            const bool on = cur == p;
+            fillRect(p * 30.f + 0.7f, 126.5f, 28.6f, 13.f, on ? AMBER : nvgRGB(0x1d, 0x1b, 0x16));
+            if (c.pagePad[p]) strokeRect(p * 30.f + 1.2f, 127.f, 27.6f, 12.f, nvgRGB(0xe0, 0xe0, 0xe4));
+            text(p * 30.f + 15.f, 136.5f, on ? BLACK : ss::pageAvailable(p) ? AMBER : FAINT, NVG_ALIGN_CENTER, ss::pageName(on ? c.page : p));
+        }
+    }
+
     void drawFooter(SeqSampler* m) {
         const ss::Control& c = m->ctrl;
         char b[64];
@@ -1310,9 +1335,20 @@ struct SeqSamplerDisplay : Widget {
         const bool fill = m->seq.inFill(t);
         text(238.f, 111.f, fill ? RED : DIM, NVG_ALIGN_RIGHT, fill ? "FILL" : b);
         // line 2: message, or loading / last error; on the right, the full name of the scale
-        text(238.f, 122.f, m->seq.scale ? AMBER : DIM, NVG_ALIGN_RIGHT, ss::scaleDef(m->seq.scale).name);
+        bool line2 = true;
+        // VCV Rack: the page tabs take the last line; the knob turned is shown on line 2
+        bool scaleName = true;
+        float knobY = 133.f;
+        if (!IS_MM) {
+            drawTabs(c);
+            knobY = 122.f;
+            if (c.msgAge >= 2.f && c.lastKnob >= 0 && c.lastKnobAge < 4.f && ss::knobParam(c.knobPage(), c.lastKnob) >= 0) line2 = false;
+            scaleName = line2 && !sampling && (c.msgAge >= 2.f || std::strlen(c.msg) < 26);
+        }
+        if (scaleName) text(238.f, 122.f, m->seq.scale ? AMBER : DIM, NVG_ALIGN_RIGHT, ss::scaleDef(m->seq.scale).name);
         const int pending = m->pool.pending.load(), cur = m->pool.current.load();
-        if (c.msgAge < 2.f) text(2.f, 122.f, AMBER, NVG_ALIGN_LEFT, c.msg);
+        if (!line2) {}
+        else if (c.msgAge < 2.f) text(2.f, 122.f, AMBER, NVG_ALIGN_LEFT, c.msg);
         else if (cur >= 0 || pending > 0) {
             std::snprintf(b, sizeof(b), "LOADING SLOT %03d (%d MORE)", cur + 1, pending);
             text(2.f, 122.f, AMBER, NVG_ALIGN_LEFT, b);
@@ -1327,9 +1363,9 @@ struct SeqSamplerDisplay : Widget {
             const std::string d = m->pool.getRecordDir();
             const size_t keep = 44;
             std::snprintf(b, sizeof(b), "%s%s", d.size() > keep ? "..." : "", d.size() > keep ? d.c_str() + d.size() - (keep - 3) : d.c_str());
-            text(2.f, 133.f, GREY, NVG_ALIGN_LEFT, b);
+            if (IS_MM || (c.msgAge >= 2.f && cur < 0 && pending <= 0 && !m->pool.lastError.load())) text(2.f, knobY, GREY, NVG_ALIGN_LEFT, b);
         }
-        if (c.lastKnob >= 0 && c.lastKnobAge < 4.f) {
+        if (c.lastKnob >= 0 && c.lastKnobAge < 4.f && (IS_MM || !line2)) {
             const int p = lp;
             if (p >= 0) {
                 char v[12];
@@ -1339,7 +1375,7 @@ struct SeqSamplerDisplay : Widget {
                 ss::formatValue(p, m->seq.get(p, tt, onStep ? s0 : -1), v, sizeof(v), m->seq.scale, syncFor(m, p, tt, onStep ? s0 : -1));
                 if (c.lastKnobAll) std::snprintf(b, sizeof(b), "ALL %s: %s", ss::def(p).longName, v);
                 else std::snprintf(b, sizeof(b), "%c %s: %s", 'A' + tt, ss::def(p).longName, v);
-                text(2.f, 133.f, GREY, NVG_ALIGN_LEFT, b);
+                text(2.f, knobY, GREY, NVG_ALIGN_LEFT, b);
             }
         }
     }
@@ -1422,7 +1458,7 @@ struct SeqSamplerDisplay : Widget {
         if (!m) {
             text(2.f, 10.f, AMBER, NVG_ALIGN_LEFT, "AA TRIG");
             text(120.f, 39.f, DIM, NVG_ALIGN_CENTER, "8-TRACK SAMPLE GROOVEBOX");
-            text(120.f, 80.f, DIM, NVG_ALIGN_CENTER, "GRID CH 1 + 16 KNOBS CH 9");
+            text(120.f, 80.f, DIM, NVG_ALIGN_CENTER, IS_MM ? "GRID CH 1 + 16 KNOBS CH 9" : "MOUSE, OR GRID CH 1 + 16 KNOBS CH 9");
             return;
         }
         m->pool.uiEnter();
@@ -1560,7 +1596,23 @@ static void sampleRootDialog(SeqSampler* m) {
 }
 #endif
 
+#if !defined(METAMODULE)
+// ---------------------------------------------------------------- mouse
+namespace sq = ss;
+#define SEQ_MODULE SeqSampler
+#define SEQ_DISPLAY SeqSamplerDisplay
+#include "SeqMousePanel.inc"
+#endif
+
 struct SeqSamplerWidget : ModuleWidget {
+#if !defined(METAMODULE)
+    SeqFold fold;
+    SeqMouseLayer* layer = nullptr;
+    void onHoverKey(const HoverKeyEvent& e) override {
+        if (layer && layer->key(e)) { e.consume(this); return; }
+        ModuleWidget::onHoverKey(e);
+    }
+#endif
     SeqSamplerWidget(SeqSampler* module) {
         namespace L = seqsampler_layout;
         auto mm = [](L::Pos p) { return mm2px(Vec(p.x, p.y)); };
@@ -1592,6 +1644,16 @@ struct SeqSamplerWidget : ModuleWidget {
             addOutput(createOutputCentered<PJ301MPort>(mm(outs[t]), module, SeqSampler::TRACK_OUTPUT + t));
         addChild(createLightCentered<SmallLight<GreenLight>>(mm(L::LED_GRID), module, SeqSampler::GRID_LIGHT));
         addChild(createLightCentered<SmallLight<GreenLight>>(mm(L::LED_KNOBS), module, SeqSampler::KNOBS_LIGHT));
+#if !defined(METAMODULE)
+        fold.init(this, module);
+        layer = new SeqMouseLayer;
+        layer->module = module;
+        layer->fold = &fold;
+        layer->screen = Vec(L::DISPLAY.x, L::DISPLAY.y);
+        layer->unit = L::DISPLAY_SIZE.x / 240.f;
+        layer->box.size = box.size;
+        addChild(layer);
+#endif
     }
 
     void appendContextMenu(Menu* menu) override {

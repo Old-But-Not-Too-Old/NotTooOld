@@ -32,6 +32,8 @@
 #include "filesystem/async_filebrowser.hh"
 #include "system/time.hh"
 #else
+#include "SeqFoldState.hpp"
+#include "SeqMouseRing.hpp"
 #include <osdialog.h>
 #include <chrono>
 #include <mutex>
@@ -211,6 +213,10 @@ struct SeqFM : Module {
     std::atomic<bool> stopThreads{false};
     std::atomic<bool> hasControllers{true};   // false: what is still in the ring is dropped
     std::thread midiThread;
+
+    // mouse and keyboard (SeqMousePanel.inc): events for the audio thread; unfolded panel, kept in the patch
+    MouseRing<sfm::Control::MouseEvent> mouseRing;
+    SeqFoldState fold;
 #endif
 
     SeqFM() {
@@ -353,6 +359,8 @@ struct SeqFM : Module {
             readInput(midiIn[P_GRID], args.frame, true);
 #if !defined(METAMODULE)
             readInput(midiIn[P_KNOBS], args.frame, !knobInputIsDuplicate());
+            sfm::Control::MouseEvent ev;
+            while (ctrl.nPreview < 12 && mouseRing.pop(ev)) ctrl.mouse(ev);
 #endif
             if (reqResync.exchange(false)) ctrl.resync();
             const int slot = reqSlot.exchange(-1);
@@ -687,6 +695,9 @@ struct SeqFM : Module {
         }
         json_object_set_new(root, "tracks", tracks);
         json_object_set_new(root, "pool", poolToJson(pool));
+#if !defined(METAMODULE)
+        fold.toJson(root);
+#endif
         return root;
     }
 
@@ -768,6 +779,9 @@ struct SeqFM : Module {
             sfm::SoundPool p;
             if (poolFromJson(a, p)) stagePool(p);
         }
+#if !defined(METAMODULE)
+        fold.fromJson(root);
+#endif
         reqResync = true;
     }
 };
@@ -1266,6 +1280,22 @@ struct SeqFMDisplay : Widget {
         std::snprintf(b, sizeof(b), "%s%s", sfm::gridModeName(c.mode), c.mode == sfm::GM_SOUNDS && c.soundsPage ? " 2" : "");
         const bool fill = m->seq.inFill(t);
         text(238.f, 111.f, fill ? RED : DIM, NVG_ALIGN_RIGHT, fill ? "FILL" : b);
+#if !defined(METAMODULE)
+        // VCV Rack: the page tabs take the last line; the knob turned is shown on line 2
+        for (int p = 0; p < 8; p++) {
+            const bool on = sfm::pagePadOf(c.page) == p;
+            fillRect(p * 30.f + 0.7f, 126.5f, 28.6f, 13.f, on ? AMBER : nvgRGB(0x1d, 0x1b, 0x16));
+            if (c.pagePad[p]) strokeRect(p * 30.f + 1.2f, 127.f, 27.6f, 12.f, LIGHT);
+            text(p * 30.f + 15.f, 136.5f, on ? BLACK : AMBER, NVG_ALIGN_CENTER, sfm::pageName(on ? c.page : p));
+        }
+        if (c.msgAge >= 2.f && c.lastKnob >= 0 && c.lastKnobAge < 4.f && sfm::knobParam(c.page, c.lastKnob) >= 0) {
+            drawLastKnob(m, 122.f);
+            return;
+        }
+        if (c.msgAge >= 2.f || std::strlen(c.msg) < 26)
+            text(238.f, 122.f, m->seq.scale ? AMBER : DIM, NVG_ALIGN_RIGHT, sfm::scaleDef(m->seq.scale).name);
+        if (c.msgAge < 2.f) text(2.f, 122.f, AMBER, NVG_ALIGN_LEFT, c.msg);
+#else
         // line 2: message; on the right, the full name of the scale
         text(238.f, 122.f, m->seq.scale ? AMBER : DIM, NVG_ALIGN_RIGHT, sfm::scaleDef(m->seq.scale).name);
         if (c.msgAge < 2.f) text(2.f, 122.f, AMBER, NVG_ALIGN_LEFT, c.msg);
@@ -1283,7 +1313,23 @@ struct SeqFMDisplay : Widget {
                 text(2.f, 133.f, GREY, NVG_ALIGN_LEFT, b);
             }
         }
+#endif
     }
+
+#if !defined(METAMODULE)
+    // long name and value of the last knob turned
+    void drawLastKnob(SeqFM* m, float y) {
+        const sfm::Control& c = m->ctrl;
+        const int p = sfm::knobParam(c.page, c.lastKnob), t = sfm::knobTrack(c.page, c.lastKnob, c.selected);
+        const int s0 = stepViewHeld(m);
+        const int s = s0 >= 0 && c.page != sfm::PG_MIX && (sfm::isStepParam(p) || sfm::isLockable(p)) ? s0 : -1;
+        char b[64], v[12];
+        sfm::formatValue(p, m->seq.get(p, t, s), v, sizeof(v), m->seq.scale, syncFor(m, p, t, s));
+        if (c.lastKnobAll) std::snprintf(b, sizeof(b), "ALL %s: %s", sfm::def(p).longName, v);
+        else std::snprintf(b, sizeof(b), "%c %s: %s", 'A' + t, sfm::def(p).longName, v);
+        text(2.f, y, GREY, NVG_ALIGN_LEFT, b);
+    }
+#endif
 
     void drawHeader(SeqFM* m) {
         const sfm::Control& c = m->ctrl;
@@ -1336,7 +1382,7 @@ struct SeqFMDisplay : Widget {
         if (!m) {
             text(2.f, 10.f, AMBER, NVG_ALIGN_LEFT, "A1 SYN1");
             text(120.f, 39.f, DIM, NVG_ALIGN_CENTER, "8-TRACK FM GROOVEBOX");
-            text(120.f, 80.f, DIM, NVG_ALIGN_CENTER, "GRID CH 1 + 16 KNOBS CH 9");
+            text(120.f, 80.f, DIM, NVG_ALIGN_CENTER, IS_MM ? "GRID CH 1 + 16 KNOBS CH 9" : "MOUSE, OR GRID CH 1 + 16 KNOBS CH 9");
             return;
         }
         drawHeader(m);
@@ -1423,6 +1469,7 @@ static void loadPoolDialog(SeqFM* m) {
 
 #if !defined(METAMODULE)
 // text field of the menu: renames the slot of the selected track's sound
+namespace {    // SeqFM and SeqTwine both have a RenameField
 struct RenameField : ui::TextField {
     SeqFM* module = nullptr;
     int slot = -1;
@@ -1436,9 +1483,26 @@ struct RenameField : ui::TextField {
         if (!e.getTarget()) ui::TextField::onSelectKey(e);
     }
 };
+}  // namespace
+#endif
+
+#if !defined(METAMODULE)
+// ---------------------------------------------------------------- mouse
+namespace sq = sfm;
+#define SEQ_MODULE SeqFM
+#define SEQ_DISPLAY SeqFMDisplay
+#include "SeqMousePanel.inc"
 #endif
 
 struct SeqFMWidget : ModuleWidget {
+#if !defined(METAMODULE)
+    SeqFold fold;
+    SeqMouseLayer* layer = nullptr;
+    void onHoverKey(const HoverKeyEvent& e) override {
+        if (layer && layer->key(e)) { e.consume(this); return; }
+        ModuleWidget::onHoverKey(e);
+    }
+#endif
     SeqFMWidget(SeqFM* module) {
         namespace L = seqfm_layout;
         auto mm = [](L::Pos p) { return mm2px(Vec(p.x, p.y)); };
@@ -1468,6 +1532,16 @@ struct SeqFMWidget : ModuleWidget {
             addOutput(createOutputCentered<PJ301MPort>(mm(outs[t]), module, SeqFM::TRACK_OUTPUT + t));
         addChild(createLightCentered<SmallLight<GreenLight>>(mm(L::LED_GRID), module, SeqFM::GRID_LIGHT));
         addChild(createLightCentered<SmallLight<GreenLight>>(mm(L::LED_KNOBS), module, SeqFM::KNOBS_LIGHT));
+#if !defined(METAMODULE)
+        fold.init(this, module);
+        layer = new SeqMouseLayer;
+        layer->module = module;
+        layer->fold = &fold;
+        layer->screen = Vec(L::DISPLAY.x, L::DISPLAY.y);
+        layer->unit = L::DISPLAY_SIZE.x / 240.f;
+        layer->box.size = box.size;
+        addChild(layer);
+#endif
     }
 
     void appendContextMenu(Menu* menu) override {
