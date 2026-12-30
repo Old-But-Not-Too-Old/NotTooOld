@@ -1,8 +1,36 @@
 #!/usr/bin/env python3
-"""Génère le panel MixMatrix8x4 (SVG, texte converti en chemins) + les SVG de knobs/sliders."""
-import sys, os
-from matplotlib.textpath import TextPath
-from matplotlib.font_manager import FontProperties
+"""Génère dans res/ le panel MixMatrix8x4 (SVG + PNG, texte converti en chemins) et les SVG + PNG
+des knobs/sliders.  Les positions (mm) DOIVENT rester synchronisées avec src/MixMatrix8x4.cpp.
+
+Usage :
+    python3 tools/MixMatrix8x4/gen_panel.py              # écrit tous les fichiers
+    python3 tools/MixMatrix8x4/gen_panel.py --preview P  # écrit aussi dans P un PNG avec les composants
+
+Sous MSYS2 : /c/msys64/mingw64/bin/python3. Dépendances : fonttools et Inkscape 1.x (variable
+INKSCAPE pour un autre chemin). Police : DejaVuSans-Bold.ttf (licence libre, https://dejavu-fonts.github.io),
+dans tools/MixMatrix8x4/fonts/, installée dans le système, ou dans le dossier donné par la variable
+DEJAVU_DIR.
+"""
+import os, subprocess, sys, tempfile
+from fontTools.pens.basePen import BasePen
+from fontTools.ttLib import TTFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+INKSCAPE = os.environ.get("INKSCAPE") or (
+    "C:/Program Files/Inkscape/bin/inkscape.exe" if os.name == "nt" else "inkscape")
+
+FONT_DIRS = [os.environ.get("DEJAVU_DIR"), os.path.join(HERE, "fonts"),
+             os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~/AppData/Local"),
+                          "Microsoft", "Windows", "Fonts"),
+             "C:/Windows/Fonts", "/usr/share/fonts/truetype/dejavu"]
+
+def find_font(name):
+    for d in FONT_DIRS:
+        if d and os.path.isfile(os.path.join(d, name)):
+            return os.path.join(d, name)
+    sys.exit(f"{name} introuvable : le télécharger depuis https://dejavu-fonts.github.io "
+             f"et le placer dans {os.path.join(HERE, 'fonts')}")
 
 HP = 5.08
 PANEL_H = 128.5
@@ -42,23 +70,35 @@ X_MOUT = MASTER_X0 + 23.0            # 124.6 mm (à droite du gain et des VU Mas
 MY_OUT1, MY_OUT2 = 92.0, 102.0       # Alignés à hauteur des VU-mètres Master
 
 SEND_COL = ["#ff9f1c", "#35c6f4", "#e65fd1"]
-font = FontProperties(family="DejaVu Sans", weight="bold")
+
+font = TTFont(find_font("DejaVuSans-Bold.ttf"))
+glyphs, cmap, kern = font.getGlyphSet(), font.getBestCmap(), font["kern"].kernTables[0].kernTable
+
+class _Pen(BasePen):
+    """Note les segments (lettre, points) d'un glyphe décalé de ox (unités de la police)."""
+    def __init__(self, segs, ox):
+        super().__init__(glyphs); self.segs, self.ox = segs, ox
+    def _add(self, c, *pts): self.segs.append((c, [(x + self.ox, y) for x, y in pts]))
+    def _moveTo(self, p): self.start = p; self._add("M", p)
+    def _lineTo(self, p): self._add("L", p)
+    def _qCurveToOne(self, a, b): self._add("Q", a, b)
+    def _closePath(self):
+        if self._getCurrentPoint() != self.start: self._add("L", self.start)
+        self._add("Z")
 
 def text_path(x, y, s, size=2.4, anchor="middle", fill="#e8e8e8"):
-    tp = TextPath((0, 0), s, size=size, prop=font)
-    ext = tp.get_extents()
-    w = ext.x1 - ext.x0
-    if anchor == "middle": dx = x - (ext.x0 + w / 2)
-    elif anchor == "end": dx = x - ext.x1
-    else: dx = x - ext.x0
-    d = []
-    def P(px, py): return f"{px + dx:.3f},{y - py:.3f}"
-    for verts, code in tp.iter_segments():
-        if code == 1: d.append("M" + P(*verts[0:2]))
-        elif code == 2: d.append("L" + P(*verts[0:2]))
-        elif code == 3: d.append("Q" + P(*verts[0:2]) + " " + P(*verts[2:4]))
-        elif code == 4: d.append("C" + P(*verts[0:2]) + " " + P(*verts[2:4]) + " " + P(*verts[4:6]))
-        elif code == 79: d.append("Z")
+    upm = font["head"].unitsPerEm
+    segs, ox, prev = [], 0.0, None
+    for ch in s:
+        g = cmap[ord(ch)]
+        ox += round(kern.get((prev, g), 0) * 100 / upm) * upm / 100   # crénage arrondi au 1/100 de corps
+        glyphs[g].draw(_Pen(segs, ox))
+        ox += glyphs[g].width
+        prev = g
+    xs = [px for _, pts in segs for px, _ in pts]
+    x0, x1, k = min(xs), max(xs), size / upm
+    dx = x - {"middle": (x0 + x1) / 2, "end": x1}.get(anchor, x0) * k
+    d = [c + " ".join(f"{px * k + dx:.3f},{y - py * k:.3f}" for px, py in pts) for c, pts in segs]
     return f'<path d="{" ".join(d)}" fill="{fill}"/>'
 
 def knob_svg(d, body, edge):
@@ -156,11 +196,24 @@ def build(preview):
     return "\n".join(o)
 
 if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else "res"
-    os.makedirs(out, exist_ok=True)
-    w = lambda n, s: open(os.path.join(out, n), "w").write(s)
+    preview = None
+    if "--preview" in sys.argv:
+        if sys.argv[-1] == "--preview":
+            sys.exit("--preview : indiquer le fichier PNG à écrire")
+        preview = os.path.abspath(sys.argv[sys.argv.index("--preview") + 1])
+
+    def export_png(src, dst, height):   # height : pixels pour la hauteur du panel
+        subprocess.run([INKSCAPE, src, "--export-type=png", f"--export-dpi={height / PANEL_H * 25.4:.4f}",
+                        "--export-filename=" + dst], check=True, capture_output=True)
+
+    def w(name, svg):   # res/<name> et son PNG (MetaModule)
+        path = os.path.join(ROOT, "res", name)
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(svg)
+        export_png(path, path[:-4] + ".png", 240)
+        print("res/" + name, "+ .png")
+
     w("MixMatrix8x4.svg", build(False))
-    w("MixMatrix8x4_preview.svg", build(True))
     w("MixKnob.svg", knob_svg(KNOB_D, "#3a3d44", "#8a8f98"))
     for k in range(3):
         w(f"MixTrim{k+1}.svg", knob_svg(TRIM_D, SEND_COL[k], SEND_COL[k]))
@@ -172,3 +225,11 @@ if __name__ == "__main__":
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{SH_W}mm" height="{SH_H}mm" viewBox="0 0 {SH_W} {SH_H}">'
         f'<rect width="{SH_W}" height="{SH_H}" rx="0.7" fill="#d0d3d8"/>'
         f'<rect x="0.5" y="{SH_H/2-0.2:.2f}" width="{SH_W-1:.2f}" height="0.4" fill="#222"/></svg>')
+
+    if preview:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "preview.svg")
+            with open(src, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(build(True))
+            export_png(src, preview, 900)
+        print("aperçu :", preview)
