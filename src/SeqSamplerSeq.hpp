@@ -4,6 +4,7 @@
 // retrigs). No Rack dependency (tests/SeqSampler_test.cpp). Spec: docs/Specs/SeqSampler_Specs.md
 // sections 2 and 3.
 #pragma once
+#include "SeqClock.hpp"
 #include "SeqSamplerParams.hpp"
 #include <cmath>
 #include <cstdint>
@@ -183,6 +184,8 @@ struct Seq {
     TrackSnap snap[kTracks];
     bool snapValid = false;
     bool running = false;
+    bool paused = false;         // stopped by RUN, goes on from the same place (SeqClock.hpp)
+    seqclock::Follower ck;       // CLK input
     bool fillAll = false;        // continuous Fill (all tracks)
     uint8_t fillMask = 0;        // tracks in Fill (held buttons), bit per track
     double t = 0.0;          // base steps since start
@@ -515,9 +518,13 @@ struct Seq {
     void clearChain(int i) { track[i].chainLo = track[i].chainHi = -1; }
 
     // ------------------------------------------------------------ transport
-    double stepSeconds() const { return 15.0 / bpm; }   // a sixteenth note
+    double stepSeconds() const { return ck.stepSeconds(bpm); }   // a sixteenth note
+    bool playing() const { return running && !ck.armed; }        // false while waiting for the clock
+    void setExternal(bool on) { ck.setExternal(on, t); }
+    void clockIn() { ck.clockIn(t, running); }
     void start() {
         running = true;
+        paused = false;
         t = 0.0;
         for (int i = 0; i < kTracks; i++) {
             Track& T = track[i];
@@ -530,9 +537,10 @@ struct Seq {
             T.resetAcc();
             if (!T.run.keys) T.run.on = false;
         }
+        ck.start(t);
     }
     void stop() {
-        running = false;
+        running = paused = ck.armed = false;
         for (int i = 0; i < kTracks; i++) {
             Track& T = track[i];
             T.qn = 0;
@@ -540,6 +548,19 @@ struct Seq {
             if (!T.run.keys) T.run.on = false;
         }
     }
+    void pause() {
+        if (!running) return;
+        running = false;
+        paused = true;
+        for (int i = 0; i < kTracks; i++) if (!track[i].run.keys) track[i].run.on = false;
+    }
+    void resume() {
+        if (!paused) return;
+        paused = false;
+        running = true;
+        ck.resume(t);
+    }
+    void reset() { if (running) start(); else stop(); }          // stopped or paused: step 1 at the next start
 
     // first step of a loop for the direction of the track
     int startPos(Track& T) {
@@ -650,7 +671,8 @@ struct Seq {
     void process(double dt) {
         ntrigs = 0;
         for (int i = 0; i < kTracks; i++) arpTick(i, dt);
-        if (!running) return;
+        ck.since += dt * stepSeconds();
+        if (!playing()) return;
         for (int i = 0; i < kTracks; i++) {
             Track& T = track[i];
             if (T.spd != T.runSpd) {                  // new speed: from the next step
@@ -678,7 +700,7 @@ struct Seq {
                 emit(i, e.pat, e.step, pitchOf(i, deg), st.v[P_VEL], e.len < 0.f ? -1.f : (float)(e.len * stepSeconds()), false, false);
             }
         }
-        t += dt;
+        t += ck.limit(t, dt);
     }
     void emit(int tr, int pat, int step, int note, int vel, float len, bool slide, bool cont) {
         if (!audible(tr) || ntrigs >= kMaxTrigs) return;
@@ -791,7 +813,7 @@ struct Seq {
         for (int i = 0; i < n; i++) out[i] = arpNextDegree(tr, R, mode, g);
     }
     // base steps per sample
-    double stepsPerSample(float sampleRate) const { return bpm / (15.0 * sampleRate); }
+    double stepsPerSample(float sampleRate) const { return ck.ext ? 1.0 / (stepSeconds() * sampleRate) : bpm / (15.0 * sampleRate); }
 };
 
 }  // namespace ss

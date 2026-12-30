@@ -66,8 +66,8 @@ Au programme :
 | **PLAY** | Lecture / arrêt (la LED est allumée pendant la lecture). PLAY repart toujours du début |
 | **BPM** | Tempo, 30 à 300 BPM (lié au réglage BPM de la page SETUP : le dernier touché l'emporte) |
 | **VOLUME** | Volume principal (lié au réglage MAIN de la page SETUP) |
-| **RUN** (entrée) | Gate : niveau haut = lecture, niveau bas = arrêt |
-| **CLOCK / RESET / RUN** (sorties) | Horloge (cadence au menu), impulsion au départ de la lecture, gate de lecture (§ 13) |
+| **CLK / RST / RUN** (entrées) | Pour suivre un autre module : horloge, retour au pas 1, gate de lecture (§ 13) |
+| **CLK / RST / RUN** (sorties) | Horloge (cadence au menu), impulsion au retour au pas 1, gate de lecture (§ 13) |
 | **A à H** | Une sortie mono par piste. **Une sortie branchée retire sa piste du mix principal** |
 | **MAIN L / R** | Mix stéréo (±5 V, saturation douce au-delà) |
 
@@ -116,6 +116,15 @@ interface MIDI qui les fusionne.
 
 Les LED sont envoyées par le module à chaque changement, plus un rafraîchissement lent en continu. Si un
 contrôleur a été débranché, *Resync controller LEDs* les renvoie toutes.
+
+**Plusieurs modules, les mêmes contrôleurs.** Un autre module du plugin qui utilise ces deux contrôleurs
+peut être dans le même patch : donnez à chacun un *Controller slot* différent (menu). Le slot est le
+numéro du template d'usine du contrôleur de potards : **Factory maintenu + pad 1** donne les deux
+contrôleurs au module du slot 1, **Factory + pad 2** à celui du slot 2, etc. La grille suit. Le module
+qui perd les contrôleurs continue de jouer ; les pads qu'il tenait sont relâchés. L'écran affiche le slot
+(**S1**, **S2**…) : en vert, le module a les contrôleurs ; en gris, un autre slot les a. Un template *User*
+ne change rien à la grille, mais les potards n'agissent plus. *Select knob template* donne les contrôleurs
+au module depuis son menu.
 
 ## 4. Pistes, patterns et pas
 
@@ -432,7 +441,7 @@ fa… ; avec −2 : do, si, la, do, si, la… Chaque pas a son propre compteur :
 - il avance quand le pas joue vraiment : un pas écarté par sa probabilité ou sa condition, ou un pas FILL
   hors Fill, ne le fait pas avancer ; une piste en mute, si (la mélodie reprend où elle en serait) ;
 - les retrigs d'un même passage jouent la même note ;
-- l'arrêt / relance de la lecture (et RESET) remet tous les compteurs à zéro, comme un changement de
+- l'arrêt / relance de la lecture (et RST) remet tous les compteurs à zéro, comme un changement de
   pattern de la piste ;
 - l'écart s'ajoute à NOTE avant la transposition et la mutation.
 
@@ -572,7 +581,7 @@ elles ne passent plus par MAIN).
 |---|---|---|
 | 1 | **BPM** | tempo, 30 à 300 |
 | 2 | **MAIN** | volume principal |
-| 3 | **CLK** | cadence de la sortie CLOCK : 1/16, 1/8, 1/4, 24pq, 48pq |
+| 3 | **CLK** | cadence de la sortie CLK : 1/16, 1/8, 1/4, 24pq, 48pq |
 | 4 | **SCAL** | gamme (27 gammes, nom complet en pied d'écran) |
 | 5 | **QUAN** | quantification du mode REC : ON (défaut) / OFF |
 | 6 | **CLIK** | niveau du métronome en mode REC, OFF par défaut |
@@ -741,24 +750,45 @@ ANALOG KICK, ANALOG SNARE et ANALOG HAT verrouillés sur des pas différents.
 | *Forget the default pool (factory sounds)* | les nouveaux modules repartent des sons d'usine |
 | *Rename sound nnn (track X), then Enter* | renomme la case du son de la piste sélectionnée (16 caractères, majuscules) |
 | *Voices at once (POLY)* | nombre de voix qui sonnent en même temps, 1 à 8 (le même réglage que POLY, page SETUP) |
-| *Clock output* | cadence de la sortie CLOCK : 1/16 (une impulsion par pas), 1/8, 1/4, 24 PPQN, 48 PPQN |
+| *Clock input* | cadence attendue sur l'entrée CLK : 1/16 (une impulsion par pas) ou 24 PPQN |
+| *Clock output* | cadence de la sortie CLK : 1/16 (une impulsion par pas), 1/8, 1/4, 24 PPQN, 48 PPQN |
 | *Clear track X (patterns and sound)* | efface la piste sélectionnée, comme 1 + A–H |
 | *Grid MIDI input* / *Grid MIDI output (LEDs)* | port de la grille, entrée et sortie |
 | *Knobs MIDI input* / *Knobs MIDI output (LEDs)* | port du contrôleur de potards, entrée et sortie |
 | *Resync controller LEDs* | renvoie toutes les LED (après un rebranchement) |
-| *Select knob template: factory 1 (SysEx)* | met le contrôleur de potards sur le template d'usine 1 (canal 9) |
+| *Controller slot (knob template)* | slot 1 à 8 : template d'usine (canal 9 à 16) qui donne les contrôleurs à ce module (§ 3) |
+| *Select knob template: factory n (SysEx)* | met le contrôleur de potards sur le template du slot (d'usine 1, canal 9, par défaut) et donne les contrôleurs à ce module |
 
 Les deux entrées alimentent le même tri par canal : si une interface MIDI fusionne les deux contrôleurs,
 choisissez-la pour la grille et pour les potards.
 
 ## 13. Sorties, horloge et sauvegarde
 
+### Jouer seul ou suivre un autre module
+
+Sans câble, le module joue seul, à son tempo. Pour qu'il suive un autre module (un séquenceur du plugin, une
+horloge…), reliez les trois sorties **CLK**, **RST** et **RUN** du maître à ses trois entrées du même nom. Les
+sorties du module peuvent à leur tour en piloter un troisième, et ainsi de suite.
+
+- **CLK** : l'horloge reçue remplace le tempo interne, qui revient quand on débranche. Une impulsion par double
+  croche, ou 24 par noire : menu *Clock input*. Au départ, le module attend la première impulsion. L'écran affiche **EXT**
+  à la place du tempo, ou **WAIT** tant que l'horloge n'arrive pas.
+- **RUN** : quand la gate monte, la lecture part du pas 1 ; quand elle descend, elle s'arrête. Entre les deux,
+  PLAY et ▲ marchent toujours.
+- **RST** : retour au pas 1, joué à l'impulsion suivante si CLK est branché.
+- **RUN et RST branchés ensemble** : RUN devient **pause / reprise**, et seul RST ramène au début. Après une pause
+  du maître, le module reprend là où il en était.
+
+Le maître et le module doivent avoir la **même cadence** : 1/16 par défaut des deux côtés.
+
+### Sorties et sauvegarde
+
 - **Sorties A à H** : le son mono de chaque piste, après le filtre, l'enveloppe et le niveau MIX, avant le
   panoramique. **Une sortie branchée retire sa piste de MAIN** : on peut traiter une piste à part sans la
   retrouver en double dans le mix.
-- **CLOCK** : impulsions de 5 ms à la cadence choisie (menu *Clock output* ou CLK, page SETUP). **RESET** :
-  une impulsion au lancement de la lecture, en même temps que la première impulsion d'horloge. **RUN** :
-  gate haute pendant la lecture. De quoi entraîner un autre séquenceur en phase avec SeqTwine.
+- **CLK** : impulsions de 5 ms au plus, à la cadence choisie (menu *Clock output* ou CLK, page SETUP). **RST** :
+  une impulsion à chaque retour au pas 1, en même temps que la première impulsion d'horloge. **RUN** : gate
+  haute pendant la lecture.
 - **Fréquence** : les voix tournent à 48 kHz, la fréquence des moteurs Twine. À une autre fréquence de
   Rack, le mix et les sorties de piste sont convertis.
 - **Le patch enregistre** : les pas, verrous et patterns, les sons et réglages des pistes (sens de
@@ -778,7 +808,7 @@ Le MetaModule n'a qu'un port USB hôte. Les deux contrôleurs passent par une **
 
 - dans l'outil de réglage de l'interface (HxMIDI Tools pour la H4MIDI), routez **les deux contrôleurs
   vers le port USB** (fusionnés), et **le port USB vers les deux contrôleurs** (pour les LED) ;
-- le contrôleur de potards doit arriver sur le **canal 9** (template d'usine 1, *Select knob template*) et
+- le contrôleur de potards doit arriver sur le **canal 9** (template d'usine 1, ou canal du slot choisi) et
   la grille sur le canal 1 : ne laissez pas l'interface changer les canaux ;
 - vérifiez que l'ensemble est assez alimenté (sinon, interface alimentée à part ou hub alimenté).
 

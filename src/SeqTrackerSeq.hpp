@@ -6,6 +6,7 @@
 // goes on silently and a detour plays instead, so the track falls back in place afterwards.
 // No Rack dependency (tests/SeqTracker_test.cpp). Spec: docs/Specs/SeqTracker_Specs.md sections 2-4, 7.
 #pragma once
+#include "SeqClock.hpp"
 #include "SeqTrackerParams.hpp"
 
 namespace trk {
@@ -155,8 +156,9 @@ struct State {
 
 struct Seq {
     Track track[kTracks];
-    int bpm = 120, scale = 0, root = 0, follow = 0, clkIn = 0;
+    int bpm = 120, scale = 0, root = 0, follow = 0;
     bool running = false;
+    bool paused = false;                // stopped by RUN, goes on from the same place (SeqClock.hpp)
     bool fill = false;
     float cv[8] = {};                   // CV inputs (volts)
     float outX[kTracks] = {}, outY[kTracks] = {};
@@ -185,10 +187,7 @@ struct Seq {
     float clickAge = 1.f, clickHz = 1000.f, outClick = 0.f;
 
     // ---- external clock
-    bool ext = false, armed = false;    // armed: waits for the first pulse
-    long pulses = 0;                    // pulses since the start
-    double period = 0.0;                // seconds between pulses (0 = not known)
-    double since = 1e9;                 // seconds since the last pulse
+    seqclock::Follower ck;              // CLK input
     long beat = -1;                     // last base step sent by CLK
     float clkPulse = 0.f, rstPulse = 0.f;
 
@@ -219,7 +218,7 @@ struct Seq {
             case P_SCAL: return scale;
             case P_ROOT: return root;
             case P_FOLW: return follow;
-            case P_CLKI: return clkIn;
+            case P_CLKI: return ck.res;
             case P_PTHIN: return perf.thin[tr];
             case P_METR: return metro;
             case P_MVOL: return metroVol;
@@ -256,7 +255,7 @@ struct Seq {
             case P_SCAL: scale = v; break;
             case P_ROOT: root = v; break;
             case P_FOLW: follow = v; break;
-            case P_CLKI: clkIn = v; period = 0.0; break;
+            case P_CLKI: ck.setRes(v, t); break;
             case P_PTHIN: perf.thin[tr] = v; break;
             case P_METR: metro = v; break;
             case P_MVOL: metroVol = v; break;
@@ -403,7 +402,7 @@ struct Seq {
     void recall(State* x, bool atBar) {
         pend = x;
         pendAt = nextBar();
-        if (!running || armed || !atBar) recallNow(false);
+        if (!playing() || !atBar) recallNow(false);
     }
     void recallNow(bool restart) {
         State* x = pend;
@@ -426,7 +425,7 @@ struct Seq {
     // ------------------------------------------------------------ transport
     void rewind() {
         t = 0.0;
-        pulses = 0;
+        paused = false;
         beat = -1;
         barT0 = 0.0;
         clickBeat = -1;
@@ -457,12 +456,11 @@ struct Seq {
     void start() {
         running = true;
         rewind();
-        armed = ext;
         rstPulse = kPulse;
-        if (armed && since < 0.002) pulse();           // the clock came just before: it counts
+        ck.start(t);
     }
     void stop() {
-        running = armed = false;
+        running = paused = ck.armed = false;
         songStep = -1;
         songNext = 0;
         for (int i = 0; i < kTracks; i++) {
@@ -474,32 +472,24 @@ struct Seq {
             settle(T);
         }
     }
-    void reset() { songNext = 0; if (running) start(); else rewind(); }
+    void pause() {
+        if (!running) return;
+        running = false;
+        paused = true;
+        for (int i = 0; i < kTracks; i++) settle(track[i]);      // gates closed, positions kept
+    }
+    void resume() {
+        if (!paused) return;
+        paused = false;
+        running = true;
+        ck.resume(t);
+    }
+    void reset() { songNext = 0; if (running) start(); else { stop(); rewind(); } }
+    bool playing() const { return running && !ck.armed; }        // false while waiting for the clock
     static double lineLength(int r) { const Rate x = rate(r); return (double)x.q / x.p; }
-    double pulseSteps() const { return clkIn ? 1.0 / 6.0 : 1.0; }
-    double stepSeconds() const {
-        return ext && period > 0.0 ? period / pulseSteps() : 15.0 / bpm;
-    }
-    // clock cable plugged or removed: the playback goes on from where it is
-    void setExternal(bool on) {
-        if (on == ext) return;
-        ext = on;
-        armed = false;
-        period = 0.0;
-        if (on) pulses = (long)std::floor(t / pulseSteps() + kEps);
-    }
-    // a pulse of the clock input
-    void clockIn() {
-        if (since < 4.0) period = since;               // longer: the clock was stopped
-        since = 0.0;
-        if (running) pulse();
-    }
-    void pulse() {
-        if (armed) { armed = false; pulses = 0; }
-        else pulses++;
-        const double x = pulses * pulseSteps();
-        if (t < x) t = x;
-    }
+    double stepSeconds() const { return ck.stepSeconds(bpm); }
+    void setExternal(bool on) { ck.setExternal(on, t); }
+    void clockIn() { ck.clockIn(t, running); }
 
     // ------------------------------------------------------------ order of the lines
     int startPos(Track& T) {
@@ -807,7 +797,7 @@ struct Seq {
     int recordLine(int tr, bool quantize, int& delay) {
         Track& T = track[tr];
         delay = 0;
-        if (!running || armed || T.pos < 0) return -1;
+        if (!playing() || T.pos < 0) return -1;
         const double off = (t - T.playedAt) / T.L;               // of the last line evaluated, -0.5 .. 0.5
         int s = T.pos;
         if (!quantize) {
@@ -837,11 +827,11 @@ struct Seq {
 
     // ------------------------------------------------------------ one sample
     void process(double dt) {
-        since += dt;
+        ck.since += dt;
         if (clkPulse > 0.f) clkPulse -= (float)dt;
         if (rstPulse > 0.f) rstPulse -= (float)dt;
         if (pend && !running) recallNow(false);
-        if (running && !armed) {
+        if (playing()) {
             if (pend && t + kEps >= pendAt) recallNow(true);
             for (int n = 0; n < 8 && songOn && t + kEps >= songEnd; n++) songEnter(songEnd);
             for (int i = 0; i < kTracks; i++) {
@@ -881,13 +871,8 @@ struct Seq {
             }
         }
         outputs((float)dt);
-        if (running && !armed) {
-            double step = dt / stepSeconds();
-            if (ext) {                                           // never past the next pulse
-                const double lim = (pulses + 1) * pulseSteps() - 1e-4;
-                if (t + step > lim) step = t < lim ? lim - t : 0.0;
-            }
-            t += step;
+        if (playing()) {
+            t += ck.limit(t, dt / stepSeconds());
         }
     }
     float source(int s, float own, int range) const {

@@ -97,7 +97,7 @@ std::vector<std::string> sampleRoots() {
 
 struct SeqSampler : Module {
     enum ParamId { PLAY_PARAM, BPM_PARAM, VOLUME_PARAM, PARAMS_LEN };
-    enum InputId { RUN_INPUT, IN_L_INPUT, IN_R_INPUT, INPUTS_LEN };
+    enum InputId { RUN_INPUT, IN_L_INPUT, IN_R_INPUT, CLOCK_INPUT, RESET_INPUT, INPUTS_LEN };   // new ones at the end: patches
     enum OutputId { CLOCK_OUTPUT, RESET_OUTPUT, RUN_OUTPUT, MAIN_L_OUTPUT, MAIN_R_OUTPUT,
                     ENUMS(TRACK_OUTPUT, ss::kTracks), OUTPUTS_LEN };
     enum LightId { PLAY_LIGHT, GRID_LIGHT, KNOBS_LIGHT, LIGHTS_LEN };
@@ -122,9 +122,10 @@ struct SeqSampler : Module {
     midi::Output midiOut[2];
 
     dsp::SchmittTrigger playTrigger, runTrigger;
-    dsp::PulseGenerator midiPulse[2], clockPulse, resetPulse;
+    dsp::PulseGenerator midiPulse[2], resetPulse;
+    seqclock::Transport transport;
+    seqclock::ClockOut clockOut;
     int ctrlCounter = 0;
-    long clkIndex = -1;
     int seenBpmParam = -1, seenVolParam = -1;
 
     // screen: levels of the tracks (peak, decaying), play positions
@@ -132,6 +133,7 @@ struct SeqSampler : Module {
     std::atomic<float> playPos[ss::kTracks];
 
     // requests from the UI thread
+    std::atomic<int> reqSlot{-1};        // controller slot chosen in the menu
     std::atomic<bool> reqResync{true}, reqTemplate{false}, reqStop{false};
     std::atomic<int> reqClearTrack{-1};
     std::string lastDir;
@@ -143,6 +145,7 @@ struct SeqSampler : Module {
     OutRing ring;
     std::mutex outMutex;                 // guards midiOut between the MIDI thread and the UI
     std::atomic<bool> stopThreads{false};
+    std::atomic<bool> hasControllers{true};   // false: what is still in the ring is dropped
     std::thread midiThread, loaderThread;
 #endif
 
@@ -153,11 +156,13 @@ struct SeqSampler : Module {
         paramQuantities[BPM_PARAM]->snapEnabled = true;
         configParam(VOLUME_PARAM, 0.f, 127.f, 100.f, "Main volume");
         paramQuantities[VOLUME_PARAM]->snapEnabled = true;
-        configInput(RUN_INPUT, "Run (gate: high = play)");
+        configInput(RUN_INPUT, "Run (gate: high = play; pause if RST is plugged too)");
+        configInput(CLOCK_INPUT, "Clock (replaces the internal tempo; resolution: menu)");
+        configInput(RESET_INPUT, "Reset (back to step 1)");
         configInput(IN_L_INPUT, "Sampling input left (or mono)");
         configInput(IN_R_INPUT, "Sampling input right");
         configOutput(CLOCK_OUTPUT, "Clock (resolution: SETUP page or menu)");
-        configOutput(RESET_OUTPUT, "Reset (pulse at play)");
+        configOutput(RESET_OUTPUT, "Reset (pulse at each return to step 1)");
         configOutput(RUN_OUTPUT, "Run (gate)");
         configOutput(MAIN_L_OUTPUT, "Main left");
         configOutput(MAIN_R_OUTPUT, "Main right");
@@ -165,7 +170,7 @@ struct SeqSampler : Module {
             configOutput(TRACK_OUTPUT + t, std::string("Track ") + (char)('A' + t) + " (mono, after its MIX level; the track leaves the main mix)");
         configLight(PLAY_LIGHT, "Playing");
         configLight(GRID_LIGHT, "MIDI from the grid controller (channel 1)");
-        configLight(KNOBS_LIGHT, "MIDI from the knob controller (channel 9)");
+        configLight(KNOBS_LIGHT, "MIDI from the knob controller (channel 9, or that of its slot)");
         for (int t = 0; t < ss::kTracks; t++) playPos[t].store(-1.f);
         ctrl.seq = &seq;
         ctrl.pool = &pool;
@@ -184,7 +189,7 @@ struct SeqSampler : Module {
             ss::Out m;
             while (true) {
                 const bool stop = stopThreads.load();
-                while (ring.pop(m)) sendNow(m);      // each send can block ~1 ms
+                while (ring.pop(m)) if (hasControllers.load()) sendNow(m);   // each send can block ~1 ms
                 if (stop) break;
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
@@ -249,6 +254,11 @@ struct SeqSampler : Module {
             }
             if (!use || msg.getSize() < 1)
                 continue;
+            const uint8_t s = msg.bytes[0];
+            if (s < 0x80 || s == 0xF0 || s == 0xF7) {      // SysEx (MetaModule: in packets of 3 bytes)
+                for (int i = 0; i < (int)msg.getSize(); i++) ctrl.sysexIn(msg.bytes[i]);
+                continue;
+            }
             const uint8_t d1 = msg.getSize() > 1 ? msg.bytes[1] : 0, d2 = msg.getSize() > 2 ? msg.bytes[2] : 0;
             const ss::Source src = ctrl.midiIn(msg.bytes[0], d1, d2);
             if (src != ss::SRC_OTHER)
@@ -274,10 +284,10 @@ struct SeqSampler : Module {
         ctrl.trigFlash(t);
     }
 
-    void startPlay() {
-        seq.start();
+    // the playback is back at step 1
+    void rewound() {
         for (int t = 0; t < ss::kTracks; t++) lfos[t].reset(seq, t);
-        clkIndex = -1;
+        clockOut.restart();
         resetPulse.trigger(0.005f);
     }
 
@@ -286,11 +296,7 @@ struct SeqSampler : Module {
         if (sampler.sr != sr) sampler.setRate(sr);
         // ---- transport
         bool toggle = playTrigger.process(params[PLAY_PARAM].getValue());
-        if (inputs[RUN_INPUT].isConnected()) {
-            const bool high = inputs[RUN_INPUT].getVoltage() >= 1.f;
-            if (high != seq.running) toggle = true;
-        }
-        if (reqStop.exchange(false) && seq.running) toggle = true;
+        if (reqStop.exchange(false)) seq.stop();
 
         if (++ctrlCounter >= kCtrlDiv) {
             ctrlCounter = 0;
@@ -300,7 +306,9 @@ struct SeqSampler : Module {
             readInput(midiIn[P_KNOBS], args.frame, !knobInputIsDuplicate());
 #endif
             if (reqResync.exchange(false)) ctrl.resync();
-            if (reqTemplate.exchange(false)) { ctrl.out.push(ss::templateSysex()); ctrl.resync(); }
+            const int slot = reqSlot.exchange(-1);
+            if (slot >= 0) ctrl.setSlot(slot);
+            if (reqTemplate.exchange(false)) ctrl.takeControllers();
             const int clr = reqClearTrack.exchange(-1);
             if (clr >= 0 && clr < ss::kTracks) { seq.track[clr].init(); ctrl.releaseAllSteps(); }
             if (ctrl.togglePlay) { ctrl.togglePlay = false; toggle = !toggle; }
@@ -320,6 +328,7 @@ struct SeqSampler : Module {
             }
             ss::Out o;
 #if !defined(METAMODULE)
+            hasControllers = ctrl.focus.here();
             while (!ring.full() && ctrl.out.pop(o)) ring.push(o);
 #else
             while (ctrl.out.pop(o)) sendNow(o);
@@ -333,10 +342,10 @@ struct SeqSampler : Module {
                 playPos[t].store(voice[t].position(), std::memory_order_relaxed);
             }
         }
-        if (toggle) {
-            if (seq.running) seq.stop();
-            else startPlay();
-        }
+        if (transport.process(seq, toggle, inputs[RUN_INPUT].isConnected(), inputs[RUN_INPUT].getVoltage(),
+                              inputs[RESET_INPUT].isConnected(), inputs[RESET_INPUT].getVoltage(),
+                              inputs[CLOCK_INPUT].isConnected(), inputs[CLOCK_INPUT].getVoltage()))
+            rewound();
 
         // ---- sequence
         seq.process(seq.stepsPerSample(sr));
@@ -346,16 +355,8 @@ struct SeqSampler : Module {
         }
 
         // ---- clock outputs
-        if (seq.running) {
-            const float pps = ss::clkPerStep(seq.clk);
-            const long idx = (long)std::floor(seq.t * pps);
-            if (idx != clkIndex) {
-                clkIndex = idx;
-                const float period = (float)(seq.stepSeconds() / pps);
-                clockPulse.trigger(std::min(0.005f, 0.5f * period));
-            }
-        }
-        outputs[CLOCK_OUTPUT].setVoltage(clockPulse.process(args.sampleTime) ? 10.f : 0.f);
+        const bool pulse = clockOut.process(seq.playing(), seq.t, seqclock::outRate(seq.clk), seq.stepSeconds(), args.sampleTime);
+        outputs[CLOCK_OUTPUT].setVoltage(pulse ? 10.f : 0.f);
         outputs[RESET_OUTPUT].setVoltage(resetPulse.process(args.sampleTime) ? 10.f : 0.f);
         outputs[RUN_OUTPUT].setVoltage(seq.running ? 10.f : 0.f);
 
@@ -400,17 +401,17 @@ struct SeqSampler : Module {
         const int clik = seq.get(ss::P_SCLIK, 0);
         if (clik > 0) {
             const bool take = sampler.state == ss::Sampler::ARMED || sampler.state == ss::Sampler::REC;
-            const bool on = take || (ctrl.mode == ss::GM_REC && seq.running);
+            const bool on = take || (ctrl.mode == ss::GM_REC && seq.playing());
             if (on && !clickOn) {
                 clickSteps = 0.0;
                 metro.reset();
-                if (seq.running && std::fmod(seq.t, 4.0) > 0.1)   // mid-beat: wait for the next one
+                if (seq.playing() && std::fmod(seq.t, 4.0) > 0.1)   // mid-beat: wait for the next one
                     metro.last = (long)std::floor(seq.t / 4.0);
             }
             clickOn = on;
             if (on) {
                 long beat;
-                if (seq.running) beat = (long)std::floor(seq.t / 4.0);
+                if (seq.playing()) beat = (long)std::floor(seq.t / 4.0);
                 else { beat = (long)std::floor(clickSteps / 4.0); clickSteps += seq.stepsPerSample(sr); }
                 metro.beat(beat, sr);
             }
@@ -482,9 +483,10 @@ struct SeqSampler : Module {
     }
 
     void onRemove(const RemoveEvent& e) override {
+        if (!ctrl.focus.here()) return;                 // another module has them
         // leave both controllers dark
         const ss::Out a = ss::msg3(ss::SRC_GRID, 0xB0 | ss::kGridChannel, 0, 0);
-        const ss::Out b = ss::msg3(ss::SRC_KNOBS, 0xB0 | ss::kKnobChannel, 0, 0);
+        const ss::Out b = ss::msg3(ss::SRC_KNOBS, 0xB0 | ctrl.focus.channel(), 0, 0);
 #if defined(METAMODULE)
         sendNow(a);
         sendNow(b);
@@ -498,6 +500,7 @@ struct SeqSampler : Module {
         reqStop = true;
         for (int t = 0; t < ss::kTracks; t++) seq.track[t].init();
         seq.clk = 0;
+        seq.ck.setRes(0, seq.t);
         seq.scale = 0;
         seq.quant = 1;
         seq.snapValid = false;
@@ -616,6 +619,8 @@ struct SeqSampler : Module {
             json_object_set_new(root, p ? "knobsOut" : "gridOut", midiOut[p].toJson());
         }
         json_object_set_new(root, "clk", json_integer(seq.clk));
+        json_object_set_new(root, "clockIn", json_integer(seq.ck.res));
+        json_object_set_new(root, "controllerSlot", json_integer(ctrl.focus.slot + 1));
         json_object_set_new(root, "scale", json_integer(seq.scale));
         json_object_set_new(root, "quant", json_integer(seq.quant));
         json_object_set_new(root, "selected", json_integer(ctrl.selected));
@@ -701,7 +706,12 @@ struct SeqSampler : Module {
             }
         }
         setChannels();
+        if (json_t* j = json_object_get(root, "controllerSlot")) ctrl.setSlot((int)json_integer_value(j) - 1);
+#if !defined(METAMODULE)
+        hasControllers = ctrl.focus.here();
+#endif
         seq.clk = ss::clampValue(ss::P_CLK, (int)json_integer_value(json_object_get(root, "clk")));
+        seq.ck.setRes(json_integer_value(json_object_get(root, "clockIn")) == 1 ? 1 : 0, seq.t);
         seq.scale = ss::clampValue(ss::P_SCALE, (int)json_integer_value(json_object_get(root, "scale")));
         seq.snapValid = false;
         if (json_t* q = json_object_get(root, "quant")) seq.quant = ss::clampValue(ss::P_QUANT, (int)json_integer_value(q));
@@ -1361,7 +1371,7 @@ struct SeqSamplerDisplay : Widget {
             }
             text(52.f, 10.f, col, NVG_ALIGN_LEFT, b);
             std::snprintf(b, sizeof(b), "TO %c", 'A' + c.selected);
-            text(150.f, 10.f, AMBER, NVG_ALIGN_LEFT, b);
+            text(134.f, 10.f, AMBER, NVG_ALIGN_LEFT, b);
         } else {
             std::snprintf(b, sizeof(b), "%c%d %s", 'A' + c.selected, T.cur + 1, ss::pageName(c.page));
             text(2.f, 10.f, AMBER, NVG_ALIGN_LEFT, b);
@@ -1375,7 +1385,12 @@ struct SeqSamplerDisplay : Widget {
             std::snprintf(b, sizeof(b), c.nHeld > 1 ? "STEP %d+" : "STEP %d", s0 + 1);
             text(107.f, 10.f, BLACK, NVG_ALIGN_CENTER, b);
         }
-        std::snprintf(b, sizeof(b), "%d BPM", m->seq.bpm);
+        if (c.focus.shown()) {                      // controller slot, green: this module has the controllers
+            std::snprintf(b, sizeof(b), "S%d", c.focus.slot + 1);
+            text(172.f, 10.f, c.focus.here() ? GREEN : GREY, NVG_ALIGN_RIGHT, b);
+        }
+        if (m->seq.ck.ext) std::snprintf(b, sizeof(b), m->seq.running && m->seq.ck.armed ? "WAIT" : "EXT");   // follows CLK
+        else std::snprintf(b, sizeof(b), "%d BPM", m->seq.bpm);
         text(222.f, 10.f, DIM, NVG_ALIGN_RIGHT, b);
         if (m->seq.running) {
             nvgBeginPath(vg);
@@ -1565,6 +1580,8 @@ struct SeqSamplerWidget : ModuleWidget {
         addInput(createInputCentered<PJ301MPort>(mm(L::RUN_IN), module, SeqSampler::RUN_INPUT));
         addInput(createInputCentered<PJ301MPort>(mm(L::IN_L), module, SeqSampler::IN_L_INPUT));
         addInput(createInputCentered<PJ301MPort>(mm(L::IN_R), module, SeqSampler::IN_R_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm(L::CLOCK_IN), module, SeqSampler::CLOCK_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm(L::RESET_IN), module, SeqSampler::RESET_INPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::CLOCK_OUT), module, SeqSampler::CLOCK_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::RESET_OUT), module, SeqSampler::RESET_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::RUN_OUT), module, SeqSampler::RUN_OUTPUT));
@@ -1603,6 +1620,9 @@ struct SeqSamplerWidget : ModuleWidget {
         if (!m->recordDir.empty())
             menu->addChild(createMenuItem("Record next to the loaded samples", "", [=]() { m->setRecordFolder(""); }));
         menu->addChild(new MenuSeparator);
+        menu->addChild(createIndexSubmenuItem("Clock input", {"1/16 (one pulse per step)", "24 PPQN"},
+            [=]() { return m->seq.ck.res; },
+            [=](int i) { m->seq.ck.setRes(i, m->seq.t); }));
         menu->addChild(createIndexSubmenuItem("Clock output", {"1/16 (one pulse per step)", "1/8", "1/4", "24 PPQN", "48 PPQN"},
             [=]() { return m->seq.clk; },
             [=](int i) { m->seq.clk = i; }));
@@ -1626,7 +1646,12 @@ struct SeqSamplerWidget : ModuleWidget {
         }
 #endif
         menu->addChild(createMenuItem("Resync controller LEDs", "", [=]() { m->reqResync = true; }));
-        menu->addChild(createMenuItem("Select knob template: factory 1 (SysEx)", "", [=]() { m->reqTemplate = true; }));
+        menu->addChild(createIndexSubmenuItem("Controller slot (knob template)", {"1: factory 1, channel 9", "2: factory 2, channel 10",
+            "3: factory 3, channel 11", "4: factory 4, channel 12", "5: factory 5, channel 13", "6: factory 6, channel 14",
+            "7: factory 7, channel 15", "8: factory 8, channel 16"},
+            [=]() { return m->ctrl.focus.slot; },
+            [=](int i) { m->reqSlot = i; }));
+        menu->addChild(createMenuItem(string::f("Select knob template: factory %d (SysEx)", m->ctrl.focus.slot + 1), "", [=]() { m->reqTemplate = true; }));
     }
 };
 

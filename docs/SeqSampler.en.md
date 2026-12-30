@@ -59,8 +59,8 @@ What it offers:
 | **PLAY** | Play / stop (the LED is lit while playing). PLAY always starts from the beginning |
 | **BPM** | Tempo, 30 to 300 BPM (linked to BPM on the SETUP page: the last one moved wins) |
 | **VOLUME** | Main volume (linked to MAIN on the SETUP page) |
-| **RUN** (input) | Gate: high = play, low = stop |
-| **CLOCK / RESET / RUN** (outputs) | Clock (rate in the menu), pulse when playback starts, play gate (§ 14) |
+| **CLK / RST / RUN** (inputs) | To follow another module: clock, back to step 1, play gate (§ 14) |
+| **CLK / RST / RUN** (outputs) | Clock (rate in the menu), pulse at the return to step 1, play gate (§ 14) |
 | **MAIN L / R** | Stereo mix (±5 V, soft saturation beyond) |
 | **A to H** | One mono output per track. **A patched output takes its track out of the main mix** |
 | **SAMPLING IN L / R** | Sampler inputs (IN L alone = mono source; ±5 V = full scale) |
@@ -107,6 +107,15 @@ channel 9 = knobs. Each controller can be on its own port, or both on one MIDI i
 
 The module sends the LEDs at each change, plus a slow continuous refresh. If a controller was unplugged,
 *Resync controller LEDs* sends them all again.
+
+**Several modules, the same controllers.** Another module of the plugin that uses these two controllers
+can be in the same patch: give each one a different *Controller slot* (menu). The slot is the number of
+the knob controller's factory template: **Factory held + pad 1** gives both controllers to the module in
+slot 1, **Factory + pad 2** to the one in slot 2, and so on. The grid follows. The module that loses the
+controllers keeps playing; the pads it was holding are released. The screen shows the slot (**S1**,
+**S2**…): green, this module has the controllers; grey, another slot has them. A *User* template changes
+nothing for the grid, but the knobs no longer act. *Select knob template* gives the controllers to the
+module from its menu.
 
 ## 4. Tracks, patterns and steps
 
@@ -397,7 +406,7 @@ A… Each step has its own counter:
 - it advances when the step really plays: a step skipped by its probability or its condition, or a FILL
   step outside Fill, does not advance it; a muted track does (the melody resumes where it would be);
 - the retrigs of one pass play the same note;
-- stopping and restarting playback (and RESET) sets all counters back to zero, as does a pattern change
+- stopping and restarting playback (and RST) sets all counters back to zero, as does a pattern change
   of the track;
 - the offset is added to NOTE before transposition and mutation.
 
@@ -521,7 +530,7 @@ as PAN on the AMP page). The screen shows a meter per track, the mix level (ambe
 |---|---|---|
 | 1 | **BPM** | tempo, 30 to 300 |
 | 2 | **MAIN** | main volume |
-| 3 | **CLK** | CLOCK output rate: 1/16, 1/8, 1/4, 24pq, 48pq |
+| 3 | **CLK** | CLK output rate: 1/16, 1/8, 1/4, 24pq, 48pq |
 | 4 | **SCAL** | scale (27 scales, full name in the footer) |
 | 5 | **QUAN** | REC mode quantize: ON (default) / OFF |
 | 6 | **CLIK** | metronome level (REC mode and sampler takes), OFF by default |
@@ -760,24 +769,44 @@ number + 1).
 | *No sample root* | back to full paths |
 | *Sample recording folder…* | chooses the folder where SAVE writes the takes (§ 12.6); the next line shows it |
 | *Record next to the loaded samples* | cancels that choice: takes go to the folder of the last load |
-| *Clock output* | CLOCK output rate: 1/16 (one pulse per step), 1/8, 1/4, 24 PPQN, 48 PPQN |
+| *Clock input* | rate expected on the CLK input: 1/16 (one pulse per step) or 24 PPQN |
+| *Clock output* | CLK output rate: 1/16 (one pulse per step), 1/8, 1/4, 24 PPQN, 48 PPQN |
 | *Clear track X (patterns and settings)* | clears the selected track, like 1 + A–H |
 | *Grid MIDI input* / *Grid MIDI output (LEDs)* | the grid's port, input and output |
 | *Knobs MIDI input* / *Knobs MIDI output (LEDs)* | the knob controller's port, input and output |
 | *Resync controller LEDs* | sends all the LEDs again (after replugging) |
-| *Select knob template: factory 1 (SysEx)* | sets the knob controller to factory template 1 (channel 9) |
+| *Controller slot (knob template)* | slot 1 to 8: factory template (channel 9 to 16) that gives the controllers to this module (§ 3) |
+| *Select knob template: factory n (SysEx)* | puts the knob controller on the template of the slot (factory 1, channel 9, by default) and gives the controllers to this module |
 
 Both inputs feed the same sorting by channel: if a MIDI interface merges both controllers, choose it for
 the grid and for the knobs.
 
 ## 14. Outputs, clock and saving
 
+### Playing alone or following another module
+
+Without cables, the module plays alone, at its own tempo. To make it follow another module (a sequencer of the
+plugin, a clock…), connect the three outputs **CLK**, **RST** and **RUN** of the master to its three inputs of the
+same name. The outputs of the module can in turn drive a third one, and so on.
+
+- **CLK**: the clock received replaces the internal tempo, which comes back when unplugged. One pulse per sixteenth
+  note, or 24 per quarter note: *Clock input* menu. After a start, the module waits for the first pulse. The screen shows
+  **EXT** instead of the tempo, or **WAIT** as long as no clock comes.
+- **RUN**: when the gate goes up, playback starts from step 1; when it goes down, it stops. In between, PLAY and ▲
+  still work.
+- **RST**: back to step 1, played at the next pulse if CLK is plugged.
+- **RUN and RST both plugged**: RUN becomes **pause / resume**, and only RST goes back to the start. After a pause of
+  the master, the module goes on from where it was.
+
+The master and the module need the **same rate**: 1/16 by default on both sides.
+
+### Outputs and saving
+
 - **Outputs A to H**: each track's mono sound, after the envelope, the overdrive and the MIX level, before
   the pan. **A patched output takes its track out of MAIN**: a track can be processed on its own without
   being heard twice in the mix.
-- **CLOCK**: 5 ms pulses at the chosen rate (menu *Clock output* or CLK, SETUP page). **RESET**: one pulse
-  when playback starts, together with the first clock pulse. **RUN**: gate high during playback. Enough to
-  drive another sequencer in step with SeqSampler.
+- **CLK**: pulses of 5 ms at most, at the chosen rate (*Clock output* menu or CLK, SETUP page). **RST**: a pulse at
+  each return to step 1, together with the first clock pulse. **RUN**: gate high during playback.
 - **The patch saves**: steps, locks and patterns, track settings (play direction, arpeggiator and
   chain included), tempo and scale, the paths of the pool's
   slots (not the audio), the recording folder, the MIDI ports, the track and page shown, the sampling
@@ -796,7 +825,7 @@ The MetaModule has a single USB host port. Both controllers go through a **USB M
 
 - in the interface's setup tool (HxMIDI Tools for the H4MIDI), route **both controllers to the USB port**
   (merged), and **the USB port to both controllers** (for the LEDs);
-- the knob controller must arrive on **channel 9** (factory template 1, *Select knob template*) and the
+- the knob controller must arrive on **channel 9** (factory template 1, or the channel of the slot chosen) and the
   grid on channel 1: do not let the interface change the channels;
 - check that everything gets enough power (otherwise, a separately powered interface or a powered hub).
 

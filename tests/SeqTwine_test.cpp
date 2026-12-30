@@ -15,6 +15,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -661,6 +662,15 @@ static void render(const std::string& dir) {
 
 #include "SeqLfo_crossmod.inc"
 
+#include "SeqSlots.inc"
+
+static void clkPrepare(Seq& s) { for (int i = 0; i < 16; i++) s.setState(0, i, ST_STEP); s.track[0].p().first = 0; s.track[0].p().last = 15; }
+static int clkRun(Seq& s) {
+    s.process(s.stepsPerSample(48000.f));
+    return s.ntrigs ? s.trigs[0].step : -1;
+}
+#include "SeqClock.inc"
+
 int main(int argc, char** argv) {
     if (argc >= 3 && !std::strcmp(argv[1], "render")) { render(argv[2]); return 0; }
     if (argc >= 2 && !std::strcmp(argv[1], "cpu")) { cpuEngines(); testCpu(); return 0; }
@@ -670,6 +680,8 @@ int main(int argc, char** argv) {
     testFactory();
     testSeqValues();
     testControl();
+    testSlots();
+    testClock();
     testSeqAdditions();
     testSeqAdditions2();
     testSeqAdditions3();

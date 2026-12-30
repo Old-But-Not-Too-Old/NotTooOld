@@ -52,7 +52,8 @@ struct TrkOutRing {
 struct SeqTracker : Module {
     enum ParamId { PLAY_PARAM, BPM_PARAM, PARAMS_LEN };
     enum InputId { CLOCK_INPUT, RESET_INPUT, RUN_INPUT, FILL_INPUT, ENUMS(CV_INPUT, 8), INPUTS_LEN };
-    enum OutputId { ENUMS(X_OUTPUT, trk::kTracks), ENUMS(Y_OUTPUT, trk::kTracks), CLICK_OUTPUT, OUTPUTS_LEN };
+    enum OutputId { ENUMS(X_OUTPUT, trk::kTracks), ENUMS(Y_OUTPUT, trk::kTracks), CLICK_OUTPUT,
+                    CLOCK_OUTPUT, RESET_OUTPUT, RUN_OUTPUT, OUTPUTS_LEN };   // new ones at the end: patches
     enum LightId { PLAY_LIGHT, GRID_LIGHT, KNOBS_LIGHT, ENUMS(TYPE_LIGHT, trk::kTracks * 2), LIGHTS_LEN };
     enum Port { P_GRID, P_KNOBS };
 
@@ -63,12 +64,15 @@ struct SeqTracker : Module {
     midi::InputQueue midiIn[2];
     midi::Output midiOut[2];
 
-    dsp::SchmittTrigger playTrigger, clockTrigger, resetTrigger;
-    dsp::PulseGenerator midiPulse[2];
+    dsp::SchmittTrigger playTrigger;
+    dsp::PulseGenerator midiPulse[2], resetPulse;
+    seqclock::Transport transport;
+    seqclock::ClockOut clockOut;
+    int clkOut = 0;                      // resolution of the CLK output (seqclock::outRate)
     int ctrlCounter = 0;
     int seenBpmParam = -1;
-    bool runWas = false, runSeen = false;
 
+    std::atomic<int> reqSlot{-1};        // controller slot chosen in the menu
     std::atomic<bool> reqResync{true}, reqTemplate{false}, reqStop{false}, reqNew{false};
     std::atomic<int> reqClearTrack{-1};
 
@@ -76,6 +80,7 @@ struct SeqTracker : Module {
     TrkOutRing ring;
     std::mutex outMutex;                 // guards midiOut between the MIDI thread and the UI
     std::atomic<bool> stopThreads{false};
+    std::atomic<bool> hasControllers{true};   // false: what is still in the ring is dropped
     std::thread midiThread;
 #endif
 
@@ -84,9 +89,9 @@ struct SeqTracker : Module {
         configButton(PLAY_PARAM, "Play / stop");
         configParam(BPM_PARAM, trk::kBpmMin, trk::kBpmMax, 120.f, "Tempo", " BPM");
         paramQuantities[BPM_PARAM]->snapEnabled = true;
-        configInput(CLOCK_INPUT, "Clock (resolution: SETUP page or menu)");
-        configInput(RESET_INPUT, "Reset");
-        configInput(RUN_INPUT, "Run (gate: high = play)");
+        configInput(CLOCK_INPUT, "Clock (replaces the internal tempo; resolution: SETUP page or menu)");
+        configInput(RESET_INPUT, "Reset (back to line 1)");
+        configInput(RUN_INPUT, "Run (gate: high = play; pause if RST is plugged too)");
         configInput(FILL_INPUT, "Fill (gate)");
         for (int i = 0; i < 8; i++) configInput(CV_INPUT + i, string::f("CV %d (command CV%d)", i + 1, i + 1));
         for (int t = 0; t < trk::kTracks; t++) {
@@ -95,9 +100,12 @@ struct SeqTracker : Module {
             configLight(TYPE_LIGHT + 2 * t, string::f("Track %d type (green: NOTE, red: DRUM, orange: MOD)", t + 1));
         }
         configOutput(CLICK_OUTPUT, "Metronome (audio)");
+        configOutput(CLOCK_OUTPUT, "Clock (resolution: menu)");
+        configOutput(RESET_OUTPUT, "Reset (pulse at each return to line 1)");
+        configOutput(RUN_OUTPUT, "Run (gate)");
         configLight(PLAY_LIGHT, "Playing");
         configLight(GRID_LIGHT, "MIDI from the grid controller (channel 1)");
-        configLight(KNOBS_LIGHT, "MIDI from the knob controller (channel 9)");
+        configLight(KNOBS_LIGHT, "MIDI from the knob controller (channel 9, or that of its slot)");
         ctrl.seq = &seq;
         seq.rng.seed(random::u32());
         setChannels();
@@ -106,7 +114,7 @@ struct SeqTracker : Module {
             trk::Out m;
             while (true) {
                 const bool stop = stopThreads.load();
-                while (ring.pop(m)) sendNow(m);      // each send can block ~1 ms
+                while (ring.pop(m)) if (hasControllers.load()) sendNow(m);   // each send can block ~1 ms
                 if (stop) break;
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
@@ -159,6 +167,11 @@ struct SeqTracker : Module {
 #endif
             }
             if (!use || msg.getSize() < 1) continue;
+            const uint8_t s = msg.bytes[0];
+            if (s < 0x80 || s == 0xF0 || s == 0xF7) {      // SysEx (MetaModule: in packets of 3 bytes)
+                for (int i = 0; i < (int)msg.getSize(); i++) ctrl.sysexIn(msg.bytes[i]);
+                continue;
+            }
             const uint8_t d1 = msg.getSize() > 1 ? msg.bytes[1] : 0, d2 = msg.getSize() > 2 ? msg.bytes[2] : 0;
             const trk::Source src = ctrl.midiIn(msg.bytes[0], d1, d2);
             if (src != trk::IN_OTHER) midiPulse[src].trigger(0.05f);
@@ -226,8 +239,9 @@ struct SeqTracker : Module {
         reqResync = true;
     }
     void onRemove(const RemoveEvent& e) override {      // leave both controllers dark
+        if (!ctrl.focus.here()) return;                 // another module has them
         const trk::Out a = trk::msg3(trk::IN_GRID, 0xB0 | trk::kGridChannel, 0, 0);
-        const trk::Out b = trk::msg3(trk::IN_KNOBS, 0xB0 | trk::kKnobChannel, 0, 0);
+        const trk::Out b = trk::msg3(trk::IN_KNOBS, 0xB0 | ctrl.focus.channel(), 0, 0);
 #if defined(METAMODULE)
         sendNow(a);
         sendNow(b);
@@ -239,7 +253,8 @@ struct SeqTracker : Module {
     void onReset(const ResetEvent& e) override {
         seq.stop();
         for (int t = 0; t < trk::kTracks; t++) seq.track[t].init();
-        seq.scale = seq.root = seq.follow = seq.clkIn = 0;
+        seq.scale = seq.root = seq.follow = clkOut = 0;
+        seq.ck.setRes(0, seq.t);
         seq.metro = trk::def(trk::P_METR).def;
         seq.metroVol = trk::def(trk::P_MVOL).def;
         ctrl.forget();
@@ -259,13 +274,7 @@ struct SeqTracker : Module {
     // ------------------------------------------------------------ audio thread
     void process(const ProcessArgs& args) override {
         bool toggle = playTrigger.process(params[PLAY_PARAM].getValue());
-        if (inputs[RUN_INPUT].isConnected()) {          // the edges only: PLAY still works
-            const bool high = inputs[RUN_INPUT].getVoltage() >= 1.f;
-            if ((!runSeen || high != runWas) && high != seq.running) toggle = true;
-            runWas = high;
-            runSeen = true;
-        } else runSeen = false;
-        if (reqStop.exchange(false) && seq.running) toggle = true;
+        if (reqStop.exchange(false)) seq.stop();
 
         if (++ctrlCounter >= kTrkCtrlDiv) {
             ctrlCounter = 0;
@@ -274,7 +283,9 @@ struct SeqTracker : Module {
             readInput(midiIn[P_KNOBS], args.frame, !knobInputIsDuplicate());
 #endif
             if (reqResync.exchange(false)) ctrl.resync();
-            if (reqTemplate.exchange(false)) { ctrl.out.push(trk::templateSysex()); ctrl.resync(); }
+            const int slot = reqSlot.exchange(-1);
+            if (slot >= 0) ctrl.setSlot(slot);
+            if (reqTemplate.exchange(false)) ctrl.takeControllers();
             if (reqNew.exchange(false)) ctrl.startNew();
             const int clr = reqClearTrack.exchange(-1);
             if (clr >= 0 && clr < trk::kTracks) { ctrl.forget(); seq.track[clr].init(); }
@@ -286,6 +297,7 @@ struct SeqTracker : Module {
             ctrl.tick(dt);
             trk::Out o;
 #if !defined(METAMODULE)
+            hasControllers = ctrl.focus.here();
             while (!ring.full() && ctrl.out.pop(o)) ring.push(o);
 #else
             while (ctrl.out.pop(o)) sendNow(o);
@@ -299,15 +311,18 @@ struct SeqTracker : Module {
                 lights[TYPE_LIGHT + 2 * t + 1].setBrightness(ty != trk::TT_NOTE ? b : 0.f);
             }
         }
-        seq.setExternal(inputs[CLOCK_INPUT].isConnected());
-        if (toggle) {
-            if (seq.running) seq.stop();
-            else seq.start();
+        if (transport.process(seq, toggle, inputs[RUN_INPUT].isConnected(), inputs[RUN_INPUT].getVoltage(),
+                              inputs[RESET_INPUT].isConnected(), inputs[RESET_INPUT].getVoltage(),
+                              inputs[CLOCK_INPUT].isConnected(), inputs[CLOCK_INPUT].getVoltage())) {
+            clockOut.restart();
+            resetPulse.trigger(0.005f);
         }
-        if (resetTrigger.process(inputs[RESET_INPUT].getVoltage(), 0.1f, 1.f)) seq.reset();
-        if (clockTrigger.process(inputs[CLOCK_INPUT].getVoltage(), 0.1f, 1.f)) seq.clockIn();
 
         seq.process(args.sampleTime);
+        const bool pulse = clockOut.process(seq.playing(), seq.t, seqclock::outRate(clkOut), seq.stepSeconds(), args.sampleTime);
+        outputs[CLOCK_OUTPUT].setVoltage(pulse ? 10.f : 0.f);
+        outputs[RESET_OUTPUT].setVoltage(resetPulse.process(args.sampleTime) ? 10.f : 0.f);
+        outputs[RUN_OUTPUT].setVoltage(seq.running ? 10.f : 0.f);
         for (int t = 0; t < trk::kTracks; t++) {
             outputs[X_OUTPUT + t].setVoltage(seq.outX[t]);
             outputs[Y_OUTPUT + t].setVoltage(seq.outY[t]);
@@ -479,10 +494,12 @@ struct SeqTracker : Module {
             json_object_set_new(root, p ? "knobsIn" : "gridIn", midiIn[p].toJson());
             json_object_set_new(root, p ? "knobsOut" : "gridOut", midiOut[p].toJson());
         }
+        json_object_set_new(root, "controllerSlot", json_integer(ctrl.focus.slot + 1));
         json_object_set_new(root, "scale", json_integer(seq.scale));
         json_object_set_new(root, "root", json_integer(seq.root));
         json_object_set_new(root, "follow", json_integer(seq.follow));
-        json_object_set_new(root, "clockIn", json_integer(seq.clkIn));
+        json_object_set_new(root, "clockIn", json_integer(seq.ck.res));
+        json_object_set_new(root, "clockOut", json_integer(clkOut));
         json_object_set_new(root, "selected", json_integer(ctrl.selected));
         json_object_set_new(root, "view", json_integer(ctrl.view));
         json_object_set_new(root, "page", json_integer(ctrl.page));
@@ -567,12 +584,17 @@ struct SeqTracker : Module {
             }
         }
         setChannels();
+        if (json_t* j = json_object_get(root, "controllerSlot")) ctrl.setSlot((int)json_integer_value(j) - 1);
+#if !defined(METAMODULE)
+        hasControllers = ctrl.focus.here();
+#endif
         seq.stop();
         ctrl.forget();
         seq.scale = num(root, "scale", 0, trk::kScales - 1);
         seq.root = num(root, "root", 0, 11);
         seq.follow = num(root, "follow", 0, 1);
-        seq.clkIn = num(root, "clockIn", 0, 1);
+        seq.ck.setRes(num(root, "clockIn", 0, 1), seq.t);
+        clkOut = num(root, "clockOut", 0, seqclock::kOutRates - 1);
         ctrl.selected = num(root, "selected", 0, trk::kTracks - 1);
         ctrl.view = num(root, "view", 0, trk::V_PRES);
         ctrl.page = num(root, "page", 0, trk::kPages - 1);
@@ -774,7 +796,11 @@ struct SeqTrackerDisplay : Widget {
             text(2.f, 9.f, col, NVG_ALIGN_LEFT, b);
             if (m->seq.songOn && gv != trk::V_SONG) text(204.f, 9.f, GREEN, NVG_ALIGN_RIGHT, "SONG");
         }
-        if (m->seq.ext) std::snprintf(b, sizeof(b), "EXT");
+        if (c.focus.shown() && !(c.msgAge < 1.5f && c.msgAge < c.lastKnobAge) && p < 0) {   // controller slot, green: they are here
+            std::snprintf(b, sizeof(b), "S%d", c.focus.slot + 1);
+            text(179.f, 9.f, c.focus.here() ? GREEN : GREY, NVG_ALIGN_RIGHT, b);
+        }
+        if (m->seq.ck.ext) std::snprintf(b, sizeof(b), m->seq.running && m->seq.ck.armed ? "WAIT" : "EXT");   // follows CLK
         else std::snprintf(b, sizeof(b), "%d", m->seq.bpm);
         text(226.f, 9.f, LIGHT, NVG_ALIGN_RIGHT, b);
         if (m->seq.running) {
@@ -1089,6 +1115,9 @@ struct SeqTrackerWidget : ModuleWidget {
             addChild(createLightCentered<SmallLight<GreenRedLight>>(mm(led[t]), module, SeqTracker::TYPE_LIGHT + 2 * t));
         }
         addOutput(createOutputCentered<PJ301MPort>(mm(L::CLICK), module, SeqTracker::CLICK_OUTPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm(L::CLOCK_OUT), module, SeqTracker::CLOCK_OUTPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm(L::RESET_OUT), module, SeqTracker::RESET_OUTPUT));
+        addOutput(createOutputCentered<PJ301MPort>(mm(L::RUN_OUT), module, SeqTracker::RUN_OUTPUT));
         addChild(createLightCentered<SmallLight<GreenLight>>(mm(L::LED_GRID), module, SeqTracker::GRID_LIGHT));
         addChild(createLightCentered<SmallLight<GreenLight>>(mm(L::LED_KNOBS), module, SeqTracker::KNOBS_LIGHT));
     }
@@ -1097,9 +1126,12 @@ struct SeqTrackerWidget : ModuleWidget {
         SeqTracker* m = getModule<SeqTracker>();
         if (!m) return;
         menu->addChild(new MenuSeparator);
-        menu->addChild(createIndexSubmenuItem("Clock input", {"One pulse per line", "24 PPQN"},
-            [=]() { return m->seq.clkIn; },
+        menu->addChild(createIndexSubmenuItem("Clock input", {"1/16 (one pulse per line)", "24 PPQN"},
+            [=]() { return m->seq.ck.res; },
             [=](int i) { m->seq.set(trk::P_CLKI, 0, i); }));
+        menu->addChild(createIndexSubmenuItem("Clock output", {"1/16 (one pulse per line)", "1/8", "1/4", "24 PPQN", "48 PPQN"},
+            [=]() { return m->clkOut; },
+            [=](int i) { m->clkOut = i; }));
         menu->addChild(createIndexSubmenuItem("Metronome (CLICK output)", {"Off", "While recording", "While playing", "Both"},
             [=]() { return m->seq.metro; },
             [=](int i) { m->seq.metro = i; }));
@@ -1130,7 +1162,12 @@ struct SeqTrackerWidget : ModuleWidget {
         }
 #endif
         menu->addChild(createMenuItem("Resync controller LEDs", "", [=]() { m->reqResync = true; }));
-        menu->addChild(createMenuItem("Select knob template: factory 1 (SysEx)", "", [=]() { m->reqTemplate = true; }));
+        menu->addChild(createIndexSubmenuItem("Controller slot (knob template)", {"1: factory 1, channel 9", "2: factory 2, channel 10",
+            "3: factory 3, channel 11", "4: factory 4, channel 12", "5: factory 5, channel 13", "6: factory 6, channel 14",
+            "7: factory 7, channel 15", "8: factory 8, channel 16"},
+            [=]() { return m->ctrl.focus.slot; },
+            [=](int i) { m->reqSlot = i; }));
+        menu->addChild(createMenuItem(string::f("Select knob template: factory %d (SysEx)", m->ctrl.focus.slot + 1), "", [=]() { m->reqTemplate = true; }));
     }
 };
 

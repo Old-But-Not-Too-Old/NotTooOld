@@ -1,10 +1,12 @@
 // SeqSampler controller layer: both controllers sorted by MIDI channel, grid modes, knob pages,
 // parameter locks, LEDs (only the changes are sent, plus a slow background refresh).
 //   - grid controller (Launchpad Mini MK1 protocol): channel 1
-//   - knob controller (LaunchControl mk1, factory template 1): channel 9
+//   - knob controller (LaunchControl mk1, factory template 1): channel 9; templates 2 to 8,
+//     channels 10 to 16, for the other modules of the patch (CtrlSlot.hpp)
 //     knobs CC 21-28 / 41-48, pads notes 9-12 / 25-28, arrows CC 114-117
 // No Rack dependency (tests/SeqSampler_test.cpp). Spec: docs/Specs/SeqSampler_Specs.md sections 1, 3-5, 7.3.
 #pragma once
+#include "CtrlSlot.hpp"
 #include "SeqSamplerParams.hpp"
 #include "SeqSamplerPool.hpp"
 #include "SeqSamplerSampling.hpp"
@@ -19,7 +21,6 @@ namespace ss {
 
 enum Source : uint8_t { SRC_GRID, SRC_KNOBS, SRC_OTHER, SRC_COUNT };
 constexpr int kGridChannel = 0;    // MIDI channel 1
-constexpr int kKnobChannel = 8;    // MIDI channel 9
 constexpr int kPads = 8;
 constexpr int kArrows = 4;         // up, down, left, right
 enum { AR_UP, AR_DOWN, AR_LEFT, AR_RIGHT };
@@ -30,10 +31,10 @@ constexpr uint8_t L_OFF = ledColour(0, 0), L_RED_LOW = ledColour(0, 1), L_RED = 
                   L_GREEN_LOW = ledColour(1, 0), L_GREEN = ledColour(3, 0),
                   L_AMBER_LOW = ledColour(1, 1), L_AMBER = ledColour(3, 3);
 
-inline Source sourceOf(uint8_t status) {
+inline Source sourceOf(uint8_t status, int slot = 0) {
     if (status < 0x80 || status >= 0xF0) return SRC_OTHER;
     const int ch = status & 0x0F;
-    return ch == kGridChannel ? SRC_GRID : ch == kKnobChannel ? SRC_KNOBS : SRC_OTHER;
+    return ch == kGridChannel ? SRC_GRID : ch == ctrlslot::kFirstChannel + slot ? SRC_KNOBS : SRC_OTHER;
 }
 
 // One outgoing message. Up to 9 bytes (the template SysEx); port = target controller.
@@ -47,12 +48,13 @@ inline Out msg3(uint8_t port, uint8_t s, uint8_t d1, uint8_t d2) {
     o.port = port; o.n = 3; o.b[0] = s; o.b[1] = d1; o.b[2] = d2;
     return o;
 }
-// knob controller: selects factory template 1 (template 8), i.e. channel 9
-inline Out templateSysex() {
+// knob controller: selects the factory template of a slot (slot 0: template 8, i.e. channel 9)
+inline Out templateSysex(int slot = 0) {
     static const uint8_t sx[9] = {0xF0, 0x00, 0x20, 0x29, 0x02, 0x0A, 0x77, 0x08, 0xF7};
     Out o;
     o.port = SRC_KNOBS; o.n = 9;
     std::memcpy(o.b, sx, 9);
+    o.b[7] = (uint8_t)(ctrlslot::kFirstChannel + slot);
     return o;
 }
 
@@ -215,6 +217,8 @@ struct Control {
 
     // LEDs
     OutQueue out;
+    ctrlslot::Focus focus;           // does this module have the controllers?
+    float focusWait = 0.f;           // just obtained: LEDs sent after this time
     uint8_t sentGrid[kGridLeds], sentKnob[kKnobLeds];
     uint8_t wantGrid[kGridLeds], wantKnob[kKnobLeds];
     int sendCursor = 0;
@@ -309,9 +313,62 @@ struct Control {
     int keyRow() const { const int n = seq->scaleSize(); return (5 * n + 6) / 12; }
     int keyDegree(int i) const { return (i % 8) + keyRow() * (7 - i / 8) - seq->scaleSize(); }
 
+    // ------------------------------------------------------------ controllers shared by several modules
+    // (CtrlSlot.hpp) after a change of slot: controllers lost = everything held is released, the
+    // sequence goes on; controllers obtained = all the LEDs sent again after a short delay
+    void focusMoved(bool was) {
+        if (focus.here() == was) return;
+        out.head = out.tail = 0;
+        char b[40];
+        if (was) {
+            releaseControls();
+            std::snprintf(b, sizeof(b), "CONTROLLERS: SLOT %d", focus.active + 1);
+        } else {
+            focusWait = ctrlslot::kTakeDelay;
+            std::snprintf(b, sizeof(b), "CONTROLLERS HERE (SLOT %d)", focus.slot + 1);
+        }
+        message(b);
+    }
+    void setSlot(int s) { const bool was = focus.here(); focus.slot = s < 0 ? 0 : s >= ctrlslot::kSlots ? ctrlslot::kSlots - 1 : s; focusMoved(was); }
+    void sysexIn(uint8_t b) { const bool was = focus.here(); focus.sysex(b); focusMoved(was); }
+    // menu: the knob controller goes to the template of this module, which gets both controllers
+    void takeControllers() {
+        const bool was = focus.here();
+        focus.take();
+        focusMoved(was);
+        out.push(templateSysex(focus.slot));
+        if (was) resync();
+    }
+    void releaseControls() {
+        if (playHeld) samplingPad(SP_PLAY, false);         // SAMPLING view: PLAY released
+        for (int i = 0; i < 72; i++) recRelease(i);        // keys and hits held: notes released
+        for (int i = 0; i < 64; i++) keyHeld[i] = false;
+        for (int t = 0; t < kTracks; t++) {
+            seq->arpKeys(t, nullptr, 0, 0, false);
+            patHeld[t] = -1;
+            marked[t] = group[t] = letterHeld[t] = false;
+        }
+        markOwner = copySrc = togglePad = -1;
+        copyHeld = 0;
+        eraseMask = tempFill = heldFill = 0;
+        updateFill();
+        for (int b = 0; b < 8; b++) topHeld[b] = false;
+        for (int p = 0; p < kPads; p++) pagePad[p] = false;
+        for (int a = 0; a < kArrows; a++) arrow[a] = false;
+        for (int k = 0; k < kKnobs; k++) recAge[k] = 1e9f;
+        releaseAllSteps();
+    }
+
     // ------------------------------------------------------------ MIDI in
     Source midiIn(uint8_t s, uint8_t d1, uint8_t d2) {
-        const Source src = sourceOf(s);
+        const bool was = focus.here();
+        focus.message(s, d1, d2);
+        focusMoved(was);
+        const Source src = sourceOf(s, focus.slot);
+        if (!focus.here() || src == SRC_OTHER) {              // the knobs turned for another module: position only
+            if ((s & 0xF0) == 0xB0 && (s & 0x0F) >= ctrlslot::kFirstChannel && ctrlslot::knobOf(d1) >= 0) raw[ctrlslot::knobOf(d1)] = d2;
+            return SRC_OTHER;
+        }
         count[src]++;
         if (src == SRC_GRID) gridIn(s & 0xF0, d1, d2);
         else if (src == SRC_KNOBS) knobsIn(s & 0xF0, d1, d2);
@@ -834,7 +891,7 @@ struct Control {
         if (i == SP_REC) {
             const int was = sampler->state;
             const int steps = rlenSteps(seq->get(P_SRLEN, 0));
-            const int frames = steps > 0 ? (int)std::lround(steps * 15.0 / seq->bpm * sampler->sr) : 0;
+            const int frames = steps > 0 ? (int)std::lround(steps * seq->stepSeconds() * sampler->sr) : 0;
             const int th = seq->get(P_STHR, 0);
             sampler->recPress(th > 0 ? std::pow(10.f, thrDb(th) / 20.f) : 0.f, frames);
             if (was == Sampler::IDLE || was == Sampler::READY) {   // new take: trim reset
@@ -901,6 +958,9 @@ struct Control {
 
     // ------------------------------------------------------------ time
     void tick(float dt) {
+        const bool was = focus.here();
+        focus.poll();
+        focusMoved(was);
         now += dt;
         msgAge += dt;
         lastKnobAge += dt;
@@ -911,6 +971,12 @@ struct Control {
         recTick(dt);
         samplingTick();
         computeLeds();
+        if (!focus.here()) return;
+        if (focusWait > 0.f) {
+            focusWait -= dt;
+            if (focusWait > 0.f) return;
+            resync();
+        }
         sendLeds();
     }
     void trigFlash(int t) { flash[t] = 0.08f; }
@@ -919,14 +985,15 @@ struct Control {
     void resync() {
         std::memset(sentGrid, 0xFF, sizeof(sentGrid));
         std::memset(sentKnob, 0xFF, sizeof(sentKnob));
+        if (!focus.here()) return;
         out.push(msg3(SRC_GRID, 0xB0 | kGridChannel, 0, 0));
-        out.push(msg3(SRC_KNOBS, 0xB0 | kKnobChannel, 0, 0));
+        out.push(msg3(SRC_KNOBS, 0xB0 | focus.channel(), 0, 0));
     }
 
-    static Out ledMessage(bool knobs, int i, uint8_t c) {
+    Out ledMessage(bool knobs, int i, uint8_t c) const {
         if (knobs) {
-            if (i < kPads) return msg3(SRC_KNOBS, 0x90 | kKnobChannel, (uint8_t)padNote(i), c);
-            return msg3(SRC_KNOBS, 0xB0 | kKnobChannel, (uint8_t)(114 + i - kPads), c);
+            if (i < kPads) return msg3(SRC_KNOBS, 0x90 | focus.channel(), (uint8_t)padNote(i), c);
+            return msg3(SRC_KNOBS, 0xB0 | focus.channel(), (uint8_t)(114 + i - kPads), c);
         }
         if (i < 64) return msg3(SRC_GRID, 0x90 | kGridChannel, (uint8_t)(16 * (i / 8) + i % 8), c);
         if (i < 72) return msg3(SRC_GRID, 0x90 | kGridChannel, (uint8_t)(16 * (i - 64) + 8), c);

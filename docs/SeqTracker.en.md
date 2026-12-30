@@ -58,10 +58,11 @@ What it offers:
 | **PLAY** | play / stop; the playback starts again from the beginning |
 | **BPM** | tempo, 30 to 300 (the same setting as BPM on the SETUP page) |
 | **MIDI GRID / KNOBS** | LEDs: a message comes from the grid / the knobs |
-| **CLOCK**, **RESET**, **RUN**, **FILL** | clock, back to the start, playback and Fill inputs (§ 16) |
+| **CLK**, **RST**, **RUN**, **FILL** | clock, back to the start, playback and Fill inputs (§ 16) |
 | **CV 1 to 8** | inputs read by the commands `CV1` to `CV8` (§ 7.6) |
 | **X1–X8**, **Y1–Y8** | two outputs per track; their role depends on the type of the track (§ 4.2) |
 | LEDs above the outputs | type of the track: green NOTE, red DRUM, orange MOD |
+| **CLK**, **RST**, **RUN** (on the right) | clock, back to the start and playback outputs (§ 16.2) |
 | **CLICK** | audio output of the metronome (§ 16.3) |
 
 Without a controller, the module plays what is saved in the patch.
@@ -439,7 +440,7 @@ write a chord or set a downbeat. Without a pad held, these knobs set the values 
 | 2 | **SCAL** | scale, 27 choices (below) |
 | 3 | **ROOT** | root, C to B |
 | 4 | **FOLW** | `ON`: the page follows the playback (§ 5.1) |
-| 5 | **CLKI** | CLOCK input: `LINE` = a pulse per line, `24PQ` = 24 pulses per quarter note |
+| 5 | **CLKI** | CLK input: `LINE` = a pulse per line, `24PQ` = 24 pulses per quarter note |
 | 6 | **STEP** | step recording: lines to move after each note, 0 to 16 (§ 10.2) |
 | 7 | **QUAN** | live recording: `ON` = on the nearest line, `OFF` = the offset is kept (§ 10.3) |
 | 9 | **METR** | metronome: `OFF`, `REC` (while recording), `PLAY` (while only playing), `BOTH` (§ 16.3) |
@@ -776,16 +777,32 @@ The source of a copy blinks in red; as long as H is held, you can copy to severa
 
 | Input | Role |
 |---|---|
-| **CLOCK** | external clock; unplugged, the tempo is BPM. One pulse per line or 24 per quarter note (CLKI, SETUP page) |
-| **RESET** | all the tracks go back to the start |
-| **RUN** | high gate = play, low = stop |
+| **CLK** | external clock; unplugged, the tempo is BPM. One pulse per line or 24 per quarter note (CLKI, SETUP page) |
+| **RST** | all the tracks go back to the start |
+| **RUN** | high gate = play, low = stop, or pause if RST is plugged |
 | **FILL** | high gate = Fill, as pad 7 (§ 7.3) |
 | **CV 1–8** | ±5 V, read by the commands `CV1` to `CV8` (§ 7.6); without a command they do nothing |
 
+**Playing alone or following another module.** Without cables, the module plays alone, at its own tempo. To make it follow another module (a sequencer of the
+plugin, a clock…), connect the three outputs **CLK**, **RST** and **RUN** of the master to its three inputs of the
+same name. The outputs of the module can in turn drive a third one, and so on.
+
+- **CLK**: the clock received replaces the internal tempo, which comes back when unplugged. One pulse per sixteenth
+  note, or 24 per quarter note: CLKI, SETUP page, or *Clock input* menu. After a start, the module waits for the first pulse. The screen shows
+  **EXT** instead of the tempo, or **WAIT** as long as no clock comes.
+- **RUN**: when the gate goes up, playback starts from line 1; when it goes down, it stops. In between, PLAY and ▲
+  still work.
+- **RST**: back to line 1, played at the next pulse if CLK is plugged.
+- **RUN and RST both plugged**: RUN becomes **pause / resume**, and only RST goes back to the start. After a pause of
+  the master, the module goes on from where it was.
+
+The master and the module need the **same rate**: 1/16 by default on both sides.
+
 ### 16.2 Outputs
 
-See § 4.2 for X and Y depending on the type. To send a clock to other modules, set a track to MOD and SRCX to `CLK`,
-SRCY to `RST` or `RUN`.
+See § 4.2 for X and Y depending on the type. The three outputs on the right drive other modules:
+**CLK** (rate in the *Clock output* menu), **RST** (a pulse at each return to line 1) and **RUN** (high during
+playback). A MOD track can also send these signals: SRCX or SRCY to `CLK`, `RST` or `RUN`.
 
 ### 16.3 Metronome
 
@@ -806,6 +823,7 @@ The volume is set with MVOL (SETUP page) or in the menu. When stopped, so during
 | Option (right click) | Role |
 |---|---|
 | *Clock input* | a pulse per line, or 24 PPQN |
+| *Clock output* | CLK output rate: 1/16 (one pulse per line), 1/8, 1/4, 24 PPQN, 48 PPQN |
 | *Metronome (CLICK output)* | off, while recording, while playing, both |
 | *Metronome volume* | 10 to 100 % |
 | *Page follows the playback* | FOLW |
@@ -813,10 +831,20 @@ The volume is set with MVOL (SETUP page) or in the menu. When stopped, so during
 | *Clear everything but the presets* | start afresh (§ 14) |
 | *Grid / Knobs MIDI input* and *output (LEDs)* | ports of the grid and of the knobs |
 | *Resync controller LEDs* | sends all the LEDs again, after reconnecting |
-| *Select knob template: factory 1 (SysEx)* | puts the Launch Control on the right template |
+| *Controller slot (knob template)* | slot 1 to 8: factory template (channel 9 to 16) that gives the controllers to this module (see below) |
+| *Select knob template: factory n (SysEx)* | puts the Launch Control on the template of the slot and gives the controllers to this module |
 
 The module sorts the messages by channel, whatever the port: channel 1 = grid, channel 9 = knobs. If a MIDI interface
 merges both controllers, choose it for both.
+
+**Several modules, the same controllers.** Another module of the plugin that uses these two controllers
+can be in the same patch: give each one a different *Controller slot* (menu). The slot is the number of
+the knob controller's factory template: **Factory held + pad 1** gives both controllers to the module in
+slot 1, **Factory + pad 2** to the one in slot 2, and so on. The grid follows. The module that loses the
+controllers keeps playing; the pads it was holding are released. The screen shows the slot (**S1**,
+**S2**…): green, this module has the controllers; grey, another slot has them. A *User* template changes
+nothing for the grid, but the knobs no longer act. *Select knob template* gives the controllers to the
+module from its menu.
 
 **The patch saves** the patterns, settings, chains, song, presets, settings of GEN and of the metronome, MIDI ports.
 It does not save the undo history.
@@ -861,7 +889,7 @@ The MetaModule has a single USB host port. So both controllers go through a **US
 the CME H4MIDI WC):
 
 - route **both controllers to the USB port**, and **the USB port to both controllers** (for the LEDs);
-- keep the channels: 1 for the grid, 9 for the knobs (factory template 1);
+- keep the channels: 1 for the grid, 9 for the knobs (factory template 1, or the channel of the slot chosen);
 - if nothing responds, unplug and plug the interface again, and check its power supply.
 
 In the module's menu: *Controllers MIDI input* and *Controllers MIDI output (LEDs)*. There is no automatic choice.
@@ -870,7 +898,7 @@ After reconnecting, *Resync controller LEDs* lights the LEDs again.
 ### Inputs and outputs
 
 Eight complete tracks need 16 outputs, hence an expander. Without it, only map the tracks you use to the outputs of
-the MetaModule. CLOCK and RESET can go to the two Gate In inputs, which leaves the other inputs free for the CVs and
+the MetaModule. CLK and RST can go to the two Gate In inputs, which leaves the other inputs free for the CVs and
 FILL.
 
 ### Presets
