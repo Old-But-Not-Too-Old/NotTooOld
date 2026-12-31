@@ -1,7 +1,7 @@
 // Tests for src/Tape8Song.hpp and src/Tape8Engine.hpp (outside Rack).
 //   g++ -std=c++11 -O2 -I src tests/Tape8_test.cpp -o tape8_test && ./tape8_test
 //   ./tape8_test [-d folder] [group...]     (groups: see main; in parallel, give each its own folder)
-//   ./tape8_test soak [minutes=10] [speed=8] [folder=.]
+//   ./tape8_test soak [minutes=10] [speed=8] [folder=.] [groups=0]
 //      8 stereo tracks recorded then read back with a real disk thread, `speed` times faster than real
 //      time; writes about 140 MB per minute of audio, deleted at the end.
 #include "Tape8Engine.hpp"
@@ -145,14 +145,14 @@ static std::vector<float> recordNoise(Rig& r, uint32_t arm, int64_t samples, uin
 	uint32_t s = seed;
 	bool stopped = false;
 	for (int64_t i = 0; i < 10000000; ++i) {
-		for (int t = 0; t < TRACKS; ++t) {
+		for (int t = 0; t < ROWS; ++t) {
 			r.in[t] = noise(s);
 			r.inR[t] = noise(s);
 		}
-		const int64_t before = (int64_t)sent.size() / (2 * TRACKS);
+		const int64_t before = (int64_t)sent.size() / (2 * ROWS);
 		r.step();
 		if (r.e->recMaskA.load()) {
-			for (int t = 0; t < TRACKS; ++t) {
+			for (int t = 0; t < ROWS; ++t) {
 				sent.push_back(r.in[t]);
 				sent.push_back(r.inR[t]);
 			}
@@ -164,8 +164,8 @@ static std::vector<float> recordNoise(Rig& r, uint32_t arm, int64_t samples, uin
 			stopped = true;
 		}
 	}
-	std::fill(r.in, r.in + TRACKS, 0.f);
-	std::fill(r.inR, r.inR + TRACKS, 0.f);
+	std::fill(r.in, r.in + ROWS, 0.f);
+	std::fill(r.inR, r.inR + ROWS, 0.f);
 	r.e->armed.store(0);
 	r.idle(20000);
 	return sent;
@@ -173,7 +173,7 @@ static std::vector<float> recordNoise(Rig& r, uint32_t arm, int64_t samples, uin
 
 // Plays from the head and compares with `sent`; returns the number of wrong samples outside the fades.
 static int64_t compare(Rig& r, const std::vector<float>& sent, uint32_t tracks, bool monoRight = false) {
-	const int64_t n = (int64_t)sent.size() / (2 * TRACKS);
+	const int64_t n = (int64_t)sent.size() / (2 * ROWS);
 	r.e->press(CMD_PLAY);
 	int64_t bad = 0, i = 0;
 	for (int64_t guard = 0; i < n && guard < n + 100000; ++guard) {
@@ -182,9 +182,9 @@ static int64_t compare(Rig& r, const std::vector<float>& sent, uint32_t tracks, 
 		if (!p0 || (r.e->resetOut && i == 0) || (i == 0 && !r.e->clockOut))
 			continue;
 		if (i > 20 && i < n - 100)
-			for (int t = 0; t < TRACKS; ++t)
+			for (int t = 0; t < ROWS; ++t)
 				if (tracks >> t & 1) {
-					const float l = sent[(size_t)(i * 2 * TRACKS + t * 2)], rr = sent[(size_t)(i * 2 * TRACKS + t * 2 + 1)];
+					const float l = sent[(size_t)(i * 2 * ROWS + t * 2)], rr = sent[(size_t)(i * 2 * ROWS + t * 2 + 1)];
 					if (std::fabs(r.e->outL[t] - l) > 3e-6f || std::fabs(r.e->outR[t] - (monoRight ? l : rr)) > 3e-6f)
 						++bad;
 				}
@@ -198,9 +198,9 @@ static int64_t compare(Rig& r, const std::vector<float>& sent, uint32_t tracks, 
 static void testRoundTrip() {
 	Rig r(120.0);
 	const std::vector<float> sent = recordNoise(r, 0xff, 100000, 11);
-	const int64_t n = (int64_t)sent.size() / (2 * TRACKS);
+	const int64_t n = (int64_t)sent.size() / (2 * ROWS);
 	CHECK(n == 2 * 96000);  // STOP finishes the bar
-	for (int t = 0; t < TRACKS; ++t) {
+	for (int t = 0; t < ROWS; ++t) {
 		CHECK(r.clips(t).size() == 1);
 		CHECK(r.clips(t)[0].start == 0 && r.clips(t)[0].length == n && r.clips(t)[0].take->channels == 2);
 		CHECK((int64_t)r.clips(t)[0].take->peaks.fine.size() == (n + 255) / 256);
@@ -393,7 +393,7 @@ static void testPunch() {
 			// posA is refreshed every 32 samples: look for the value around it
 			bool found = false;
 			for (int64_t k = p - 2; k < p + 34 && !found; ++k)
-				found = std::fabs(r.e->outL[0] - a[(size_t)(k * 2 * TRACKS)]) < 3e-6f;
+				found = std::fabs(r.e->outL[0] - a[(size_t)(k * 2 * ROWS)]) < 3e-6f;
 			bad += !found;
 		}
 	}
@@ -415,7 +415,7 @@ static void testSlowDisk() {
 	const std::vector<float> a = recordNoise(r, 1, 570000, 33);
 	r.e->press(CMD_PLAY);
 	int64_t i = 0, bad = 0, silent = 0;
-	const int64_t n = (int64_t)a.size() / (2 * TRACKS);
+	const int64_t n = (int64_t)a.size() / (2 * ROWS);
 	bool started = false;
 	while (i < n - 200) {
 		r.diskEvery = i > 50000 && i < 250000 ? 0 : 64;  // 4 s without disk
@@ -423,7 +423,7 @@ static void testSlowDisk() {
 		started = started || r.e->clockOut;
 		if (!started)
 			continue;
-		if (i > 20 && std::fabs(r.e->outL[0] - a[(size_t)(i * 2 * TRACKS)]) > 3e-6f) {
+		if (i > 20 && std::fabs(r.e->outL[0] - a[(size_t)(i * 2 * ROWS)]) > 3e-6f) {
 			if (r.e->outL[0] == 0.f)
 				++silent;
 			else
@@ -659,7 +659,7 @@ static void testEdit() {
 		if (s.nextId % 97 == 0 || k % 200 == 199)
 			s.removeClips();  // keeps the song at a sensible size
 		Ids ids;
-		for (int t = 0; t < TRACKS; ++t)
+		for (int t = 0; t < ROWS; ++t)
 			for (const Clip& c : s.tracks[t].clips)
 				if (rng() % 8 == 0)
 					ids.push_back(c.id);
@@ -690,7 +690,7 @@ static void testEdit() {
 			default: s.clearRange((int)(rng() % 8), at, at + rng() % 300); break;
 		}
 		Ids all;
-		for (int t = 0; t < TRACKS; ++t) {
+		for (int t = 0; t < ROWS; ++t) {
 			int64_t last = 0;
 			for (const Clip& c : s.tracks[t].clips) {
 				ok = ok && c.start >= last && c.length > 0 && c.offset >= 0 && c.offset + c.length <= 1000 && !has(all, c.id) && c.id &&
@@ -702,7 +702,7 @@ static void testEdit() {
 		// undo, then redo
 		const Snapshot after = s.snapshot();
 		s.restore(before);
-		for (int t = 0; t < TRACKS; ++t)
+		for (int t = 0; t < ROWS; ++t)
 			ok = ok && s.tracks[t].clips == before.clips[t];
 		s.restore(after);
 	}
@@ -727,7 +727,7 @@ static void testEdit() {
 static void testLiveEdit() {
 	Rig r(120.0);
 	const std::vector<float> a = recordNoise(r, 3, 570000, 41);
-	auto at = [&](int64_t p, int t) { return a[(size_t)(p * 2 * TRACKS + t * 2)]; };
+	auto at = [&](int64_t p, int t) { return a[(size_t)(p * 2 * ROWS + t * 2)]; };
 	r.e->press(CMD_PLAY);
 	while (!r.e->clockOut)
 		r.step();
@@ -760,7 +760,7 @@ static void testLiveEdit() {
 static void testLoop() {
 	Rig r(240.0);  // 48000 per bar
 	const std::vector<float> a = recordNoise(r, 1, 230000, 51);
-	auto at = [&](int64_t p) { return a[(size_t)(p * 2 * TRACKS)]; };
+	auto at = [&](int64_t p) { return a[(size_t)(p * 2 * ROWS)]; };
 	r.e->loopFrom.store(1 * 16);
 	r.e->loopTo.store(3 * 16);
 	r.e->loopOn.store(true);
@@ -835,7 +835,7 @@ static void testLoop() {
 static void testLoopFine() {
 	Rig r(240.0);  // 3000 per sixteenth
 	const std::vector<float> a = recordNoise(r, 1, 100000, 77);
-	auto at = [&](int64_t p) { return a[(size_t)(p * 2 * TRACKS)]; };
+	auto at = [&](int64_t p) { return a[(size_t)(p * 2 * ROWS)]; };
 	const int64_t A = 9000, B = 24000;
 	r.e->loopFrom.store(3);
 	r.e->loopTo.store(8);
@@ -1397,7 +1397,7 @@ static void testFiles() {
 		if (i < 48000 || i >= 96000)
 			bad += d[i * 2] != 0.f;
 		else if (in)
-			bad += std::fabs(d[i * 2] * 10.f - a[(i - 48000) * 2 * TRACKS]) > 5e-6f;  // written twice in 24 bits
+			bad += std::fabs(d[i * 2] * 10.f - a[(i - 48000) * 2 * ROWS]) > 5e-6f;  // written twice in 24 bits
 	}
 	CHECK(bad == 0);
 
@@ -1418,7 +1418,7 @@ static void testFiles() {
 	CHECK(readAll(dst, wi, d) && wi.frames > 96000 + 30000 + 47000 && wi.frames < 96000 + 30000 + 49000);
 	bad = 0;
 	for (size_t i = 48100; i < 95900; ++i)
-		bad += std::fabs(d[i * 2] * 10.f - a[(i - 48000) * 2 * TRACKS]) > 5e-6f;
+		bad += std::fabs(d[i * 2] * 10.f - a[(i - 48000) * 2 * ROWS]) > 5e-6f;
 	CHECK(bad == 0);
 	std::remove(dst.c_str());
 }
@@ -1434,7 +1434,7 @@ struct PunchRig : Rig {
 	void run(int n) {
 		for (int i = 0; i < n; ++i, ++k) {
 			past[(size_t)(k % 48000)] = noise(seed);
-			for (int t = 0; t < TRACKS; ++t) {
+			for (int t = 0; t < ROWS; ++t) {
 				const int64_t d = (int64_t)(e->recDelay[t].load() * 0.001 * SR + 0.5);
 				in[t] = inR[t] = k >= d ? past[(size_t)((k - d) % 48000)] : 0.f;
 			}
@@ -1530,7 +1530,7 @@ static void testArm() {
 		CHECK(r.state() == TR_STOPPED && r.e->lostRec.load() == 0 && r.clips(0).size() == 1);
 		size_t n = 0;
 		int64_t bad = 0, off = 0;
-		for (int t = 1; t < TRACKS; ++t) {
+		for (int t = 1; t < ROWS; ++t) {
 			n += r.clips(t).size();
 			bad += r.wrong(t);
 			for (const Clip& c : r.clips(t))
@@ -1744,7 +1744,7 @@ struct AutoRig : Rig {
 };
 
 // Cost of reading all the curves, 200 points each, in % of one core at 48 kHz
-static void autoCost() {
+static void autoCost(int tracks) {
 	std::unique_ptr<AutoSet> s(new AutoSet);
 	std::unique_ptr<AutoPlayer> p(new AutoPlayer);
 	for (auto& t : s->c)
@@ -1759,14 +1759,15 @@ static void autoCost() {
 	k.seconds = 32 / 48000.0;
 	const auto t0 = std::chrono::steady_clock::now();
 	for (int i = 0; i < 150000; ++i, k.beat += k.step)  // 100 s of music
-		p->run(*s, k, in, out);
+		p->run(*s, k, in, out, tracks);
 	const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-	std::printf("automation: %.3f %% of a core for 40 curves\n", ms / 1000.0);
-	CHECK(ms / 1000.0 < 0.5);
+	std::printf("automation: %.3f %% of a core for %d curves\n", ms / 1000.0, tracks * AUTOS);
+	CHECK(ms / 1000.0 < 0.5 * tracks / ROWS);
 }
 
 static void testAutomation() {
-	autoCost();
+	autoCost(ROWS);
+	autoCost(TRACKS);
 	{  // reading: exact all along, also stopped, after a jump, in a loop
 		AutoRig r;
 		CHECK(r.o[0][0] == 0.7f);
@@ -2009,9 +2010,18 @@ static void testPitch() {
 }
 
 // ------------------------------------------------------------------ real threads
-static int soak(double minutes, double speed) {
+static int soak(double minutes, double speed, int groups) {
 	typedef std::chrono::steady_clock Clk;
 	Rig r(124.0);
+	uint32_t what = 0xff;  // tracks recorded: the rows, and the 8 tracks of the rows that hold a group
+	for (int g = 0; g < groups; ++g) {
+		std::lock_guard<std::mutex> lock(r.e->mx);
+		CHECK(r.e->song.makeGroup(g));
+		r.e->songChanged();
+		what = (what & ~(1u << g)) | 0xffu << firstOf(g);
+	}
+	r.stereo = what;
+	r.idle();
 	r.diskEvery = 0;
 	std::atomic<bool> run{true};
 	std::thread disk([&]() {
@@ -2023,7 +2033,7 @@ static int soak(double minutes, double speed) {
 	double busy = 0;
 	auto pass = [&](bool recording) {
 		int64_t bad = 0;
-		r.e->armed.store(recording ? 0xff : 0);
+		r.e->armed.store(recording ? what : 0);
 		r.e->press(recording ? CMD_REC : CMD_PLAY);
 		const Clk::time_point t0 = Clk::now();
 		int64_t p = 0, k = 0;
@@ -2034,11 +2044,12 @@ static int soak(double minutes, double speed) {
 					r.in[t] = recording ? (float)((p * 7 + t * 1000) % 20000) * 0.0009f - 9.f : 0.f;
 					r.inR[t] = -r.in[t];
 				}
-				r.e->process(r.in, r.inR, 0xff);
+				r.e->process(r.in, r.inR, what, what);
 				const bool rolling = p > 0 || r.e->clockOut;
 				if (rolling && !recording && p > 100 && p < total - 100)  // outside the fades
 					for (int t = 0; t < TRACKS; ++t)
-						bad += std::fabs(r.e->outL[t] - ((float)((p * 7 + t * 1000) % 20000) * 0.0009f - 9.f)) > 1e-5f;
+						if (what >> t & 1)
+							bad += std::fabs(r.e->outL[t] - ((float)((p * 7 + t * 1000) % 20000) * 0.0009f - 9.f)) > 1e-5f;
 				if (rolling)
 					++p;
 			}
@@ -2051,7 +2062,7 @@ static int soak(double minutes, double speed) {
 			r.e->press(CMD_STOP);
 		for (int i = 0; i < 400; ++i) {
 			for (int j = 0; j < 256; ++j)
-				r.e->process(r.in, r.inR, 0xff);
+				r.e->process(r.in, r.inR, what, what);
 			std::this_thread::sleep_for(std::chrono::milliseconds(5));
 		}
 		std::printf("%s: %.0f s, lost rec %u, lost play %u, wrong %lld\n", recording ? "record" : "play",
@@ -2174,11 +2185,227 @@ static void testPatterns() {
 	}
 }
 
+// Rows that hold 8 tracks
+static void testBundles() {
+	{  // the song alone
+		Song s;
+		CHECK(TRACKS == 32 && firstOf(2) == 24 && groupOfTrack(23) == 1 && groupOfTrack(7) == -1);
+		CHECK(s.makeGroup(2) && s.makeGroup(5) && !s.makeGroup(5) && s.makeGroup(0) && !s.makeGroup(1));
+		CHECK(s.groupAt[2] == 0 && s.groupAt[5] == 1 && s.rowOf(firstOf(1) + 7) == 5 && s.rowOf(3) == 3);
+		CHECK(!s.used(2) && s.used(1) && s.used(firstOf(0)) && s.label(firstOf(0) + 2) == "TRACK 3_C");
+		Clip c;
+		c.take = std::make_shared<Take>();
+		c.take->frames = 100000;
+		c.length = 1000;
+		s.place(firstOf(1), c);
+		c.start = 500;
+		c.length = 1500;
+		s.place(firstOf(1) + 3, c);
+		c.start = 2000;  // end to end with the longest: another block
+		s.place(firstOf(1), c);
+		c.start = 9000;
+		s.place(firstOf(1) + 7, c);
+		typedef std::pair<int64_t, int64_t> P;
+		CHECK(s.blocks(1) == (std::vector<P>{P(0, 2000), P(2000, 3500), P(9000, 10500)}));
+		CHECK(s.blocks(0).empty() && s.length() == 10500 && !s.empty());
+		CHECK(!s.dropGroup(5) && s.dropGroup(2) && s.used(2) && s.freeGroup() == 0);
+		Placed p;  // nothing lands in a row that holds a group
+		p.track = 5;
+		p.clip = c;
+		CHECK(s.paste(std::vector<Placed>(1, p), 0).empty() && s.tracks[5].clips.empty());
+		// undo: clips that come back find their row
+		const Snapshot full = s.snapshot();
+		s.removeClips();
+		const Snapshot none = s.snapshot();
+		CHECK(s.dropGroup(5) && s.makeGroup(6) && s.groupAt[6] == 0 && s.dropGroup(6));
+		CHECK(s.dropGroup(0) && s.makeGroup(4) && s.makeGroup(6) && s.groupAt[6] == 1);
+		s.restore(full);
+		CHECK(s.groupAt[5] == 1 && s.groupAt[6] == -1 && s.groupAt[4] == 0 && s.blocks(1).size() == 3);
+		s.restore(none);
+		CHECK(s.groupAt[5] == 1 && s.blocks(1).empty());
+	}
+	{  // three groups and five tracks, some of them silent, recorded then read back to the sample
+		Rig r;
+		{
+			std::lock_guard<std::mutex> lock(r.e->mx);
+			for (int row : {1, 4, 6})
+				CHECK(r.e->song.makeGroup(row));
+			r.e->song.tracks[4].name = "SEQFM";
+			r.e->songChanged();
+		}
+		r.idle();
+		const uint32_t rows = 0xffu & ~(1u << 1 | 1u << 4 | 1u << 6), quiet = 1u << firstOf(0) | 1u << (firstOf(1) + 5), all = 0xffffff00u | rows;
+		r.stereo = 0xffffffffu;
+		r.e->armed.store(0xffffffffu);
+		uint32_t seed = 5;
+		std::vector<float> sent;
+		const int64_t N = 150000;
+		auto play = [&](bool rec, uint32_t what) {  // what: tracks compared
+			int64_t bad = 0, i = 0;
+			while (i < N) {
+				const bool roll = i > 0;
+				for (int t = 0; t < TRACKS; ++t) {
+					r.in[t] = rec && !(quiet >> t & 1) ? noise(seed) : 0.f;
+					r.inR[t] = rec && !(quiet >> t & 1) ? noise(seed) : 0.0004f * rec;
+				}
+				r.e->process(r.in, r.inR, r.stereo, all);
+				if (++r.n % 64 == 0)
+					r.e->service();
+				if (!roll && !r.e->clockOut)
+					continue;
+				for (int t = 0; t < TRACKS; ++t) {
+					if (rec) {
+						sent.push_back(r.in[t]);
+						sent.push_back(quiet >> t & 1 ? 0.f : r.inR[t]);
+					} else if (i > 200 && i < N - 200 && (what >> t & 1)) {
+						bad += std::fabs(r.e->outL[t] - sent[(size_t)(i * 2 * TRACKS + t * 2)]) > 3e-6f || std::fabs(r.e->outR[t] - sent[(size_t)(i * 2 * TRACKS + t * 2 + 1)]) > 3e-6f;
+					}
+				}
+				++i;
+			}
+			r.e->press(CMD_STOP);
+			r.e->press(CMD_STOP);
+			std::fill(r.in, r.in + TRACKS, 0.f);
+			std::fill(r.inR, r.inR + TRACKS, 0.f);
+			r.idle(40000);
+			return bad;
+		};
+		r.e->press(CMD_REC);
+		play(true, 0);
+		CHECK(r.e->lostRec.load() == 0 && r.e->song.rate == 48000);
+		int clips = 0;
+		for (int t = 0; t < TRACKS; ++t) {
+			clips += (int)r.clips(t).size();
+			CHECK(r.clips(t).size() == (size_t)((all & ~quiet) >> t & 1));
+		}
+		CHECK(clips == 27);
+		const std::string file = r.clips(firstOf(1) + 2)[0].take->file;
+		CHECK(file.find("_SEQFM_C.wav") == 3 && r.clips(firstOf(1) + 2)[0].name == "SEQFM C " + file.substr(0, 3));
+		int silent = 0;  // the files of the silent tracks are gone
+		for (int n = 1; n < 60; ++n)
+			for (const char* name : {"TRACK_2_A", "SEQFM_F"}) {
+				char b[64];
+				std::snprintf(b, sizeof(b), "%03d_%s.wav", n, name);
+				if (FILE* f = std::fopen(rec::joinPath(gFolder, b).c_str(), "rb")) {
+					++silent;
+					std::fclose(f);
+				}
+			}
+		CHECK(silent == 0);
+		CHECK(r.e->recorded.size() == 1);
+		r.e->armed.store(0);
+		r.e->press(CMD_PLAY);
+		CHECK(play(false, all) == 0 && r.e->lostPlay.load() == 0);
+		// one group alone, silent all along: what it had there goes, the other tracks stay
+		r.e->armed.store(0xffu << firstOf(2));
+		r.e->press(CMD_REC);
+		const uint32_t serial = r.e->messageSerial.load();
+		for (int i = 0; i < 60000; ++i)
+			r.step();
+		r.e->press(CMD_STOP);
+		r.e->press(CMD_STOP);
+		r.idle(40000);
+		CHECK(r.e->messageSerial.load() == serial + 1 && r.e->message.load() == MSG_SILENT);
+		for (int t = firstOf(2); t < TRACKS; ++t)
+			CHECK(r.clips(t).size() == 1 && r.clips(t)[0].start > 50000);
+		CHECK(r.clips(0)[0].start == 0 && r.e->recorded.size() == 2);
+		r.e->song.restore(r.e->recorded[1].before);  // undone
+		r.e->songChanged();
+		r.idle();
+		r.e->armed.store(0);
+		r.e->press(CMD_PLAY);
+		CHECK(play(false, all) == 0 && r.e->lostPlay.load() == 0);
+	}
+	{  // a group made while the song plays: nothing is lost, and it can record at once
+		Rig r;
+		r.e->armed.store(1);
+		r.e->press(CMD_REC);
+		for (int i = 0; i < 100000; ++i) {
+			r.in[0] = 1.f;
+			r.step();
+		}
+		r.e->press(CMD_STOP);
+		r.e->press(CMD_STOP);
+		r.idle(30000);
+		r.in[0] = 0.f;
+		r.e->armed.store(0);
+		r.e->press(CMD_PLAY);
+		for (int i = 0; i < 20000; ++i)
+			r.step();
+		{
+			std::lock_guard<std::mutex> lock(r.e->mx);
+			CHECK(r.e->song.makeGroup(3));
+			r.e->songChanged();
+		}
+		r.e->monitor[3].store(MON_ALWAYS);
+		r.in[firstOf(0) + 1] = 2.f;
+		float out = 0.f;
+		for (int i = 0; i < 20000; ++i) {
+			r.step();
+			out = r.e->outL[firstOf(0) + 1];
+		}
+		CHECK(r.e->lostPlay.load() == 0 && std::fabs(out - 2.f) < 1e-3f && std::fabs(r.e->outL[0] - 1.f) < 1e-3f && r.e->outL[3] == 0.f);
+		r.e->armed.store(0xffu << firstOf(0));
+		r.e->press(CMD_REC);
+		for (int i = 0; i < 120000; ++i)
+			r.step();
+		r.e->press(CMD_STOP);
+		r.e->press(CMD_STOP);
+		r.idle(30000);
+		CHECK(r.clips(firstOf(0) + 1).size() == 1 && r.clips(firstOf(0)).empty() && r.clips(3).empty());
+	}
+	{  // the mixer: tracks, then row
+		Mixer m;
+		m.group[2] = 1;
+		const int a = firstOf(1), b = a + 1;
+		m.strip[a].vol = 0.5f;
+		m.strip[b].aux[0] = 0.5f;
+		m.strip[2].vol = 0.5f;
+		m.strip[2].aux[1] = 1.f;
+		float ret[2][2] = {};
+		auto run = [&](float& bus, float& row, float& s1, float& s2) {
+			for (int i = 0; i < 9600; ++i) {
+				float l[TRACKS] = {}, rr[TRACKS] = {};
+				l[a] = rr[a] = 2.f;
+				l[b] = rr[b] = 4.f;
+				l[0] = rr[0] = 1.f;
+				if (i % MIX_BLOCK == 0)
+					m.control(48000.f, i == 0);
+				m.sum(l, rr);
+				m.process(l, rr, ret, 0.f);
+				row = l[2];
+				bus = m.out[0];
+				s1 = m.send[0][0];
+				s2 = m.send[1][0];
+			}
+		};
+		float bus, row, s1, s2;
+		auto is = [&](float x, float y, float z, float w) {
+			run(bus, row, s1, s2);
+			return std::fabs(bus - x) < 1e-3f && std::fabs(row - y) < 1e-3f && std::fabs(s1 - z) < 1e-3f && std::fabs(s2 - w) < 1e-3f;
+		};
+		CHECK(is(3.5f, 5.f, 1.f, 2.5f));   // 2 x 0.5 + 4 = 5; the send of b: 4 x 0.5, then x 0.5 with the row
+		m.pre[0] = true;
+		CHECK(is(3.5f, 5.f, 2.f, 2.5f));
+		m.strip[a].solo = true;            // among the 8 only
+		CHECK(is(1.5f, 1.f, 0.f, 0.5f));
+		m.strip[a].solo = false;
+		m.strip[2].mute = true;
+		CHECK(is(1.f, 5.f, 0.f, 0.f));
+		m.strip[2].mute = false;
+		m.strip[0].solo = true;            // another row: the group is silent, its sends too
+		CHECK(is(1.f, 5.f, 0.f, 0.f));
+		m.strip[0].solo = false;
+		m.strip[2].solo = true;
+		CHECK(is(2.5f, 5.f, 2.f, 2.5f));
+	}
+}
+
 int main(int argc, char** argv) {
 	if (argc > 1 && std::string(argv[1]) == "soak") {
 		if (argc > 4)
 			gFolder = argv[4];
-		return soak(argc > 2 ? std::atof(argv[2]) : 10.0, argc > 3 ? std::atof(argv[3]) : 8.0);
+		return soak(argc > 2 ? std::atof(argv[2]) : 10.0, argc > 3 ? std::atof(argv[3]) : 8.0, argc > 5 ? std::min(3, std::atoi(argv[5])) : 0);
 	}
 	// ./tape8_test [-d folder] [group...]: several groups may run at the same time, each in its own folder
 	const struct { const char* name; void (*run)(); } groups[] = {
@@ -2187,7 +2414,7 @@ int main(int argc, char** argv) {
 	    {"monitor", testMonitor}, {"edit", testEdit}, {"live", testLiveEdit}, {"loop", testLoop}, {"delay", testDelay},
 	    {"mix", testMix}, {"files", testFiles}, {"arm", testArm}, {"gain", testGainHome}, {"curves", testCurves}, {"auto", testAutomation}, {"pitch", testPitch},
 	    {"fine", testLoopFine}, {"group", testGroup}, {"loud", testLoudness}, {"channels", testChannels}, {"simplify", testSimplify}, {"bounce", testBounce},
-	    {"patterns", testPatterns}};
+	    {"patterns", testPatterns}, {"bundles", testBundles}};
 	int first = 1;
 	if (argc > 2 && std::string(argv[1]) == "-d") {
 		gFolder = argv[2];

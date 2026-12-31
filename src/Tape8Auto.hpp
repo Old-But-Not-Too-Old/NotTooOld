@@ -15,7 +15,7 @@
 namespace tape8 {
 
 enum AutoParam { AUTO_VOL, AUTO_PAN, AUTO_AUX1, AUTO_AUX2, AUTO_MUTE, AUTOS };
-static const int AUTO_TRACKS = 8;
+static const int AUTO_TRACKS = 32;  // TRACKS of Tape8Song.hpp
 
 struct AutoPoint {
 	double t = 0.0;
@@ -305,9 +305,9 @@ public:
 		bool roll = false, write = false;
 	};
 
-	void run(const AutoSet& set, const Clock& k, const AutoInput in[][AUTOS], float out[][AUTOS]) {
+	void run(const AutoSet& set, const Clock& k, const AutoInput in[][AUTOS], float out[][AUTOS], int tracks = AUTO_TRACKS) {
 		if (resync.exchange(false))
-			for (int t = 0; t < AUTO_TRACKS; ++t)
+			for (int t = 0; t < tracks; ++t)
 				for (int p = 0; p < AUTOS; ++p) {
 					Lane& l = lane[t][p];
 					l.m = p == AUTO_MUTE ? (in[t][p].param > 0.5f ? 1.f : 0.f) : in[t][p].param;
@@ -315,7 +315,7 @@ public:
 					l.presses = in[t][p].presses;
 				}
 		const bool jump = k.roll && rolled && std::fabs(k.beat - lastBeat - k.step) > 1.5 * k.step;
-		for (int t = 0; t < AUTO_TRACKS; ++t)
+		for (int t = 0; t < tracks; ++t)
 			for (int p = 0; p < AUTOS; ++p) {
 				Lane& l = lane[t][p];
 				if (l.wait && (int32_t)(set.written - l.ack) >= 0)

@@ -65,6 +65,7 @@ Un geste = un seul Ctrl+Z.
 `pistes A–H (AUX, PAN, VOL, M, S) → somme → AUX, PAN, VOL, M, S de la ligne → MASTER`
 
 - Les pistes d'un groupe neuf sont à 0 dB, PAN au centre : le groupe sonne comme la sortie MAIN du séquenceur avant VOLUME, puisque MULTI est déjà après sa page MIX.
+- **Niveau du groupe** : huit pistes à 0 dB dépassent souvent 10 V (mesuré : 13 V avec SeqTwine, 30 V avec SeqFM ; leur MAIN les retient par une saturation douce). À la création d'un groupe, le VOL de la ligne, s'il est encore à 0 dB, passe à **−9 dB** ; il revient à 0 dB si le groupe est défait sans qu'on y ait touché. Le vumètre d'un groupe fermé montre le niveau **après VOL** (celui d'une piste seule reste avant) : rouge si le mix du groupe, ou une de ses pistes à l'entrée, dépasse 10 V.
 - **Départs AUX** d'une piste du groupe : ils suivent aussi le VOL et le Mute du groupe. Baisser le groupe baisse donc sa réverbe. Avec l'option *avant le volume*, seul le Mute compte.
 - **Solo dans un groupe** : il ne coupe que les autres pistes de ce groupe. Le S de la ligne met en solo le groupe entier.
 - **TRACKS (POLY)** : 8 canaux comme aujourd'hui. Le canal d'un groupe est le mix de ses 8 pistes, avant les réglages de la ligne.

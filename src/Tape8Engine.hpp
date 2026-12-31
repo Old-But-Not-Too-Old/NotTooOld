@@ -36,6 +36,7 @@ static const int64_t MAX_TAKE_FRAMES = (int64_t)2147000000 / 6;  // 2 GB file: 2
 static const double FADE_IN = 0.00025;   // clip edges: short enough to leave a kick on the first beat intact
 static const double FADE_OUT = 0.002;
 static const double SWAP_AHEAD = 0.12;   // an edit is heard this long after it is made
+static const float SILENCE = 0.00005f;   // 0.5 mV: a track of a group that never goes beyond leaves no clip
 static const double RESET_LEAD = 0.002;  // RESET comes this long before the first CLOCK
 
 enum Command { CMD_START, CMD_STOP, CMD_PLAY, CMD_REC };
@@ -43,7 +44,8 @@ enum Monitor { MON_AUTO, MON_ALWAYS, MON_OFF };
 enum TransportState { TR_STOPPED, TR_WAIT, TR_PRE, TR_ROLL, TR_FADE };
 enum Message {
 	MSG_NONE, MSG_ARM, MSG_RATE, MSG_DISK_SLOW, MSG_REC_LOST, MSG_WRITE_ERROR, MSG_OPEN_FAILED, MSG_TAKE_LIMIT, MSG_RECORDING,
-	MSG_LOOP_EMPTY, MSG_MIX_DONE, MSG_MIX_CLIPPED, MSG_MIX_FAILED, MSG_AUX_TWICE
+	MSG_LOOP_EMPTY, MSG_MIX_DONE, MSG_MIX_CLIPPED, MSG_MIX_FAILED, MSG_AUX_TWICE,
+	MSG_SILENT, MSG_GROUPS_FULL, MSG_GROUP_CLIPS
 };
 
 // Timeline position of every sample played since a seek, loop included
@@ -140,7 +142,7 @@ public:
 	std::atomic<float> wantBpm{120.f};  // from the knob; ignored while the tempo is locked
 	std::atomic<int> wantBeats{4};
 	std::atomic<uint32_t> armed{0};     // bit mask
-	std::atomic<int> monitor[TRACKS];
+	std::atomic<int> monitor[ROWS];     // of a row: a group has one for its 8 tracks, like recDelay
 	std::atomic<int> countIn{0};        // bars
 	std::atomic<bool> click{false};
 	std::atomic<int> clockDiv{4};       // clocks per beat
@@ -148,7 +150,7 @@ public:
 	std::atomic<int> snap{1};           // where tracks join and leave a recording: 4 bars, bar, beat, sixteenth, at once
 	std::atomic<bool> loopOn{false}, loopReset{false};
 	std::atomic<int> loopFrom{0}, loopTo{64};  // sixteenths: the clock stays regular where the loop turns
-	std::atomic<float> recDelay[TRACKS];      // ms: how late the input of a track arrives (sound card)
+	std::atomic<float> recDelay[ROWS];        // ms: how late the input of a track arrives (sound card)
 
 	// ---------------------------------------------------------------- song (disk thread and GUI, under mx)
 	std::mutex mx;
@@ -167,6 +169,8 @@ public:
 	std::atomic<int> countLeftA{0};     // beats left in the count-in
 	std::atomic<uint32_t> recMaskA{0};  // tracks being recorded now
 	std::atomic<int64_t> recStartA[TRACKS];
+	std::atomic<int> rowA[TRACKS];        // row of a track, -1: not used (also a row that holds a group)
+	std::atomic<int> groupA[ROWS];        // group of a row, -1: none
 	std::atomic<bool> recOnA{false};      // REC is on, even if no track is left in it
 	std::atomic<uint32_t> punchMaskA{0};  // tracks about to join or leave it
 	std::atomic<uint32_t> fromMixA{0};    // tracks that record the mix: nothing is patched to them
@@ -191,12 +195,17 @@ public:
 	bool clipIn[TRACKS];  // input beyond full scale on this sample
 
 	Engine() {
+		for (int r = 0; r < ROWS; ++r) {
+			monitor[r].store(MON_AUTO);
+			recDelay[r].store(0.f);
+			groupA[r].store(-1);
+			makeRings(r);
+			row[r] = use[r] = r;
+			reading[r] = has[0][r] = has[1][r] = true;
+		}
+		uses = ROWS;
 		for (int t = 0; t < TRACKS; ++t) {
-			monitor[t].store(MON_AUTO);
-			recRing[t].init(REC_RING);
-			playRing[0][t].init(PLAY_RING);
-			playRing[1][t].init(PLAY_RING);
-			recDelay[t].store(0.f);
+			rowA[t].store(t < ROWS ? t : -1);
 			recStartA[t].store(0);
 			trk[t].store(TRK_IDLE);
 			punchAt[t] = -1;
@@ -221,7 +230,7 @@ public:
 	AutoPlayer autos;
 	bool automated(int t, int p) const { return !autoSet->c[t][p].empty(); }  // audio thread
 	// Audio thread, once per control step of `frames` samples: what each knob is worth now
-	void runAutos(const AutoInput in[][AUTOS], float out[][AUTOS], bool write, int frames) {
+	void runAutos(const AutoInput in[][AUTOS], float out[][AUTOS], bool write, int frames, int tracks = TRACKS) {
 		takeAutoSet();
 		AutoPlayer::Clock k;
 		k.beat = (double)pos / grid.beat;
@@ -229,7 +238,7 @@ public:
 		k.seconds = rate > 0.0 ? frames / rate : 0.0;
 		k.roll = st == TR_ROLL;
 		k.write = write && mix.load(std::memory_order_relaxed) == MIX_IDLE;
-		autos.run(*autoSet, k, in, out);
+		autos.run(*autoSet, k, in, out, tracks);
 	}
 
 	// Once both threads are stopped: saves what is being recorded.
@@ -494,7 +503,7 @@ public:
 		const bool playing = st == TR_ROLL || st == TR_FADE;
 		const uint32_t recMask = rolling ? runMask : 0;
 		bool full = false;
-		const uint32_t arm = armed.load(std::memory_order_relaxed);
+		const uint32_t arm = armed.load(std::memory_order_relaxed) & usable;
 		if (st == TR_ROLL)
 			amp = std::min(1.f, amp + ampUp);
 		else if (st == TR_FADE)
@@ -506,7 +515,8 @@ public:
 				swapState.store(0, std::memory_order_release);  // the disk thread may reuse the old rings
 			}
 		}
-		for (int t = 0; t < TRACKS; ++t) {
+		for (int i = 0; i < uses; ++i) {
+			const int t = use[i];
 			const uint32_t bit = 1u << t;
 			float l = 0.f, r = 0.f;
 			if (playing)
@@ -598,7 +608,7 @@ public:
 			busy = true;
 		}
 		for (int t = 0; t < TRACKS; ++t)
-			if (playRing[set][t].space() >= CHUNK) {
+			if (has[set][t] && playRing[set][t].space() >= CHUNK) {
 				fillTrack(t);
 				busy = true;
 			}
@@ -646,6 +656,40 @@ private:
 	enum TrackRec { TRK_IDLE, TRK_RUN, TRK_TAIL, TRK_FINISH };
 	enum Mix { MIX_IDLE, MIX_ASKED, MIX_RUN, MIX_FINISH };
 	enum After { AFTER_STOP, AFTER_PAUSE, AFTER_JUMP };
+
+	// ---------------------------------------------------------------- tracks in use
+	// The buffers of a group are made by the disk thread the first time it is used, and kept.
+	bool ringsMade[TRACKS] = {};              // disk thread
+	std::atomic<uint32_t> ringsA{0};          // same, for the audio thread
+	bool reading[TRACKS] = {};                // disk thread: the track can have clips
+	bool has[2][TRACKS] = {};                 // set of rings that is filled for this track; written before the set is handed over
+	int row[TRACKS] = {}, use[TRACKS] = {}, uses = 0;  // audio thread
+	uint32_t usable = (1u << ROWS) - 1;       // audio thread: tracks that can record
+	void makeRings(int t) {
+		if (ringsMade[t])
+			return;
+		ringsMade[t] = true;
+		recRing[t].init(REC_RING);
+		playRing[0][t].init(PLAY_RING);
+		playRing[1][t].init(PLAY_RING);
+		ringsA.fetch_or(1u << t, std::memory_order_release);
+	}
+	void findTracks() {  // audio thread
+		const uint32_t made = ringsA.load(std::memory_order_acquire);
+		uses = 0;
+		usable = 0;
+		for (int t = 0; t < TRACKS; ++t) {
+			const int r = rowA[t].load(std::memory_order_relaxed);
+			if ((r >= 0 && (made >> t & 1)) || ((runMask | tailMask) >> t & 1)) {
+				row[t] = r >= 0 ? r : row[t];
+				use[uses++] = t;
+				usable |= 1u << t;
+			} else {
+				outL[t] = outR[t] = mon[t] = 0.f;
+				clipIn[t] = false;
+			}
+		}
+	}
 
 	// ---------------------------------------------------------------- shared
 	rec::StereoRing recRing[TRACKS], playRing[2][TRACKS], mixRing;
@@ -714,7 +758,7 @@ private:
 		return false;
 	}
 	bool checkArmed() {
-		if (armed.load() & 0xff)
+		if (armed.load() & usable)
 			return true;
 		post(MSG_ARM);
 		return false;
@@ -934,7 +978,7 @@ private:
 		recEnd = -1;
 		recFailed.store(false);
 		session.store(SES_RUN, std::memory_order_release);
-		const uint32_t arm = armed.load();
+		const uint32_t arm = armed.load() & usable;
 		for (int t = 0; t < TRACKS; ++t) {
 			punchAt[t] = -1;
 			if (arm >> t & 1)
@@ -942,8 +986,8 @@ private:
 		}
 	}
 	void startTrack(int t, uint32_t stereo) {
-		trkMix[t] = !(wired >> t & 1);
-		trkOffset[t] = trkMix[t] ? 1 : (int64_t)(std::max(0.f, std::min(500.f, recDelay[t].load())) * 0.001 * rate + 0.5);
+		trkMix[t] = t < ROWS && !(wired >> t & 1);
+		trkOffset[t] = trkMix[t] ? 1 : (int64_t)(std::max(0.f, std::min(500.f, recDelay[row[t]].load())) * 0.001 * rate + 0.5);
 		trkStereo[t] = trkMix[t] || (stereo >> t & 1);
 		trkStart[t] = pos;
 		trkFrames[t] = 0;
@@ -986,13 +1030,13 @@ private:
 	// REC is on: a track armed or disarmed joins or leaves the recording on the next line of the grid.
 	// Planned again at each control step, so that a change of mind before the line is taken into account.
 	void planPunches() {
-		const uint32_t arm = armed.load(std::memory_order_relaxed);
+		const uint32_t arm = armed.load(std::memory_order_relaxed) & usable;
 		uint32_t waiting = 0, mixed = 0;
 		const bool on = st == TR_ROLL && session.load(std::memory_order_relaxed) == SES_RUN;
 		for (int t = 0; t < TRACKS; ++t) {
 			const bool run = runMask >> t & 1, want = arm >> t & 1;
 			const bool change = on && run != want && !(want && stopPressed);
-			mixed |= (uint32_t)(run ? trkMix[t] : !(wired >> t & 1)) << t;
+			mixed |= (uint32_t)(run ? trkMix[t] : t < ROWS && (usable >> t & 1) && !(wired >> t & 1)) << t;
 			punchAt[t] = change ? nextSnap() : -1;
 			if (change)
 				waiting |= 1u << t;
@@ -1025,10 +1069,12 @@ private:
 
 	// A late disk leaves holes, never a shift: what was missed is skipped once the data is there.
 	void popTrack(int t, float& l, float& r) {
-		popRing(playRing[act][t], behind[t], l, r);
+		if (has[act][t])
+			popRing(playRing[act][t], behind[t], l, r);
 		if (fadeSwap > 0.f) {  // crossfade after an edit
 			float ol = 0.f, or_ = 0.f;
-			popRing(playRing[act ^ 1][t], behindOld[t], ol, or_);
+			if (has[act ^ 1][t])
+				popRing(playRing[act ^ 1][t], behindOld[t], ol, or_);
 			l += (ol - l) * fadeSwap;
 			r += (or_ - r) * fadeSwap;
 		}
@@ -1068,11 +1114,12 @@ private:
 		ampUp = (float)(1.0 / (FADE_IN * rate));
 		ampDown = (float)(1.0 / (FADE_OUT * rate));
 		clickDecay = (float)std::exp(-1.0 / (0.008 * rate));
-		for (int t = 0; t < TRACKS; ++t)
-			monitorNow[t] = monitor[t].load(std::memory_order_relaxed);
+		findTracks();
+		for (int i = 0; i < uses; ++i)
+			monitorNow[use[i]] = monitor[row[use[i]]].load(std::memory_order_relaxed);
 		takeAutoSet();
 		for (int t = 0; t < TRACKS; ++t)
-			clipNow[t] = autoSet->clipAt(t, pos);
+			clipNow[t] = (usable >> t & 1) && autoSet->clipAt(t, pos);
 		if (!locked()) {
 			const double b = roundBpm(wantBpm.load());
 			if (b != bpm) {
@@ -1126,6 +1173,7 @@ private:
 		std::string path;
 		TakeRef take;
 		PeakBuilder builder;
+		bool silent = true;
 	} writer[TRACKS], mixWriter;
 	bool takeOpen[TRACKS] = {}, mixOpen = false, mixBad = false;
 	rec::PcmEncoder encoder;
@@ -1136,6 +1184,10 @@ private:
 	void publishSong() {
 		hasClips.store(!song.empty());
 		projectRate.store(song.rate);
+		for (int r = 0; r < ROWS; ++r)
+			groupA[r].store(song.groupAt[r]);
+		for (int t = 0; t < TRACKS; ++t)
+			rowA[t].store(song.used(t) ? song.rowOf(t) : -1);
 	}
 
 	// `number`: next number to try, 0 = look in the folder
@@ -1145,7 +1197,7 @@ private:
 		{
 			std::lock_guard<std::mutex> lock(mx);
 			folder = song.folder;
-			name = song.tracks[t].name;
+			name = song.label(t);
 		}
 		if (folder.empty()) {
 			folder = newFolder ? newFolder() : "";
@@ -1191,6 +1243,7 @@ private:
 			if (w.channels == 2)
 				p += encoder.encode(r, 24, p);
 			w.builder.add(l, r, newPeaks);
+			w.silent = w.silent && std::fabs(l) <= SILENCE && std::fabs(r) <= SILENCE;
 		}
 		const size_t len = (size_t)(p - bytes.data());
 		if (!w.f || std::fwrite(bytes.data(), 1, len, w.f) != len)
@@ -1314,8 +1367,8 @@ private:
 				rec::patchWavSizes(w.f, (uint32_t)(w.frames * w.channels * 3));
 				std::fclose(w.f);
 				w.f = nullptr;
-				if (w.frames == 0)
-					std::remove(w.path.c_str());  // only an empty header
+				if (w.frames == 0 || (t >= ROWS && w.silent))
+					std::remove(w.path.c_str());  // only an empty header, or a track of a group that never played
 			}
 			newPeaks[0].clear();
 			newPeaks[1].clear();
@@ -1327,7 +1380,7 @@ private:
 			std::lock_guard<std::mutex> lock(mx);
 			Recorded undo;
 			undo.before = song.snapshot();
-			bool any = false;
+			bool any = false, sound = false;
 			for (int t = 0; t < TRACKS; ++t) {
 				if (!(mask >> t & 1))
 					continue;
@@ -1337,26 +1390,34 @@ private:
 				if (length <= 0)
 					continue;
 				any = true;
+				if (t >= ROWS && w.silent) {  // the passage is replaced by nothing
+					song.clearRange(t, trkStart[t], trkStart[t] + length);
+					continue;
+				}
+				sound = true;
 				Clip c;
 				c.take = w.take;
 				c.start = trkStart[t];
 				c.offset = trkOffset[t];
 				c.length = length;
-				c.name = song.tracks[t].name + " " + w.take->file.substr(0, w.take->file.find('_'));
+				c.name = song.label(t, ' ') + " " + w.take->file.substr(0, w.take->file.find('_'));
 				song.place(t, c);
 				song.rate = sesRate;
 			}
 			publishSong();
 			if (any) {
 				undo.after = song.snapshot();
-				recorded.push_back(undo);
+				if (!undo.after.same(undo.before))
+					recorded.push_back(undo);
+				if (!sound)
+					post(MSG_SILENT);
 			}
 		}
 		for (int t = 0; t < TRACKS; ++t) {
 			if (!(mask >> t & 1))
 				continue;
 			Writer& w = writer[t];
-			if (w.frames > 0)
+			if (w.frames > 0 && !(t >= ROWS && w.silent))
 				savePeaks(w.path, *w.take);
 			w.take.reset();
 			takeOpen[t] = false;
@@ -1496,6 +1557,13 @@ private:
 				clips[i] = song.tracks[i].clips;
 				dirty = true;
 			}
+		for (int t = 0; t < TRACKS; ++t)
+			if (reading[t] != song.used(t)) {
+				reading[t] = song.used(t);
+				if (reading[t])
+					makeRings(t);
+				dirty = true;
+			}
 	}
 
 	void startMap(int64_t tick, int64_t p, bool allowLoop) {
@@ -1517,7 +1585,8 @@ private:
 		swapState.store(0);
 		set = 0;
 		for (int t = 0; t < TRACKS; ++t)
-			playRing[0][t].reset();
+			if ((has[0][t] = reading[t]))
+				playRing[0][t].reset();
 		startMap(0, p, !noLoop.load());
 		prefill();
 		nextSet = 0;
@@ -1526,7 +1595,8 @@ private:
 	void prefill() {
 		for (uint32_t n = 0; n < PREFILL; n += CHUNK)
 			for (int t = 0; t < TRACKS; ++t)
-				fillTrack(t);
+				if (has[set][t])
+					fillTrack(t);
 	}
 	// While playing: the other set, from a point ahead
 	void prepareSwap() {
@@ -1541,7 +1611,8 @@ private:
 		std::copy(fillTick, fillTick + TRACKS, fill0);
 		set ^= 1;
 		for (int t = 0; t < TRACKS; ++t)
-			playRing[set][t].reset();
+			if ((has[set][t] = reading[t]))
+				playRing[set][t].reset();
 		const bool sameLoop = noLoop.load() || session.load() != SES_IDLE;
 		startMap(at, p, !sameLoop);
 		if (sameLoop) {

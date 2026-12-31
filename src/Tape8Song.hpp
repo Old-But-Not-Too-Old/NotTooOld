@@ -14,7 +14,13 @@
 
 namespace tape8 {
 
-static const int TRACKS = 8;
+// The panel has 8 rows. A row holds one track, or a group of 8 (SeqFM, SeqTwine or SeqSampler on one MULTI
+// cable). Tracks 0-7 are the rows; group g has tracks ROWS + 8 g to ROWS + 8 g + 7, whatever its row.
+static const int ROWS = 8, GROUPS = 3, GROUP_TRACKS = 8;
+static const int TRACKS = ROWS + GROUPS * GROUP_TRACKS;  // 32: the bit masks are full
+static_assert(TRACKS == AUTO_TRACKS && TRACKS <= 32, "tracks");
+inline int firstOf(int group) { return ROWS + group * GROUP_TRACKS; }
+inline int groupOfTrack(int t) { return t < ROWS ? -1 : (t - ROWS) / GROUP_TRACKS; }
 static const double BPM_MIN = 30.0, BPM_MAX = 300.0;
 
 inline double roundBpm(double b) {
@@ -206,6 +212,7 @@ inline bool has(const Ids& ids, uint32_t id) { return std::find(ids.begin(), ids
 struct Snapshot {
 	std::vector<Clip> clips[TRACKS];
 	Curve autos[TRACKS][AUTOS];
+	int groupAt[ROWS] = {-1, -1, -1, -1, -1, -1, -1, -1};
 	std::vector<Mark> marks;
 	uint32_t rate = 0;
 	double bpm = 0.0;  // 0 = unchanged
@@ -231,6 +238,7 @@ struct Snapshot {
 
 struct Song {
 	Track tracks[TRACKS];
+	int groupAt[ROWS];        // group shown in each row, -1: a normal track
 	std::vector<Mark> marks;  // in order, one per position; they stay where they are when clips move
 	uint32_t rate = 0;       // sample rate of the project, 0 = nothing recorded yet
 	std::string folder;      // audio folder, empty = nothing recorded yet
@@ -242,9 +250,75 @@ struct Song {
 
 	Song() {
 		for (int t = 0; t < TRACKS; ++t) {
-			tracks[t].name = std::string("TRACK ") + (char)('1' + t);
-			tracks[t].color = t;
+			tracks[t].name = t < ROWS ? std::string("TRACK ") + (char)('1' + t) : std::string(1, (char)('A' + (t - ROWS) % GROUP_TRACKS));
+			tracks[t].color = t % ROWS;
+			if (t >= ROWS) {  // no knob of their own yet: 0 dB, in the middle
+				manual[t][AUTO_VOL] = 0.70710678f;
+				manual[t][AUTO_PAN] = 0.5f;
+			}
 		}
+		std::fill(groupAt, groupAt + ROWS, -1);
+	}
+	// ---- groups of 8 tracks
+	int rowOfGroup(int g) const {
+		for (int r = 0; r < ROWS; ++r)
+			if (g >= 0 && groupAt[r] == g)
+				return r;
+		return -1;
+	}
+	int rowOf(int t) const { return t < ROWS ? t : rowOfGroup(groupOfTrack(t)); }  // -1: a group that is not used
+	bool used(int t) const { return t < ROWS ? groupAt[t] < 0 : rowOf(t) >= 0; }
+	bool groupEmpty(int g) const {
+		for (int k = 0; k < GROUP_TRACKS; ++k)
+			if (!tracks[firstOf(g) + k].clips.empty())
+				return false;
+		return true;
+	}
+	bool rowEmpty(int r) const { return groupAt[r] < 0 ? tracks[r].clips.empty() : groupEmpty(groupAt[r]); }
+	int freeGroup() const {
+		for (int g = 0; g < GROUPS; ++g)
+			if (rowOfGroup(g) < 0)
+				return g;
+		return -1;
+	}
+	// Only a row without clips changes: nothing can be lost
+	bool makeGroup(int r) {
+		const int g = freeGroup();
+		if (g < 0 || groupAt[r] >= 0 || !rowEmpty(r))
+			return false;
+		groupAt[r] = g;
+		for (int k = 0; k < GROUP_TRACKS; ++k)
+			for (Curve& c : tracks[firstOf(g) + k].autos)
+				c.clear();
+		++version;
+		return true;
+	}
+	bool dropGroup(int r) {
+		if (groupAt[r] < 0 || !rowEmpty(r))
+			return false;
+		groupAt[r] = -1;
+		++version;
+		return true;
+	}
+	// Full name of a track, for files and clips: "SEQTWINE_C"
+	std::string label(int t, char between = '_') const {
+		const int r = rowOf(t);
+		return t < ROWS || r < 0 ? tracks[t].name : tracks[r].name + between + tracks[t].name;
+	}
+	// What is seen and moved as one clip when the group is closed: all the clips that overlap from track to
+	// track. Two takes end to end stay apart, as no clip goes across; `slack` forgives a few samples.
+	std::vector<std::pair<int64_t, int64_t>> blocks(int g, int64_t slack = 48) const {
+		std::vector<std::pair<int64_t, int64_t>> all, out;
+		for (int k = 0; k < GROUP_TRACKS; ++k)
+			for (const Clip& c : tracks[firstOf(g) + k].clips)
+				all.push_back(std::make_pair(c.start, c.end()));
+		std::sort(all.begin(), all.end());
+		for (const auto& c : all)
+			if (!out.empty() && c.first < out.back().second - slack)
+				out.back().second = std::max(out.back().second, c.second);
+			else
+				out.push_back(c);
+		return out;
 	}
 	bool empty() const {
 		for (int t = 0; t < TRACKS; ++t)
@@ -341,7 +415,7 @@ struct Song {
 		Ids out;
 		for (const Placed& p : v) {
 			const int t = p.track + dTrack;
-			if (t < 0 || t >= TRACKS)
+			if (t < 0 || t >= TRACKS || !used(t))
 				continue;
 			Clip c = p.clip;
 			c.start = std::max<int64_t>(0, c.start + dt);
@@ -532,6 +606,7 @@ struct Song {
 		for (int t = 0; t < TRACKS; ++t)
 			for (int p = 0; p < AUTOS; ++p)
 				s.autos[t][p] = tracks[t].autos[p];
+		std::copy(groupAt, groupAt + ROWS, s.groupAt);
 		s.marks = marks;
 		s.rate = rate;
 		return s;
@@ -542,6 +617,18 @@ struct Song {
 		for (int t = 0; t < TRACKS; ++t)
 			for (int p = 0; p < AUTOS; ++p)
 				tracks[t].autos[p] = s.autos[t][p];
+		// The groups are not undone themselves, but clips that come back need their row as it was
+		for (int r = 0; r < ROWS; ++r) {
+			if (groupAt[r] >= 0 && !tracks[r].clips.empty())
+				groupAt[r] = -1;
+			const int g = s.groupAt[r];
+			if (g < 0 || groupEmpty(g) || groupAt[r] == g)
+				continue;
+			const int now = rowOfGroup(g);
+			if (now >= 0)
+				groupAt[now] = -1;
+			groupAt[r] = g;
+		}
 		marks = s.marks;
 		rate = s.rate;
 		++version;

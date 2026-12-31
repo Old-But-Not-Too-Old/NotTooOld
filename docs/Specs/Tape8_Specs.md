@@ -216,7 +216,7 @@ Time-stretch, changements de tempo ou de mesure en cours de morceau, gestion de 
 | `bounce` | mix enregistré sur une piste : identique à l'échantillon près, effets compris, sans métronome ni ancien contenu |
 | `mix`, `files` | niveaux et départs, import et export |
 
-`soak [minutes] [vitesse] [dossier]` : 8 pistes stéréo enregistrées puis relues sur la durée.
+`soak [minutes] [vitesse] [dossier] [groupes 0..3]` : 8 lignes stéréo enregistrées puis relues sur la durée ; une ligne avec un groupe compte 8 pistes.
 
 # Prochaines étapes (décidées le 2026-12-29)
 
