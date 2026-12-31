@@ -7,6 +7,9 @@
 Tape 8 lets you build a whole song inside Rack. Record up to **eight stereo tracks**, together or one by one,
 while the others play. Takes become clips on a grid of bars, which you move, cut, copy and mix.
 
+A row can also hold a [group of 8 tracks](#groups-of-8-tracks): the whole of SeqFM, SeqTwine or SeqSampler, track by track,
+through a single cable.
+
 Tape 8 sets the tempo: it drives the sequencers of the patch, and everything stays in line.
 
 ## Contents
@@ -20,11 +23,12 @@ Tape 8 sets the tempo: it drives the sequencers of the patch, and everything sta
 7. [Looping, and redoing a passage](#looping-and-redoing-a-passage)
 8. [Mixing](#mixing)
 9. [Automating the mix](#automating-the-mix)
-10. [Importing and exporting](#importing-and-exporting)
-11. [Where the files are](#where-the-files-are)
-12. [Inputs and outputs](#inputs-and-outputs)
-13. [Menu](#menu)
-14. [Troubleshooting](#troubleshooting)
+10. [Groups of 8 tracks](#groups-of-8-tracks)
+11. [Importing and exporting](#importing-and-exporting)
+12. [Where the files are](#where-the-files-are)
+13. [Inputs and outputs](#inputs-and-outputs)
+14. [Menu](#menu)
+15. [Troubleshooting](#troubleshooting)
 
 ## Getting started
 
@@ -177,7 +181,7 @@ Audio files are never changed: everything can be undone with **Ctrl+Z**.
 | Drag an edge | shortens or extends it, within what was recorded. The edge lights up when it can be taken, from either side |
 | Drag a white dot, at the top of the selected clip | fade in or fade out; zoom in if the clip is too narrow to show them |
 | Alt during a gesture | ignores the grid |
-| Right-click a clip | **volume** (−∞ to +12 dB) and [**transposition**](#transposing-a-clip), for the whole selection; rename, split there, duplicate, delete, remove the fades. See also [loudness and groups](#loudness-and-groups) |
+| Right-click a clip | **volume** (−∞ to +12 dB) and [**transposition**](#transposing-a-clip), for the whole selection; rename, split there, duplicate, delete, remove the fades. See also [loudness and joined clips](#loudness-and-joined-clips) |
 
 | Key or button | Effect |
 |---|---|
@@ -198,7 +202,9 @@ Other keys work over **the whole panel**. Each one turns something on or off, li
 | Key | Effect |
 |---|---|
 | S, M, R | solo, mute or arm the track under the pointer: its name, clips, buttons or knobs |
-| Z | [enlarges](#enlarging-a-track) the track under the pointer, or goes back to the eight tracks |
+| Z | [enlarges](#enlarging-a-track) the track under the pointer, or goes back to the eight tracks; over a [group](#groups-of-8-tracks), opens it |
+| A | goes back to all the rows, from an open group or an enlarged track |
+| Esc | goes back one level: from the enlarged track, then from the open group |
 | 1, 2, 3, 0, 4 | shows the [automation](#automating-the-mix) of AUX 1, AUX 2, PAN, VOL or Mute; also on the numeric keypad |
 | 7, 8 (numeric keypad) | REC, AUTO |
 | Ctrl+L | LOOP |
@@ -223,7 +229,7 @@ shows its two waveforms, left and right.
 
 **Right-click** a name for the menu of the track: name, colour, input monitoring.
 
-### Loudness and groups
+### Loudness and joined clips
 
 These commands are in the right-click menu of a clip.
 
@@ -231,15 +237,15 @@ These commands are in the right-click menu of a clip.
 clicked. The measurement follows the sensitivity of the ear (LUFS standard) and ignores silences. Only the volume of the
 clips changes: differences inside a clip remain. A clip that is too quiet stops at +12 dB, and a message says so.
 
-**Group, from the first to the last** turns clips of one track into a single one:
+**Join clips, from the first to the last** turns clips of one track into a single one:
 
 1. click the first clip, then Shift + click the last one;
-2. right-click, then *Group*.
+2. right-click, then *Join clips*.
 
 Everything between the two is taken. Volumes, fades and transpositions are included, and gaps become silence. The result
-is a new `…_GROUP.wav` file; the original takes are kept, and the automation does not change. **Ungroup** gives the
-original clips back, where the group is now, even after the patch has been reopened. A transposed group must first go back
-to 0.
+is a new `…_JOINED.wav` file; the original takes are kept, and the automation does not change. **Split back** gives the
+original clips back, where the joined clip is now, even after the patch has been reopened. If it is transposed, it must first
+go back to 0.
 
 ### Transposing a clip
 
@@ -313,7 +319,7 @@ left and right.
 
 VOL, PAN, AUX 1, AUX 2 and Mute can change on their own during the song. Each track has one curve per control.
 
-<p align="center"><img src="img/Tape8_automation.png" alt="Volume curves shown on the tracks" width="922"></p>
+<p align="center"><img src="img/Tape8_automation.png" alt="Volume curves shown on the tracks" width="990"></p>
 
 - **Without a curve**, the knob decides. It is shown as a dashed line.
 - **With a curve**, the curve decides. The knob turns with it and wears a white dot.
@@ -327,7 +333,7 @@ again to go back to the clips. A bright outline means that at least one track is
 one has its own band, with its colour, name and value, and is edited as usual. Back to the eight tracks, only the last one
 shown remains.
 
-<p align="center"><img src="img/Tape8_bands.png" alt="Four automations of the same track: AUX 1, PAN, VOL and Mute" width="922"></p>
+<p align="center"><img src="img/Tape8_bands.png" alt="Four automations of the same track: AUX 1, PAN, VOL and Mute" width="990"></p>
 
 ### Recording a movement
 
@@ -367,7 +373,7 @@ same for one cell of the grid.
 curve. It is drawn while you adjust, along with the number of points. When several points are selected, only those are
 simplified.
 
-<p align="center"><img src="img/Tape8_simplify.png" alt="The same curve with 75 points, then simplified to 22 points" width="800"></p>
+<p align="center"><img src="img/Tape8_simplify.png" alt="The same curve with 75 points, then simplified to 21 points" width="800"></p>
 
 SPLIT, DUP, copy and paste only act on clips: they are inactive while a curve is shown.
 
@@ -377,15 +383,74 @@ The automation under a clip goes with it when it is moved, copied or duplicated.
 destination. It stays in place when the clip is deleted, cut or recorded over. The menu can keep it from ever
 moving.
 
+## Groups of 8 tracks
+
+A group records the eight tracks of SeqFM, SeqTwine or SeqSampler separately, through **a single cable**, on a single row of
+Tape 8. There can be up to **three groups**, on any rows; the others remain normal tracks.
+
+<p align="center"><img src="img/Tape8_group.png" alt="Three groups, SEQFM, SEQTWINE and SAMPLER, on rows 1 to 3; a passage of SEQTWINE is selected" width="1000"></p>
+
+### Creating a group
+
+1. Patch the **MULTI** output of the sequencer to **IN L** of a row **without clips**. The row becomes a group and takes the name
+   of the sequencer. IN R is not used.
+2. Remove the cables from its main output: otherwise you hear it twice.
+3. Arm the row with **R** and record as usual.
+
+- The volume of a new group is **−9 dB**, because eight tracks together are often too loud.
+- A track that stays silent for the whole take leaves no clip and no file.
+- Unplugging the cable changes nothing: the group and its clips stay.
+- Right-clicking the name also creates a group, or goes back to a normal track. The row must be empty.
+- A group does not record the mix: armed without a cable, it shows `NO INPUT`.
+
+### Opening a group
+
+**Double-click its name**, or press **Z** over it. Its tracks A to H take the eight rows, with their buttons, knobs and
+meters. **‹ ALL**, above the names, or the **A** key goes back to all the rows.
+
+<p align="center"><img src="img/Tape8_group_open.png" alt="The SEQTWINE group opened: its tracks A to H, with one clip per track" width="1000"></p>
+
+- Each track is edited, mixed and automated like a normal track. Double-click its name, or press Z, to enlarge it.
+- To redo a single track, arm only that one. On the closed group, **R** is then half lit.
+- **S** inside a group only silences the other tracks of that group.
+- When tracks of the group are muted or soloed, **M** or **S** of the closed group is half lit, like **R**.
+- Opening or closing during a recording interrupts nothing.
+- **MIDI controller**: the knobs and buttons mapped to rows 1 to 8 follow the view. With a group open, they set its tracks A to
+  H. Changing the view changes no value, and the knob acts without a jump. Do the mapping with all groups closed.
+
+### Editing a closed group
+
+The clips of the eight tracks that overlap make **one block**, handled like a clip:
+
+| Gesture | Effect |
+|---|---|
+| Move, copy, duplicate, delete, split | the eight tracks together |
+| Drag an edge | cuts everything beyond it; only extends the clips that touch this edge |
+| Drag a white dot | fades the clips that touch this edge |
+| Right-click: volume, transposition | all the clips go up or down by the same amount; the volume shown is that of the loudest |
+| Drag or paste onto another group | A onto A, B onto B… |
+
+- A block replaces what it covers, on the eight tracks.
+- It does not go onto a normal track. To take one clip out: open the group, **Ctrl+C**, go back to all the rows, then
+  **Ctrl+V** with the mouse on the track you want. This also works the other way round.
+
+### Mixing a group
+
+The eight tracks are mixed, then go through AUX, PAN, VOL, M and S of the row. Turning the group down also turns down the
+sends of its tracks. The group has its own automation curves, and so has each of its tracks: the two add up.
+
+The meter of a group shows its level **after VOL**. It turns red when the mix of the group, or one of its inputs, goes beyond
+±10 V. On **TRACKS (POLY)**, the channel of the row is the mix of its eight tracks.
+
 ## Importing and exporting
 
 - **Import**: drop WAV files on a track, or use the menu. They are copied into the folder of the song and converted
-  to its sample rate. Their tempo is not adapted.
+  to its sample rate. Their tempo is not adapted. Several files dropped together on a closed group go to its tracks A, B, C…
 - **Export the mix**: the song is played once from beginning to end, and MASTER is recorded with the effects and
   their tail, automation included. This happens in real time. The message `CLIPPED` means the mix is too loud: turn MASTER down and
   try again. STOP interrupts it.
 - **Export the tracks**: one file per track, all the same length from bar 1, before the mixer, so without
-  automation. This is fast, and ready for other software.
+  automation. A group gives one file per track. This is fast, and ready for other software.
 
 ## Where the files are
 
@@ -393,8 +458,8 @@ moving.
 - The **audio** is in a separate folder, created with the first take in Rack's user folder. *Open audio folder*, in
   the menu, opens it.
 - **To copy a song to another computer, copy both**, then use *Locate audio folder*.
-- **Tape 8 never deletes a take.** *Move unused takes* moves the ones no longer needed to an `unused` subfolder.
-- Eight stereo tracks at 48 kHz take about 140 MB per minute.
+- **Tape 8 never deletes a take**, except the empty file of a group track that stayed silent. *Move unused takes* moves the ones no longer needed to an `unused` subfolder.
+- Eight stereo tracks at 48 kHz take about 140 MB per minute; so does a group.
 - A file is limited to 2 GB: about two hours in stereo at 48 kHz.
 
 ## Inputs and outputs
@@ -441,7 +506,10 @@ Right-click the panel, outside the screen.
 | `SET RACK TO … kHz` | the song was recorded at another sample rate: choose it in *Engine > Sample rate* |
 | Hatched clip, `MISSING` | the file cannot be found: *Locate audio folder* |
 | `TRANSPOSE FAILED` | the original file cannot be found, or the disk is full |
-| `NOT GROUPED` | a file cannot be found, or the disk is full |
+| `NOT JOINED` | a file cannot be found, or the disk is full |
+| `THE CLIPS OF A GROUP ONLY GO INTO A GROUP` | a block does not go onto a normal track: see [Editing a closed group](#editing-a-closed-group) |
+| `OPEN THE GROUP FIRST…` | a normal clip cannot be dropped on a closed group: open it, then paste on one of its tracks |
+| `NO INPUT` | group armed with no cable in IN L |
 | `DISK SLOW` | the disk cannot keep up: holes in the sound, but never a shift |
 | An armed track plays its clip, not its input | normal where it has a clip; right-click its name, *Hear the input*, *Always* |
 | The sound is doubled | the voice is also patched straight to the sound card: keep only MASTER |

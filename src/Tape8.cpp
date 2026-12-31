@@ -193,12 +193,12 @@ struct Tape8 : Module {
 
 	// Clips to transpose: calculated one request at a time, in the job thread
 	struct PitchRequest {
-		tape8::Ids ids;
-		float pitch;
+		std::map<uint32_t, float> pitch;  // by clip
 		int mode;
 	};
 	struct Pitched {
 		uint32_t id;
+		float pitch;
 		tape8::TakeRef source, made;
 		int64_t from;
 	};
@@ -216,6 +216,7 @@ struct Tape8 : Module {
 		std::atomic<float> shown{0.f};         // what is heard
 	} lane[tape8::TRACKS][tape8::AUTOS];
 	// Param or light of a track: the rows have the first ones, the tracks of the groups those at the end
+	static constexpr float SOME = 0.4f;  // light of R, M, S on a group when only its tracks have it
 	static int idOf(int row, int inGroup, int t) { return t < tape8::ROWS ? row + t : inGroup + t - tape8::ROWS; }
 	static int armId(int t) { return idOf(ARM_PARAM, GROUP_ARM_PARAM, t); }
 	static int soloId(int t) { return idOf(SOLO_PARAM, GROUP_SOLO_PARAM, t); }
@@ -675,8 +676,11 @@ struct Tape8 : Module {
 			const uint32_t on = armedOf(bits);
 			// a group without a cable has nothing to record; one that loses it goes on until it is told to stop
 			arm |= g < 0 || cable ? on : on & taken;
-			lights[ARM_LIGHT + t].setBrightness(punch & bits ? dark : on == bits ? 1.f : on ? 0.4f : 0.f);
-			lights[SOLO_LIGHT + t].setBrightness(soloed(t) ? 1.f : 0.f);
+			lights[ARM_LIGHT + t].setBrightness(punch & bits ? dark : on == bits ? 1.f : on ? SOME : 0.f);
+			bool some = false;  // tracks of the group in solo
+			for (int k = 0; g >= 0 && k < tape8::GROUP_TRACKS; ++k)
+				some = some || pressed(soloId(tape8::firstOf(g) + k));
+			lights[SOLO_LIGHT + t].setBrightness(soloed(t) ? 1.f : some ? SOME : 0.f);
 		}
 		for (int t = 0; t < tracks; ++t) {
 			if (block[t] > level[t].load(std::memory_order_relaxed))
@@ -739,6 +743,12 @@ struct Tape8 : Module {
 			m.mute = now[t][tape8::AUTO_MUTE] > 0.5f;
 			lights[idOf(MUTE_LIGHT, GROUP_MUTE_LIGHT, t)].setBrightness(m.mute ? 1.f : 0.f);
 			m.solo = soloed(t);
+		}
+		for (int t = 0; t < tape8::ROWS; ++t) {  // a group with muted tracks
+			const int g = engine.groupA[t].load(std::memory_order_relaxed);
+			for (int k = 0; g >= 0 && !mixer.strip[t].mute && k < tape8::GROUP_TRACKS; ++k)
+				if (mixer.strip[tape8::firstOf(g) + k].mute)
+					lights[MUTE_LIGHT + t].setBrightness(SOME);
 		}
 		const uint32_t taking = engine.recMaskA.load(std::memory_order_relaxed) & engine.fromMixA.load(std::memory_order_relaxed);
 		for (int t = 0; t < tape8::ROWS; ++t)  // the effects are in the take: once is enough
@@ -1361,17 +1371,22 @@ struct Tape8 : Module {
 		return ok;
 	}
 	// ---- transposing. The original is never changed, and every new pitch is calculated from it.
-	void transpose(const tape8::Ids& ids, float pitch, int mode) {
-		pitch = clamp(std::round(pitch * 100.f) / 100.f, -tape8::PITCH_MAX, tape8::PITCH_MAX);
+	void transpose(std::map<uint32_t, float> wanted, int mode) {
+		bool plain = true;
+		for (auto& w : wanted) {
+			w.second = clamp(std::round(w.second * 100.f) / 100.f, -tape8::PITCH_MAX, tape8::PITCH_MAX);
+			plain = plain && w.second == 0.f;
+		}
 		for (size_t i = 0; i < pitchQueue.size();) {  // a later choice replaces the one before
-			tape8::Ids& v = pitchQueue[i].ids;
+			std::map<uint32_t, float>& v = pitchQueue[i].pitch;
 			const size_t n = v.size();
-			v.erase(std::remove_if(v.begin(), v.end(), [&](uint32_t id) { return tape8::has(ids, id); }), v.end());
+			for (const auto& w : wanted)
+				v.erase(w.first);
 			if (i == 0 && pitchRuns) {
 				if (v.empty())
 					jobCancel.store(true);
 				else if (v.size() != n)
-					pitchQueue.push_back(PitchRequest{v, pitchQueue[0].pitch, pitchQueue[0].mode}), jobCancel.store(true);
+					pitchQueue.push_back(PitchRequest(pitchQueue[0])), jobCancel.store(true);
 				++i;
 			} else if (v.empty()) {
 				pitchQueue.erase(pitchQueue.begin() + (std::ptrdiff_t)i);
@@ -1379,13 +1394,13 @@ struct Tape8 : Module {
 				++i;
 			}
 		}
-		if (pitch == 0.f)
+		if (plain)
 			edit("transpose clips", [&](tape8::Song& s) {
-				for (uint32_t id : ids)
-					s.transpose(id, nullptr, 0, 0.f, mode);
+				for (const auto& w : wanted)
+					s.transpose(w.first, nullptr, 0, 0.f, mode);
 			});
 		else
-			pitchQueue.push_back(PitchRequest{ids, pitch, mode});
+			pitchQueue.push_back(PitchRequest{wanted, mode});
 	}
 	void stepPitch() {
 		if (jobBusy.load())
@@ -1403,8 +1418,8 @@ struct Tape8 : Module {
 				edit("transpose clips", [&](tape8::Song& s) {
 					for (const Pitched& k : v) {
 						const tape8::Clip* c = s.find(k.id);
-						if (c && c->source() == k.source && tape8::has(q.ids, k.id))
-							s.transpose(k.id, k.made, k.from, q.pitch, q.mode);
+						if (c && c->source() == k.source && q.pitch.count(k.id))
+							s.transpose(k.id, k.made, k.from, k.pitch, q.mode);
 					}
 				});
 			return;
@@ -1420,12 +1435,25 @@ struct Tape8 : Module {
 			std::lock_guard<std::mutex> lock(engine.mx);
 			tape8::Song& s = engine.song;
 			folder = s.folder;
-			const double rate = s.rate ? s.rate : engine.rateA.load(), speed = tape8::pitchSpeed(q.pitch, q.mode);
+			const double rate = s.rate ? s.rate : engine.rateA.load();
 			const double most = 300.0 * rate, margin = 15.0 * rate, whole = 120.0 * rate;
-			for (uint32_t id : q.ids) {
+			for (const auto& w : q.pitch) {
+				const uint32_t id = w.first;
+				const float pitch = w.second;
+				const double speed = tape8::pitchSpeed(pitch, q.mode);
 				const tape8::Clip* c = s.find(id);
 				if (!c)
 					continue;
+				if (pitch == 0.f) {  // back to its source, with the others
+					Pitched k;
+					k.id = id;
+					k.pitch = pitch;
+					k.source = c->source();
+					k.from = 0;
+					work.push_back(k);
+					ends.push_back(0);
+					continue;
+				}
 				const double a = c->sourceAt(c->offset), b = c->sourceAt(c->offset + c->length);
 				if (b - a > most) {
 					tooLong = true;
@@ -1434,6 +1462,7 @@ struct Tape8 : Module {
 				const tape8::TakeRef src = c->source();
 				Pitched k;
 				k.id = id;
+				k.pitch = pitch;
 				k.source = src;
 				// some more on both sides, for the edges to be pulled out; short takes: all of it
 				const bool all = src->frames <= (int64_t)whole;
@@ -1441,16 +1470,16 @@ struct Tape8 : Module {
 				int64_t end = all ? src->frames : std::min<int64_t>(src->frames, (int64_t)(b + margin));
 				for (int t = 0; t < tape8::TRACKS; ++t)  // already calculated for another clip?
 					for (const tape8::Clip& o : s.tracks[t].clips)
-						if (o.origin == src && o.pitch == q.pitch && o.pitchMode == q.mode && o.originFrom <= a + 1.0 &&
+						if (o.origin == src && o.pitch == pitch && o.pitchMode == q.mode && o.originFrom <= a + 1.0 &&
 						    (double)o.originFrom + (double)o.take->frames * speed >= b - 2.0) {
 							k.made = o.take;
 							k.from = o.originFrom;
 						}
 				for (size_t i = 0; !k.made && i < work.size(); ++i)  // pieces of one take: together, for no seam to be heard
-					if (!work[i].made && work[i].source == src && std::max(end, ends[i]) - std::min(k.from, work[i].from) <= (int64_t)(most + 2 * margin)) {
+					if (!work[i].made && work[i].source == src && work[i].pitch == pitch && std::max(end, ends[i]) - std::min(k.from, work[i].from) <= (int64_t)(most + 2 * margin)) {
 						const int64_t from = std::min(k.from, work[i].from), to = std::max(end, ends[i]);
 						for (size_t j = 0; j < work.size(); ++j)
-							if (!work[j].made && work[j].source == src && work[j].from == work[i].from && ends[j] == ends[i] && j != i) {
+							if (!work[j].made && work[j].source == src && work[j].pitch == pitch && work[j].from == work[i].from && ends[j] == ends[i] && j != i) {
 								work[j].from = from;
 								ends[j] = to;
 							}
@@ -1473,11 +1502,11 @@ struct Tape8 : Module {
 			bool ok = true;
 			for (size_t i = 0; ok && i < v.size() && !jobCancel.load(); ++i) {
 				for (size_t j = 0; j < i && !v[i].made; ++j)
-					if (!work[j].made && v[j].source == v[i].source && v[j].from <= v[i].from && ends[j] >= ends[i]) {
+					if (!work[j].made && v[j].source == v[i].source && v[j].pitch == v[i].pitch && v[j].from <= v[i].from && ends[j] >= ends[i]) {
 						v[i].made = v[j].made;
 						v[i].from = v[j].from;
 					}
-				if (v[i].made)
+				if (v[i].made || v[i].pitch == 0.f)
 					continue;
 				std::string name = system::getStem(v[i].source->file);
 				if (name.size() > 4 && name[3] == '_')
@@ -1487,7 +1516,7 @@ struct Tape8 : Module {
 				FILE* f = tape8::Engine::createTake(folder, name.substr(0, 18) + "_PITCH", number, k->file);
 				if (f)
 					created.push_back(rec::joinPath(folder, k->file));
-				ok = f && tape8::renderPitch(rec::joinPath(folder, v[i].source->file), v[i].from, ends[i], q.pitch, q.mode, f, k->channels, k->frames, jobProgress, jobCancel);
+				ok = f && tape8::renderPitch(rec::joinPath(folder, v[i].source->file), v[i].from, ends[i], v[i].pitch, q.mode, f, k->channels, k->frames, jobProgress, jobCancel);
 				v[i].made = k;
 			}
 			if (!ok || jobCancel.load()) {
@@ -1510,8 +1539,8 @@ struct Tape8 : Module {
 			}
 		}
 		for (const PitchRequest& q : pitchQueue)
-			if (tape8::has(q.ids, id)) {
-				pitch = q.pitch;
+			if (q.pitch.count(id)) {
+				pitch = q.pitch.at(id);
 				mode = q.mode;
 			}
 	}
@@ -1599,7 +1628,7 @@ struct Tape8 : Module {
 		}
 		if (v->empty())
 			return;
-		if (!startJob("GROUP", [=]() -> std::string {
+		if (!startJob("JOIN", [=]() -> std::string {
 			    bool ok = true;
 			    std::vector<std::string> created;
 			    for (size_t i = 0; ok && i < v->size(); ++i) {
@@ -1607,7 +1636,7 @@ struct Tape8 : Module {
 				    std::string name = g.parts.front().name;
 				    int number = lastTakeNumber(folder) + 1;
 				    g.made = std::make_shared<tape8::Take>();
-				    FILE* f = tape8::Engine::createTake(folder, name.substr(0, 18) + "_GROUP", number, g.made->file);
+				    FILE* f = tape8::Engine::createTake(folder, name.substr(0, 18) + "_JOINED", number, g.made->file);
 				    if (f)
 					    created.push_back(rec::joinPath(folder, g.made->file));
 				    ok = f && tape8::renderGroup(g.parts, folder, rate, f, g.made->channels, g.made->frames, g.gain, jobProgress, jobCancel);
@@ -1615,7 +1644,7 @@ struct Tape8 : Module {
 			    if (!ok) {
 				    for (const std::string& p : created)
 					    std::remove(p.c_str());  // files this job has just started, used nowhere
-				    return jobCancel.load() ? "" : "NOT GROUPED: FILE MISSING OR DISK FULL";
+				    return jobCancel.load() ? "" : "NOT JOINED: FILE MISSING OR DISK FULL";
 			    }
 			    std::lock_guard<std::mutex> lock(jobMutex);
 			    jobDone = [=]() { setGroups(*v, folder); };
@@ -1626,7 +1655,7 @@ struct Tape8 : Module {
 	void setGroups(const std::vector<Grouping>& v, const std::string& folder) {
 		tape8::Ids made;
 		bool changed = false;
-		edit("group clips", [&](tape8::Song& s) {
+		edit("join clips", [&](tape8::Song& s) {
 			for (const Grouping& g : v) {
 				if (s.between(g.track, g.parts.front().start, g.parts.back().end()) == g.parts) {
 					made.push_back(s.group(g.track, g.parts, g.made, g.gain));
@@ -1637,7 +1666,7 @@ struct Tape8 : Module {
 			}
 		});
 		if (changed)
-			say("", "THE CLIPS HAVE CHANGED: NOT GROUPED");
+			say("", "THE CLIPS HAVE CHANGED: NOT JOINED");
 		if (!made.empty())
 			toSelect = made;
 	}
@@ -1977,11 +2006,19 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	void prune() {
 		drag = NO_DRAG;
 		picked.erase(std::remove_if(picked.begin(), picked.end(), [&](const Picked& k) { return !visible(k.track); }), picked.end());
+		wholeBlocks();
 		std::lock_guard<std::mutex> lock(module->engine.mx);
 		sel.erase(std::remove_if(sel.begin(), sel.end(), [&](uint32_t id) {
 			int track = -1;
 			return !module->engine.song.find(id, &track) || !visible(track);
 		}), sel.end());
+	}
+	// Closed groups are edited by blocks: no part of one stays selected on its own, or all of it is (`grow`)
+	void wholeBlocks(bool grow = false) {
+		if (open() >= 0)
+			return;
+		std::lock_guard<std::mutex> lock(module->engine.mx);
+		sel = module->engine.song.byBlocks(sel, grow);
 	}
 	void setZoom(int t) {
 		module->setZoom(t);
@@ -2683,6 +2720,25 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		nvgFill(p.vg);
 	}
 
+	void fadeLines(Pen& p, double x0, double x1, float y, float h, int64_t fadeIn, int64_t fadeOut, double len) {
+		const float a = std::max((float)x0, laneX), b = std::min((float)x1, laneR);
+		for (int side = 0; side < 2; ++side) {
+			const double f = (double)(side ? fadeOut : fadeIn);
+			if (f <= 0)
+				continue;
+			const float e0 = (float)(side ? x1 : x0), e1 = e0 + (float)(f / len) * pxPerBar() * (side ? -1.f : 1.f);
+			nvgSave(p.vg);
+			nvgIntersectScissor(p.vg, a, y, b - a, h);
+			nvgBeginPath(p.vg);
+			nvgMoveTo(p.vg, e0, y + h);
+			nvgLineTo(p.vg, e1, y);
+			nvgStrokeColor(p.vg, WHITE);
+			nvgStrokeWidth(p.vg, 0.8f);
+			nvgStroke(p.vg);
+			nvgRestore(p.vg);
+		}
+	}
+
 	static std::string dbText(float gain) { return gain <= 0.f ? "-INF DB" : string::f("%+.1f DB", 20.f * std::log10(gain)); }
 	void drawClip(Pen& p, int t, const tape8::Take& k, int64_t start, int64_t offset, int64_t length, const std::string& name, NVGcolor c, double len,
 	              int64_t fadeIn = 0, int64_t fadeOut = 0, float gain = 1.f) {
@@ -2724,21 +2780,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			} else {
 				wave(p, k, offset, x0, x1, y + 7.f, h - 8.f, len / pxPerBar(), c, length, fadeIn, fadeOut, gain);
 			}
-			for (int side = 0; side < 2; ++side) {
-				const double f = side ? fadeOut : fadeIn;
-				if (f <= 0)
-					continue;
-				const float e0 = (float)(side ? x1 : x0), e1 = e0 + (float)(f / len) * pxPerBar() * (side ? -1.f : 1.f);
-				nvgSave(p.vg);
-				nvgIntersectScissor(p.vg, a, y, b - a, h);
-				nvgBeginPath(p.vg);
-				nvgMoveTo(p.vg, e0, y + h);
-				nvgLineTo(p.vg, e1, y);
-				nvgStrokeColor(p.vg, WHITE);
-				nvgStrokeWidth(p.vg, 0.8f);
-				nvgStroke(p.vg);
-				nvgRestore(p.vg);
-			}
+			fadeLines(p, x0, x1, y, h, fadeIn, fadeOut, len);
 		}
 		p.frame(a + 0.5f, y + 0.5f, std::max(1.f, b - a - 1.f), h - 1.f, c, 0.7f, 2.f);
 		const NVGcolor ink = view() >= 0 ? GREY : WHITE;
@@ -2835,6 +2877,13 @@ struct Tape8Timeline : widget::OpaqueWidget {
 				for (const tape8::Clip& k : s.tracks[u].clips)
 					drawClip(p, u, *k.take, k.start, k.offset, k.length, clipLabel(k), ink, len, k.fadeIn, k.fadeOut, k.gain);
 			}
+			if (group && visible(t))  // over the waves
+				for (const tape8::Song::Span& k : s.blocks(s.groupAt[t])) {
+					const tape8::Clip b = s.blockClip(s.groupAt[t], k);
+					const double x0 = xOf((double)b.start, len), x1 = xOf((double)b.end(), len);
+					if (x1 > laneX && x0 < laneR)
+						fadeLines(p, x0, x1, y + 1.5f, rowH - 3.f, b.fadeIn, b.fadeOut, len);
+				}
 			p.rect(laneR + 1.f, y + 1.f, 3.5f, rowH - 2.f, c);
 			p.text(laneR + 8.f, y + 13.5f, 11.f, visible(t) ? WHITE : GREY, s.tracks[t].name.substr(0, 9));
 		}
@@ -2867,6 +2916,8 @@ struct Tape8Timeline : widget::OpaqueWidget {
 						c.clear();
 				fb->setDirty();
 			}
+			if (v != seenVersion)
+				wholeBlocks();
 			if (v != seenVersion || module->viewStart != seenStart || module->viewBars != seenBars || g.beat != seenBpm || g.beats != seenBeats || module->zoom != seenZoom) {
 				seenZoom = module->zoom;
 				seenVersion = v;
@@ -2893,6 +2944,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			if (!module->toSelect.empty()) {
 				sel.swap(module->toSelect);
 				module->toSelect.clear();
+				wholeBlocks(true);
 			}
 			if (!said.empty()) {
 				banner = said;
@@ -3048,6 +3100,60 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	}
 
 	// ---- selection and gestures
+	std::vector<tape8::Placed> ghosts(double len) {
+		std::vector<tape8::Placed> out;
+		if (!grabbed.block()) {
+			out.push_back(ghost(len));
+			return out;
+		}
+		// The block first, then its clips
+		const int g = groupAt(grabbed.track);
+		if (g < 0)
+			return out;
+		const tape8::Song::Span span(grabbed.clip.start, grabbed.clip.end());
+		tape8::Song one;
+		one.groupAt[grabbed.track] = g;
+		{
+			std::lock_guard<std::mutex> lock(module->engine.mx);
+			for (int k = tape8::firstOf(g); k < tape8::firstOf(g) + tape8::GROUP_TRACKS; ++k)
+				for (const tape8::Clip& c : module->engine.song.tracks[k].clips)
+					if (c.start >= span.first && c.end() <= span.second)
+						one.tracks[k].clips.push_back(c);
+		}
+		changeBlock(one, len);
+		tape8::Placed b = grabbed;
+		int64_t from = INT64_MAX, to = 0;
+		for (const tape8::Song::Span& k : one.blocks(g)) {
+			from = std::min(from, k.first);
+			to = std::max(to, k.second);
+		}
+		if (from >= to)
+			return out;
+		b.clip = one.blockClip(g, tape8::Song::Span(from, to));
+		out.push_back(b);
+		for (int k = tape8::firstOf(g); k < tape8::firstOf(g) + tape8::GROUP_TRACKS; ++k)
+			for (const tape8::Clip& c : one.tracks[k].clips) {
+				tape8::Placed q;
+				q.track = k;
+				q.clip = c;
+				out.push_back(q);
+			}
+		return out;
+	}
+	// What an edge or a fade that is being pulled does to the grabbed block
+	void changeBlock(tape8::Song& s, double len) {
+		const int g = groupAt(grabbed.track);
+		const tape8::Song::Span span(grabbed.clip.start, grabbed.clip.end());
+		const double by = (to.x - from.x) * len / pxPerBar();
+		if (g < 0)
+			return;
+		if (drag == DRAG_LEFT || drag == DRAG_RIGHT)
+			s.trimBlock(g, span, drag == DRAG_LEFT, snapped((double)(drag == DRAG_LEFT ? span.first : span.second) + by));
+		else if (drag == DRAG_FADE_IN)
+			s.fadeBlock(g, span, true, (int64_t)std::max(0.0, grabbed.clip.fadeIn + by));
+		else if (drag == DRAG_FADE_OUT)
+			s.fadeBlock(g, span, false, (int64_t)std::max(0.0, grabbed.clip.fadeOut - by));
+	}
 	tape8::Placed ghost(double len) {  // the grabbed clip as it would be if the button were released now
 		tape8::Placed g = grabbed;
 		if (!moved)
@@ -3081,7 +3187,30 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		dTrack = zoom() < 0 ? nameLine(to.y) - nameLine(from.y) : 0;
 		for (int pass = 0; pass < 2; ++pass)
 			for (const tape8::Placed& p : v)
-				dTrack = small(p.track) ? 0 : clamp(dTrack, trackAt(0) - p.track, trackAt(tape8::ROWS - 1) - p.track);
+				dTrack = clamp(dTrack, -lineOf(p.track), tape8::ROWS - 1 - lineOf(p.track));
+	}
+	// The same clips, that many lines lower. Closed groups: A goes to A. false: some of them cannot go there.
+	bool lower(std::vector<tape8::Placed>& v, int lines) {
+		if (!lines)
+			return true;
+		for (tape8::Placed& p : v) {
+			if (open() >= 0) {
+				p.track += lines;
+				continue;
+			}
+			const int row = rowOfTrack(p.track) + lines, g = row < 0 || row >= tape8::ROWS ? -1 : groupAt(row);
+			if ((small(p.track) || p.block()) && g < 0)
+				return refuse(false);
+			if (!small(p.track) && !p.block() && g >= 0)
+				return refuse(true);
+			p.track = small(p.track) ? tape8::firstOf(g) + (p.track - tape8::ROWS) % tape8::GROUP_TRACKS : row;
+		}
+		return true;
+	}
+	const char* refused = "";
+	bool refuse(bool intoGroup) {
+		refused = intoGroup ? "OPEN THE GROUP FIRST, TO PUT A CLIP INTO IT" : "THE CLIPS OF A GROUP ONLY GO INTO A GROUP";
+		return false;
 	}
 	static bool copying() { return (APP->window->getMods() & RACK_MOD_MASK) & RACK_MOD_CTRL; }
 
@@ -3089,11 +3218,9 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		const float a = std::max(laneX, xOf((double)c.clip.start, len)), b = std::min(laneR, xOf((double)c.clip.end(), len));
 		if (b <= a)
 			return;
-		if (small(c.track)) {
-			p.frame(a, top(c.track), b - a, laneH(c.track), WHITE, 1.f);
-			return;
-		}
-		const float y = top(c.track) + 1.5f, h = laneH() - 3.f;
+		if (small(c.track))
+			return;  // its block has one
+		const float y = (c.block() ? lineTop(c.track) : top(c.track)) + 1.5f, h = laneH() - 3.f;
 		p.frame(a, y, b - a, h, WHITE, 1.4f, 2.f);
 		for (int side = 0; side < 2; ++side) {
 			const float x = handleX(c.clip, side, len);
@@ -3111,7 +3238,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		int colors[tape8::TRACKS];
 		{
 			std::lock_guard<std::mutex> lock(module->engine.mx);
-			v = module->engine.song.get(sel);
+			v = module->engine.song.get(sel, false, open() < 0);
 			v.erase(std::remove_if(v.begin(), v.end(), [&](const tape8::Placed& c) { return !visible(c.track); }), v.end());
 			for (int t = 0; t < tape8::TRACKS; ++t)
 				colors[t] = module->engine.song.tracks[small(t) ? std::max(0, rowOfTrack(t)) : t].color;
@@ -3124,16 +3251,31 @@ struct Tape8Timeline : widget::OpaqueWidget {
 				int dTrack;
 				shift(v, len, dt, dTrack);
 				g = v;
-				for (tape8::Placed& c : g) {
+				if (!lower(g, dTrack))
+					g = v;
+				for (tape8::Placed& c : g)
 					c.clip.start += dt;
-					c.track += dTrack;
-				}
 			} else {
-				g.push_back(ghost(len));
+				g = ghosts(len);
 			}
 			std::lock_guard<std::mutex> lock(module->engine.mx);
 			for (const tape8::Placed& c : g) {
-				drawClip(p, c.track, *c.clip.take, c.clip.start, c.clip.offset, c.clip.length, clipLabel(c.clip), TRACK_COLORS[colors[c.track]], len, c.clip.fadeIn, c.clip.fadeOut, c.clip.gain);
+				if (!c.block()) {
+					drawClip(p, c.track, *c.clip.take, c.clip.start, c.clip.offset, c.clip.length, clipLabel(c.clip), TRACK_COLORS[colors[c.track]], len, c.clip.fadeIn, c.clip.fadeOut, c.clip.gain);
+				} else {
+					const double x0 = xOf((double)c.clip.start, len), x1 = xOf((double)c.clip.end(), len);
+					const float a = std::max((float)x0, laneX), b = std::min((float)x1, laneR);
+					if (b > a) {
+						p.rect(a, lineTop(c.track) + 1.5f, b - a, laneH() - 3.f, nvgLerpRGBA(SCREEN, TRACK_COLORS[colors[c.track]], 0.16f), 2.f);
+						const int chars = (int)((b - a - 6.f) / 4.8f);
+						if (chars >= 2)
+							p.text(a + 3.f, lineTop(c.track) + 9.f, 9.f, WHITE, module->engine.song.tracks[c.track].name.substr(0, (size_t)chars));
+					}
+				}
+			}
+			for (const tape8::Placed& c : g) {
+				if (c.block())
+					fadeLines(p, xOf((double)c.clip.start, len), xOf((double)c.clip.end(), len), lineTop(c.track) + 1.5f, laneH() - 3.f, c.clip.fadeIn, c.clip.fadeOut, len);
 				outline(p, c, len);
 			}
 		} else {
@@ -3179,7 +3321,13 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		const float y = q.y - top(t);
 		Drag hit = NO_DRAG;
 		std::lock_guard<std::mutex> lock(module->engine.mx);
-		for (const tape8::Clip& k : module->engine.song.tracks[t].clips) {
+		const tape8::Song& s = module->engine.song;
+		const int g = t < tape8::ROWS ? s.groupAt[t] : -1;
+		std::vector<tape8::Clip> blocks;
+		if (g >= 0)
+			for (const tape8::Song::Span& b : s.blocks(g))
+				blocks.push_back(s.blockClip(g, b));
+		for (const tape8::Clip& k : g >= 0 ? blocks : s.tracks[t].clips) {
 			const float x0 = xOf((double)k.start, len), x1 = std::max(xOf((double)k.end(), len), x0 + 3.f), w = x1 - x0;
 			const bool inside = q.x >= x0 && q.x < x1;
 			const float in = std::min(GRIP, w * 0.25f);
@@ -3209,6 +3357,14 @@ struct Tape8Timeline : widget::OpaqueWidget {
 				break;
 		}
 		return hit != NO_DRAG ? hit : q.x < laneX ? NO_DRAG : DRAG_BOX;
+	}
+	// The clip, or all those of the block
+	tape8::Ids idsOf(const tape8::Placed& c) {
+		if (!c.block())
+			return tape8::Ids(1, c.clip.id);
+		const int g = groupAt(c.track);
+		std::lock_guard<std::mutex> lock(module->engine.mx);
+		return g < 0 ? tape8::Ids() : module->engine.song.blockIds(g, tape8::Song::Span(c.clip.start, c.clip.end()));
 	}
 	void onHover(const HoverEvent& e) override {
 		mouse = e.pos;
@@ -3253,14 +3409,14 @@ struct Tape8Timeline : widget::OpaqueWidget {
 
 	// ---- editing commands
 	uint32_t busyTracks() const { return module->engine.recMaskA.load(); }
-	bool allowed(const std::vector<tape8::Placed>& v, int dTrack = 0) {
+	bool allowed(const std::vector<tape8::Placed>& v) {
 		for (const tape8::Placed& p : v) {
-			const int to = p.track + dTrack;
-			if (to < tape8::ROWS ? groupAt(to) >= 0 : rowOfTrack(to) < 0) {
-				say(to < tape8::ROWS ? "A CLIP CANNOT GO INTO A CLOSED GROUP" : "THE GROUP OF THESE CLIPS IS NOT THERE");
+			const int g = p.block() ? groupAt(p.track) : -1;
+			if (p.block() ? g < 0 : p.track < tape8::ROWS ? groupAt(p.track) >= 0 : rowOfTrack(p.track) < 0) {
+				say(p.track < tape8::ROWS && !p.block() ? "OPEN THE GROUP FIRST, TO PUT A CLIP INTO IT" : "THE GROUP OF THESE CLIPS IS NOT THERE");
 				return false;
 			}
-			if ((busyTracks() >> p.track & 1) || (busyTracks() >> to & 1)) {
+			if (busyTracks() & (g >= 0 ? 0xffu << tape8::firstOf(g) : 1u << p.track)) {
 				say("THIS TRACK IS BEING RECORDED");
 				return false;
 			}
@@ -3274,7 +3430,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	std::vector<tape8::Placed> selection() {
 		std::lock_guard<std::mutex> lock(module->engine.mx);
 		module->engine.song.beat = grid().beat;
-		return module->engine.song.get(sel, true);
+		return module->engine.song.get(sel, true, open() < 0);
 	}
 	void splitAt(int64_t at, const tape8::Ids& ids) {
 		const uint32_t busy = busyTracks();
@@ -3312,8 +3468,12 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		std::vector<tape8::Placed> v = module->board;
 		if (v.empty())
 			return;
-		const int from = v[0].track, group = tape8::groupOfTrack(from);
-		const bool one = std::all_of(v.begin(), v.end(), [&](const tape8::Placed& c) { return c.track == from; });
+		if (zoom() >= 0 || open() >= 0)  // track by track
+			v.erase(std::remove_if(v.begin(), v.end(), [](const tape8::Placed& c) { return c.block(); }), v.end());
+		const int from = v.back().track, group = tape8::groupOfTrack(from);
+		auto clips = [&](std::function<bool(const tape8::Placed&)> f) { return std::all_of(v.begin(), v.end(), [&](const tape8::Placed& c) { return c.block() || f(c); }); };
+		const bool one = clips([&](const tape8::Placed& c) { return c.track == from; });
+		const bool same = group >= 0 && clips([&](const tape8::Placed& c) { return tape8::groupOfTrack(c.track) == group; });
 		const int under = mouse.y >= rulerH && mouse.y < footY ? trackOf(mouse.y) : -1;
 		if (zoom() >= 0) {  // one track in sight: that is where it goes
 			if (!one) {
@@ -3332,7 +3492,15 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		} else if (open() >= 0) {  // from a group to another: A on A, B on B
 			for (tape8::Placed& c : v)
 				c.track = trackAt((c.track - tape8::ROWS) % tape8::GROUP_TRACKS);
-		} else if (group >= 0 && one && under >= 0 && groupAt(under) < 0) {  // out of its group, on the row under the mouse
+		} else if (same && under >= 0 && groupAt(under) >= 0) {  // onto the group under the mouse
+			for (tape8::Placed& c : v)
+				c.track = c.block() ? under : tape8::firstOf(groupAt(under)) + (c.track - tape8::ROWS) % tape8::GROUP_TRACKS;
+		} else if (same && under >= 0) {  // out of its group, on the row under the mouse
+			if (!one) {
+				say("THE CLIPS OF A GROUP ONLY GO INTO A GROUP");
+				return;
+			}
+			v.erase(std::remove_if(v.begin(), v.end(), [](const tape8::Placed& c) { return c.block(); }), v.end());
 			for (tape8::Placed& c : v)
 				c.track = under;
 		}
@@ -3403,9 +3571,11 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			e.consume(this);
 			return;
 		}
+		const tape8::Ids ids = on ? idsOf(c) : tape8::Ids();
+		const bool chosen = !ids.empty() && tape8::has(sel, ids[0]);
 		if (right && on) {
-			if (!tape8::has(sel, c.clip.id))
-				sel = tape8::Ids(1, c.clip.id);
+			if (!chosen)
+				sel = ids;
 			clipMenu(c, q.x);
 			e.consume(this);
 			return;
@@ -3440,16 +3610,15 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			autoPress(q, (e.mods & RACK_MOD_MASK) == GLFW_MOD_SHIFT);
 		} else if (on) {
 			const bool shift = (e.mods & RACK_MOD_MASK) == GLFW_MOD_SHIFT;
-			auto it = std::find(sel.begin(), sel.end(), c.clip.id);
 			if (shift) {
-				if (it != sel.end())
-					sel.erase(it);
+				if (chosen)
+					sel.erase(std::remove_if(sel.begin(), sel.end(), [&](uint32_t id) { return tape8::has(ids, id); }), sel.end());
 				else
-					sel.push_back(c.clip.id);
+					sel.insert(sel.end(), ids.begin(), ids.end());
 				return;
 			}
-			if (it == sel.end())
-				sel = tape8::Ids(1, c.clip.id);
+			if (!chosen)
+				sel = ids;
 			grabbed = c;
 			drag = hit;
 		} else {
@@ -3518,8 +3687,14 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			int dTrack;
 			shift(v, len, dt, dTrack);
 			const bool copy = copying();
-			if ((dt || dTrack) && allowed(v, dTrack))
-				module->edit(copy ? "copy clips" : "move clips", [&](tape8::Song& s) { sel = s.move(sel, dt, dTrack, copy); });
+			std::vector<tape8::Placed> to = v;
+			if (!lower(to, dTrack))
+				say(refused);
+			else if ((dt || dTrack) && allowed(v) && allowed(to))
+				module->edit(copy ? "copy clips" : "move clips", [&](tape8::Song& s) { sel = s.move(v, to, dt, copy); });
+		} else if (moved && grabbed.block() && what >= DRAG_LEFT && what <= DRAG_FADE_OUT) {
+			if (allowed(std::vector<tape8::Placed>(1, grabbed)))
+				module->edit(what == DRAG_LEFT || what == DRAG_RIGHT ? "trim clip" : "fade", [&](tape8::Song& s) { changeBlock(s, len); });
 		} else if (moved && (what == DRAG_LEFT || what == DRAG_RIGHT)) {
 			const tape8::Clip g = ghost(len).clip;
 			if (allowed(std::vector<tape8::Placed>(1, grabbed)))
@@ -3533,16 +3708,19 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		} else if (moved && what == DRAG_BOX) {
 			const Rect b = dragBox();
 			const double p0 = posOf(b.pos.x), p1 = posOf(b.pos.x + b.size.x);
-			std::lock_guard<std::mutex> lock(module->engine.mx);
-			for (int t = 0; t < tape8::TRACKS; ++t) {
-				const float y = lineTop(t);  // a closed group is taken whole
-				if (visible(t) && y + laneH() > b.pos.y && y < b.pos.y + b.size.y)
-					for (const tape8::Clip& c : module->engine.song.tracks[t].clips)
-						if (c.end() > p0 && c.start < p1 && !tape8::has(sel, c.id))
-							sel.push_back(c.id);
+			{
+				std::lock_guard<std::mutex> lock(module->engine.mx);
+				for (int t = 0; t < tape8::TRACKS; ++t) {
+					const float y = lineTop(t);  // a closed group is taken whole
+					if (visible(t) && y + laneH() > b.pos.y && y < b.pos.y + b.size.y)
+						for (const tape8::Clip& c : module->engine.song.tracks[t].clips)
+							if (c.end() > p0 && c.start < p1 && !tape8::has(sel, c.id))
+								sel.push_back(c.id);
+				}
 			}
+			wholeBlocks(true);
 		} else if (!moved && what == DRAG_MOVE) {
-			sel = tape8::Ids(1, grabbed.clip.id);  // a click inside a larger selection
+			sel = idsOf(grabbed);  // a click inside a larger selection
 		} else if (!moved && what == DRAG_BOX && !adding) {
 			module->engine.requestSeek(snapped(posOf(from.x)));  // a click where there is no clip
 		}
@@ -3666,6 +3844,13 @@ struct Tape8Timeline : widget::OpaqueWidget {
 				back();
 			return true;
 		}
+		if (!m && name == "a" && inside()) {  // all the rows, from anywhere
+			if (action == GLFW_PRESS) {
+				setZoom(-1);
+				setOpen(-1);
+			}
+			return true;
+		}
 		if (m || (name != "s" && name != "m" && name != "r" && name != "z"))
 			return false;
 		if (name == "z" && zoom() >= 0) {  // back to the eight lines, from anywhere
@@ -3735,28 +3920,40 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		}
 	};
 	// Volume of the selected clips, heard while it moves; one undo per gesture
+	// With a closed group, the volumes keep their differences: the loudest clip is the one shown.
 	struct GainQuantity : Quantity {
 		Tape8* module = nullptr;
 		tape8::Ids ids;
+		std::map<uint32_t, float> base;  // together: volumes when the menu was opened
+		float loudest() const {
+			float g = 0.f;
+			for (const auto& b : base)
+				g = std::max(g, b.second);
+			return g;
+		}
 		static float toDb(float g) { return g <= 0.f ? -48.f : std::max(-48.f, 20.f * std::log10(g)); }
 		void setValue(float db) override {
 			db = std::round(clamp(db, -48.f, 12.f) * 10.f) / 10.f;
+			const float top = loudest();
 			std::lock_guard<std::mutex> lock(module->engine.mx);
 			for (uint32_t id : ids)
 				if (tape8::Clip* c = module->engine.song.find(id))
-					c->gain = db <= -48.f ? 0.f : db == 0.f ? 1.f : std::pow(10.f, db / 20.f);
+					c->gain = top > 0.f ? base[id] * (std::fabs(db - toDb(top)) < 0.05f ? 1.f : std::pow(10.f, db / 20.f) / top) : db <= -48.f ? 0.f : db == 0.f ? 1.f : std::pow(10.f, db / 20.f);
 			module->engine.songChanged();
 		}
 		float getValue() override {
 			std::lock_guard<std::mutex> lock(module->engine.mx);
-			const tape8::Clip* c = ids.empty() ? nullptr : module->engine.song.find(ids[0]);
-			return c ? toDb(c->gain) : 0.f;
+			float g = 0.f;
+			for (size_t i = 0; i < (base.empty() ? std::min<size_t>(1, ids.size()) : ids.size()); ++i)
+				if (const tape8::Clip* c = module->engine.song.find(ids[i]))
+					g = std::max(g, c->gain);
+			return toDb(g);
 		}
 		float getMinValue() override { return -48.f; }
 		float getMaxValue() override { return 12.f; }
 		float getDefaultValue() override { return 0.f; }
-		std::string getDisplayValueString() override { return getValue() <= -48.f ? "-inf" : string::f("%+.1f", getValue()); }
-		std::string getLabel() override { return ids.size() > 1 ? string::f("Volume of %d clips", (int)ids.size()) : "Volume"; }
+		std::string getDisplayValueString() override { return getValue() <= -48.f && loudest() <= 0.f ? "-inf" : string::f("%+.1f", getValue()); }
+		std::string getLabel() override { return base.empty() ? ids.size() > 1 ? string::f("Volume of %d clips", (int)ids.size()) : "Volume" : string::f("Volume, %d clips", (int)ids.size()); }
 		std::string getUnit() override { return " dB"; }
 	};
 	struct GainSlider : ui::Slider {
@@ -3808,6 +4005,8 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	struct PitchChoice {
 		Tape8* module;
 		tape8::Ids ids;
+		std::map<uint32_t, float> base;  // together: the same interval is added to each clip
+		float shown = 0.f;               // pitch the menu started from
 		float semitones = 0.f, cents = 0.f, applied = 0.f;
 		int mode = tape8::PITCH_BALANCED;
 		float value() const { return clamp(std::round(semitones) + std::round(cents) / 100.f, -tape8::PITCH_MAX, tape8::PITCH_MAX); }
@@ -3815,7 +4014,13 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			if (value() == applied)
 				return;
 			applied = value();
-			module->transpose(ids, applied, mode);
+			send();
+		}
+		void send() {
+			std::map<uint32_t, float> v;
+			for (uint32_t id : ids)
+				v[id] = value() + (base.empty() ? 0.f : base[id] - shown);
+			module->transpose(v, mode);
 		}
 	};
 	struct PitchQuantity : Quantity {
@@ -3846,7 +4051,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		}
 	};
 	void ungroup() {
-		module->edit("ungroup clips", [&](tape8::Song& s) {
+		module->edit("split clips back", [&](tape8::Song& s) {
 			tape8::Ids out;
 			for (uint32_t id : sel) {
 				const tape8::Ids v = s.ungroup(id);
@@ -3857,23 +4062,54 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			sel = out;
 		});
 	}
-	void clipMenu(const tape8::Placed& c, float x) {
-		Tape8* m = module;
-		const int64_t at = snapped(posOf(x));
-		const uint32_t id = c.clip.id;
-		ui::Menu* menu = createMenu();
+	void clearFades(const tape8::Placed& c) {
+		const int g = groupAt(c.track);
+		if (g >= 0)
+			module->edit("fade", [&](tape8::Song& s) {
+				for (bool in : {true, false})
+					s.fadeBlock(g, tape8::Song::Span(c.clip.start, c.clip.end()), in, 0);
+			});
+	}
+	void clipName(ui::Menu* menu, const tape8::Placed& c) {
 		ClipField* f = new ClipField;
 		f->box.size.x = 180.f;
-		f->module = m;
-		f->id = id;
+		f->module = module;
+		f->id = c.clip.id;
 		f->text = c.clip.name;
 		menu->addChild(f);
 		menu->addChild(createMenuLabel(c.clip.take->file + (c.clip.take->missing ? " (missing)" : "")));
+	}
+	void clipMenu(const tape8::Placed& c, float x) {
+		Tape8* m = module;
+		const int64_t at = snapped(posOf(x));
+		const tape8::Ids here = idsOf(c);
+		if (here.empty())
+			return;
+		const uint32_t id = here[0];
+		const bool block = c.block();
+		bool together = false;  // closed groups in the selection
+		std::string group;
+		{
+			std::lock_guard<std::mutex> lock(m->engine.mx);
+			for (const tape8::Placed& k : m->engine.song.get(sel))
+				together = together || small(k.track);
+			group = m->engine.song.tracks[c.track].name;
+		}
+		ui::Menu* menu = createMenu();
+		if (block)
+			menu->addChild(createMenuLabel(string::f("%s: %d clip%s", group.c_str(), (int)here.size(), here.size() > 1 ? "s" : "")));
+		else
+			clipName(menu, c);
 		if (allowed(selection())) {
 			GainQuantity* q = new GainQuantity;
 			q->module = m;
 			q->ids = sel;
 			std::iter_swap(q->ids.begin(), std::find(q->ids.begin(), q->ids.end(), id));  // its value is the one shown
+			if (together) {
+				std::lock_guard<std::mutex> lock(m->engine.mx);
+				for (const tape8::Placed& k : m->engine.song.get(sel))
+					q->base[k.clip.id] = k.clip.gain;
+			}
 			GainSlider* volume = new GainSlider;
 			volume->quantity = q;
 			volume->box.size.x = 200.f;
@@ -3882,6 +4118,12 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			choice->module = m;
 			choice->ids = sel;
 			m->pitchOf(id, choice->applied, choice->mode);
+			choice->shown = choice->applied;
+			for (uint32_t k : sel)
+				if (together) {
+					int mode;
+					m->pitchOf(k, choice->base[k], mode);
+				}
 			choice->semitones = std::round(choice->applied);
 			choice->cents = std::round((choice->applied - choice->semitones) * 100.f);
 			for (int i = 0; i < 2; ++i) {
@@ -3897,10 +4139,10 @@ struct Tape8Timeline : widget::OpaqueWidget {
 				for (int i : {tape8::PITCH_BALANCED, tape8::PITCH_SMOOTH, tape8::PITCH_HITS, tape8::PITCH_TAPE})
 					sub->addChild(createCheckMenuItem(PITCH_NAMES[i], "", [=]() { return choice->mode == i; }, [=]() {
 						choice->mode = i;
-						m->transpose(choice->ids, choice->value(), i);
+						choice->send();
 					}));
 			}));
-			menu->addChild(createMenuItem("Others as loud as this clip", "", [=]() { m->matchLoudness(sel, id); }, sel.size() < 2));
+			menu->addChild(createMenuItem("Others as loud as this clip", "", [=]() { m->matchLoudness(sel, id); }, sel.size() < 2 || together));
 			bool several = false, grouped = false, moved = false;
 			{
 				std::lock_guard<std::mutex> lock(m->engine.mx);
@@ -3913,15 +4155,17 @@ struct Tape8Timeline : widget::OpaqueWidget {
 						moved = moved || k.clip.origin;
 					}
 			}
-			menu->addChild(createMenuItem("Group, from the first to the last", "", [=]() { m->group(sel); }, !several));
+			menu->addChild(createMenuItem("Join clips, from the first to the last", "", [=]() { m->group(sel); }, !several));
 			if (grouped || moved)
-				menu->addChild(createMenuItem("Ungroup", grouped ? "" : "transpose back to 0 first", [=]() { ungroup(); }, !grouped));
+				menu->addChild(createMenuItem("Split back", grouped ? "" : "transpose back to 0 first", [=]() { ungroup(); }, !grouped));
 		}
+		if (block)
+			menu->addChild(createMenuItem("Open the group", "Z", [=]() { setOpen(c.track); }));
 		menu->addChild(createMenuItem("Loop the selection", "L", [=]() { loopSelection(); }));
-		menu->addChild(createMenuItem("Split here", "", [=]() { splitAt(at, tape8::Ids(1, id)); }, at <= c.clip.start || at >= c.clip.end()));
+		menu->addChild(createMenuItem("Split here", "", [=]() { splitAt(at, here); }, at <= c.clip.start || at >= c.clip.end()));
 		menu->addChild(createMenuItem("Duplicate", "Ctrl+D", [=]() { duplicate(); }));
 		menu->addChild(createMenuItem("Delete", "Del", [=]() { removeSelected(); }));
-		menu->addChild(createMenuItem("Remove the fades", "", [=]() { setFades(id, 0, 0); }, !c.clip.fadeIn && !c.clip.fadeOut));
+		menu->addChild(createMenuItem("Remove the fades", "", [=]() { block ? clearFades(c) : setFades(id, 0, 0); }, !c.clip.fadeIn && !c.clip.fadeOut));
 		menu->addChild(createMenuItem("Show the audio folder", "", [=]() {
 			std::string folder;
 			{

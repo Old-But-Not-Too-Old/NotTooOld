@@ -2187,6 +2187,168 @@ static void testPatterns() {
 }
 
 // Rows that hold 8 tracks
+// Editing in a closed group: the clips of its eight tracks as one
+static void testBlocks() {
+	typedef Song::Span P;
+	auto take = [](int64_t frames) {
+		TakeRef k = std::make_shared<Take>();
+		k->frames = frames;
+		return k;
+	};
+	auto put = [](Song& s, int t, const TakeRef& k, int64_t start, int64_t length, int64_t offset) {
+		Clip c;
+		c.take = k;
+		c.start = start;
+		c.length = length;
+		c.offset = offset;
+		return s.place(t, c);
+	};
+	const TakeRef k = take(100000);
+	const int A = firstOf(0), B = firstOf(1);
+	// A 10000-20000, C 10000-18000, H 12000-20000, then a second block 20000-30000 on A and B
+	auto song = [&]() {
+		Song s;
+		s.beat = 1000.0;
+		s.makeGroup(2);
+		s.makeGroup(5);
+		put(s, A, k, 10000, 10000, 5000);
+		put(s, A + 2, k, 10000, 8000, 1000);
+		put(s, A + 7, k, 12000, 8000, 5000);
+		put(s, A, k, 20000, 10000, 40000);
+		put(s, A + 1, k, 20000, 10000, 40000);
+		return s;
+	};
+	const P one(10000, 20000), two(20000, 30000);
+	auto at = [](const Song& s, int t) {
+		std::vector<P> v;
+		for (const Clip& c : s.tracks[t].clips)
+			v.push_back(P(c.start, c.end()));
+		return v;
+	};
+	typedef std::vector<P> V;
+	{  // selection
+		Song s = song();
+		const Ids first = s.blockIds(0, one);
+		CHECK(first.size() == 3 && s.blockIds(0, two).size() == 2 && s.blocks(0) == (V{one, two}));
+		CHECK(s.wholeBlocks(0, first) == V{one} && s.wholeBlocks(0, Ids{first[0], first[1]}).empty());
+		CHECK(s.byBlocks(Ids{first[1]}, true).size() == 3 && s.byBlocks(Ids{first[1]}, false).empty() && s.byBlocks(first, false).size() == 3);
+		const uint32_t n = put(s, 0, k, 0, 100, 0);
+		CHECK(s.byBlocks(Ids{n, first[0]}, false) == Ids{n} && s.byBlocks(Ids{n, first[0]}, true).size() == 4);
+		const std::vector<Placed> v = s.get(first, true, true);
+		CHECK(v.size() == 4 && v[0].block() && v[0].track == 2 && v[0].clip.start == 10000 && v[0].clip.length == 10000 && !v[1].block());
+		CHECK(s.get(first, true).size() == 3 && s.get(Ids{first[0]}, true, true).size() == 1);
+	}
+	{  // moved: the gaps between tracks stay; what is covered goes, on every track
+		Song s = song();
+		std::vector<Placed> v = s.get(s.blockIds(0, one), true, true);
+		const Snapshot before = s.snapshot();
+		s.move(v, v, 15000, false);
+		CHECK(at(s, A) == (V{P(20000, 25000), P(25000, 35000)}) && at(s, A + 2) == V{P(25000, 33000)} && at(s, A + 7) == V{P(27000, 35000)});
+		CHECK(at(s, A + 1) == V{P(20000, 25000)});  // cut by the block, though it has nothing on B
+		s.restore(before);
+		CHECK(s.snapshot().same(before) && s.blocks(0) == (V{one, two}));
+		// copied to another group: A on A, C on C
+		std::vector<Placed> w = v;
+		for (Placed& p : w)
+			p.track = p.block() ? 5 : p.track - A + B;
+		const Ids ids = s.move(v, w, 1000, true);
+		CHECK(ids.size() == 3 && s.blocks(0) == (V{one, two}) && s.blocks(1) == V{P(11000, 21000)});
+		CHECK(at(s, B + 2) == V{P(11000, 19000)} && at(s, B + 7) == V{P(13000, 21000)} && s.wholeBlocks(1, ids).size() == 1);
+		w[0].track = 1;  // a normal row: nothing is cleared there
+		put(s, 1, k, 0, 50000, 0);
+		s.paste(std::vector<Placed>(1, w[0]), 0);
+		CHECK(at(s, 1) == V{P(0, 50000)});
+	}
+	{  // automation: that of the row and that of the tracks
+		for (bool follow : {true, false}) {
+			Song s = song();
+			s.follow = follow;
+			s.tracks[2].autos[AUTO_VOL] = Curve{AutoPoint(10.0, 0.2f), AutoPoint(20.0, 0.8f)};
+			s.tracks[A + 2].autos[AUTO_PAN] = Curve{AutoPoint(10.0, 0.1f), AutoPoint(18.0, 0.9f)};
+			const std::vector<Placed> v = s.get(s.blockIds(0, one), true, true);
+			s.move(v, v, 30000, false);
+			const double by = follow ? 30.0 : 0.0;
+			CHECK(std::fabs(curve::at(s.tracks[2].autos[AUTO_VOL], 15.0 + by, false) - 0.5f) < 1e-4f);
+			CHECK(std::fabs(curve::at(s.tracks[A + 2].autos[AUTO_PAN], 14.0 + by, false) - 0.5f) < 1e-4f);
+		}
+	}
+	{  // edges
+		Song s = song();
+		s.trimBlock(0, one, true, 13000);  // inwards: all of them, on the same audio
+		CHECK(at(s, A)[0] == P(13000, 20000) && at(s, A + 2) == V{P(13000, 18000)} && at(s, A + 7) == V{P(13000, 20000)});
+		CHECK(s.tracks[A].clips[0].offset == 8000 && s.tracks[A + 7].clips[0].offset == 6000);
+		s = song();
+		s.trimBlock(0, one, false, 11000);  // the clip of H starts later: it goes
+		CHECK(s.blocks(0)[0] == P(10000, 11000) && s.tracks[A + 7].clips.empty() && at(s, A)[1] == two);
+		s = song();
+		s.trimBlock(0, one, true, 4000);  // outwards: C has 1000 samples more only, H does not reach the edge
+		CHECK(at(s, A)[0] == P(5000, 20000) && at(s, A + 2) == V{P(9000, 18000)} && at(s, A + 7) == V{P(12000, 20000)});
+		s = song();
+		s.trimBlock(0, one, false, 24000);  // over the next block: B is cut too, C stays
+		CHECK(at(s, A) == (V{P(10000, 24000), P(24000, 30000)}) && at(s, A + 1) == V{P(24000, 30000)} && at(s, A + 7) == V{P(12000, 24000)} && at(s, A + 2) == V{P(10000, 18000)});
+		s = song();
+		s.trimBlock(0, one, true, 90000);
+		CHECK(s.blocks(0)[0] == P(19999, 20000));  // never nothing
+		s = song();
+		s.trimBlock(0, two, true, 15000);  // to the left, over the first one
+		CHECK(s.blocks(0) == (V{P(10000, 15000), P(15000, 30000)}) && at(s, A + 2) == V{P(10000, 15000)});
+	}
+	{  // fades: the clips at the edge only
+		Song s = song();
+		s.fadeBlock(0, one, true, 9000);
+		CHECK(s.tracks[A].clips[0].fadeIn == 9000 && s.tracks[A + 2].clips[0].fadeIn == 8000 && s.tracks[A + 7].clips[0].fadeIn == 0);
+		s.fadeBlock(0, one, false, 3000);
+		CHECK(s.tracks[A].clips[0].fadeOut == 3000 && s.tracks[A].clips[0].fadeIn == 7000 && s.tracks[A + 2].clips[0].fadeOut == 0 && s.tracks[A + 7].clips[0].fadeOut == 3000);
+		CHECK(s.blockClip(0, one).fadeIn == 8000 && s.blockClip(0, one).fadeOut == 3000 && s.blockClip(0, two).fadeIn == 0);
+	}
+	{  // cut in two, two blocks
+		Song s = song();
+		for (uint32_t id : s.blockIds(0, one))
+			s.split(id, 15000);
+		CHECK(s.blocks(0) == (V{P(10000, 15000), P(15000, 20000), two}) && s.blockIds(0, P(15000, 20000)).size() == 3);
+	}
+	{  // many random gestures: nothing overlaps, everything stays within its recording
+		uint32_t seed = 7;
+		auto rnd = [&](int64_t n) { return (int64_t)((seed = seed * 1664525u + 1013904223u) >> 8) % n; };
+		Song s = song();
+		int bad = 0;
+		for (int i = 0; i < 20000; ++i) {
+			const int g = (int)rnd(2);
+			const std::vector<P> v = s.blocks(g);
+			if (v.empty() || v.size() > 12) {
+				s = song();
+				continue;
+			}
+			const P b = v[(size_t)rnd((int64_t)v.size())];
+			const int64_t x = rnd(60000);
+			switch (rnd(4)) {
+				case 0: s.trimBlock(g, b, rnd(2) != 0, x); break;
+				case 1: s.fadeBlock(g, b, rnd(2) != 0, x); break;
+				case 2:
+					for (uint32_t id : s.blockIds(g, b))
+						s.split(id, x);
+					break;
+				default: {
+					std::vector<Placed> from = s.get(s.blockIds(g, b), true, true), to = from;
+					const int h = (int)rnd(2);
+					for (Placed& p : to)
+						p.track = p.block() ? s.rowOfGroup(h) : p.track - firstOf(g) + firstOf(h);
+					const bool copy = rnd(2) != 0;
+					const Ids ids = s.move(from, to, x - b.first, copy);
+					bad += s.byBlocks(ids, false).size() != ids.size();
+				}
+			}
+			for (int t = 0; t < TRACKS; ++t) {
+				int64_t last = 0;
+				for (const Clip& c : s.tracks[t].clips) {
+					bad += c.start < last || c.length < 1 || c.offset < 0 || c.offset + c.length > c.take->frames || c.fadeIn + c.fadeOut > c.length;
+					last = c.end();
+				}
+			}
+		}
+		CHECK(bad == 0);
+	}
+}
 static void testBundles() {
 	{  // the song alone
 		Song s;
@@ -2225,6 +2387,7 @@ static void testBundles() {
 		s.restore(none);
 		CHECK(s.groupAt[5] == 1 && s.blocks(1).empty());
 	}
+	testBlocks();
 	{  // three groups and five tracks, some of them silent, recorded then read back to the sample
 		Rig r;
 		{

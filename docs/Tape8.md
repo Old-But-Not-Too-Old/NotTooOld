@@ -8,6 +8,9 @@ Tape 8 permet de construire un morceau entier dans Rack. On enregistre jusqu'à 
 ensemble ou une par une, pendant que les autres jouent. Les prises deviennent des clips, posés sur une grille
 de mesures, que l'on déplace, coupe, copie et mixe.
 
+Une ligne peut aussi contenir un [groupe de 8 pistes](#groupes-de-8-pistes) : tout SeqFM, SeqTwine ou SeqSampler, piste par
+piste, par un seul câble.
+
 C'est Tape 8 qui donne le tempo : il pilote les séquenceurs du patch, et tout reste aligné.
 
 ## Sommaire
@@ -21,11 +24,12 @@ C'est Tape 8 qui donne le tempo : il pilote les séquenceurs du patch, et tout r
 7. [Boucler, et refaire un passage](#boucler-et-refaire-un-passage)
 8. [Mixer](#mixer)
 9. [Automatiser le mixage](#automatiser-le-mixage)
-10. [Importer et exporter](#importer-et-exporter)
-11. [Où sont les fichiers](#où-sont-les-fichiers)
-12. [Entrées et sorties](#entrées-et-sorties)
-13. [Menu](#menu)
-14. [En cas de problème](#en-cas-de-problème)
+10. [Groupes de 8 pistes](#groupes-de-8-pistes)
+11. [Importer et exporter](#importer-et-exporter)
+12. [Où sont les fichiers](#où-sont-les-fichiers)
+13. [Entrées et sorties](#entrées-et-sorties)
+14. [Menu](#menu)
+15. [En cas de problème](#en-cas-de-problème)
 
 ## Premiers pas
 
@@ -181,7 +185,7 @@ Rien n'est jamais modifié dans les fichiers audio : tout s'annule avec **Ctrl+Z
 | Glisser un bord | rogne ou rallonge, dans la limite de ce qui a été enregistré. Le bord s'éclaire quand on peut le saisir, d'un côté ou de l'autre |
 | Glisser un rond blanc, en haut du clip sélectionné | fondu d'entrée ou de sortie ; zoomer si le clip est trop étroit pour les montrer |
 | Alt pendant un geste | ignore la grille |
-| Clic droit sur un clip | **volume** (−∞ à +12 dB) et [**transposition**](#transposer-un-clip), pour toute la sélection ; renommer, scinder à cet endroit, dupliquer, supprimer, enlever les fondus. Voir aussi [volume perçu et groupes](#volume-perçu-et-groupes) |
+| Clic droit sur un clip | **volume** (−∞ à +12 dB) et [**transposition**](#transposer-un-clip), pour toute la sélection ; renommer, scinder à cet endroit, dupliquer, supprimer, enlever les fondus. Voir aussi [volume perçu et clips réunis](#volume-perçu-et-clips-réunis) |
 
 | Touche ou bouton | Effet |
 |---|---|
@@ -202,7 +206,9 @@ D'autres touches agissent sur **toute la façade**. Chacune allume ou éteint, c
 | Touche | Effet |
 |---|---|
 | S, M, R | solo, mute ou armement de la piste sous le pointeur : son nom, ses clips, ses boutons ou ses potards |
-| Z | [agrandit](#agrandir-une-piste) la piste sous le pointeur, ou revient aux huit pistes |
+| Z | [agrandit](#agrandir-une-piste) la piste sous le pointeur, ou revient aux huit pistes ; sur un [groupe](#groupes-de-8-pistes), l'ouvre |
+| A | revient à toutes les lignes, d'un groupe ouvert ou d'une piste agrandie |
+| Échap | revient d'un niveau : de la piste agrandie, puis du groupe ouvert |
 | 1, 2, 3, 0, 4 | montre l'[automation](#automatiser-le-mixage) de AUX 1, AUX 2, PAN, VOL ou Mute ; aussi sur le pavé numérique |
 | 7, 8 (pavé numérique) | REC, AUTO |
 | Ctrl+L | LOOP |
@@ -228,7 +234,7 @@ stéréo montre alors ses deux ondes, gauche et droite.
 
 Un **clic droit** sur un nom ouvre le menu de la piste : nom, couleur, écoute de l'entrée.
 
-### Volume perçu et groupes
+### Volume perçu et clips réunis
 
 Ces commandes sont dans le menu du clic droit sur un clip.
 
@@ -237,15 +243,15 @@ celui sur lequel on a cliqué. La mesure suit la sensibilité de l'oreille (norm
 volume des clips change : les écarts à l'intérieur d'un clip restent. Un clip trop faible s'arrête à +12 dB, et un
 message le signale.
 
-**Group, from the first to the last** réunit des clips d'une piste en un seul :
+**Join clips, from the first to the last** réunit des clips d'une piste en un seul :
 
 1. cliquer sur le premier clip, puis Maj + clic sur le dernier ;
-2. clic droit, puis *Group*.
+2. clic droit, puis *Join clips*.
 
 Tout ce qui se trouve entre les deux est pris. Volumes, fondus et transpositions sont inclus, et les trous deviennent
-du silence. Le résultat est un nouveau fichier `…_GROUP.wav` ; les prises d'origine sont conservées, et l'automation ne
-change pas. **Ungroup** rend les clips d'origine, à l'endroit où se trouve le groupe, même après avoir rouvert le patch.
-Un groupe transposé doit d'abord revenir à 0.
+du silence. Le résultat est un nouveau fichier `…_JOINED.wav` ; les prises d'origine sont conservées, et l'automation ne
+change pas. **Split back** rend les clips d'origine, à l'endroit où se trouve le clip réuni, même après avoir rouvert le patch.
+S'il est transposé, il doit d'abord revenir à 0.
 
 ### Transposer un clip
 
@@ -321,7 +327,7 @@ polyphoniques, gauche et droite.
 VOL, PAN, AUX 1, AUX 2 et Mute peuvent changer tout seuls pendant le morceau. Chaque piste a une courbe par
 commande.
 
-<p align="center"><img src="img/Tape8_automation.png" alt="Courbes de volume affichées sur les pistes" width="922"></p>
+<p align="center"><img src="img/Tape8_automation.png" alt="Courbes de volume affichées sur les pistes" width="990"></p>
 
 - **Sans courbe**, le potard commande. Il est représenté par des tirets.
 - **Avec une courbe**, c'est elle qui commande. Le potard tourne avec elle et porte un point blanc.
@@ -336,7 +342,7 @@ automatisée.
 retire une courbe. Chacune a sa bande, avec sa couleur, son nom et sa valeur, et se modifie comme d'habitude. En
 revenant aux huit pistes, seule la dernière affichée reste.
 
-<p align="center"><img src="img/Tape8_bands.png" alt="Quatre automations de la même piste : AUX 1, PAN, VOL et Mute" width="922"></p>
+<p align="center"><img src="img/Tape8_bands.png" alt="Quatre automations de la même piste : AUX 1, PAN, VOL et Mute" width="990"></p>
 
 ### Enregistrer un mouvement
 
@@ -377,7 +383,7 @@ sur une case de la grille.
 courbe est lisse. Elle se dessine pendant le réglage, avec le nombre de points. Quand plusieurs points sont
 sélectionnés, eux seuls sont simplifiés.
 
-<p align="center"><img src="img/Tape8_simplify.png" alt="La même courbe avec 75 points, puis simplifiée à 22 points" width="800"></p>
+<p align="center"><img src="img/Tape8_simplify.png" alt="La même courbe avec 75 points, puis simplifiée à 21 points" width="800"></p>
 
 SPLIT, DUP, copier et coller n'agissent que sur les clips : ils sont inactifs tant qu'une courbe est affichée.
 
@@ -387,15 +393,75 @@ L'automation placée sous un clip le suit quand on le déplace, le copie ou le d
 l'arrivée. Elle reste en place quand on supprime le clip, le coupe ou enregistre par-dessus. Le menu permet de ne
 jamais la déplacer.
 
+## Groupes de 8 pistes
+
+Un groupe enregistre séparément les huit pistes de SeqFM, SeqTwine ou SeqSampler, par **un seul câble**, sur une seule ligne
+de Tape 8. On peut avoir jusqu'à **trois groupes**, sur n'importe quelles lignes ; les autres restent des pistes normales.
+
+<p align="center"><img src="img/Tape8_group.png" alt="Trois groupes, SEQFM, SEQTWINE et SAMPLER, sur les lignes 1 à 3 ; un passage de SEQTWINE est sélectionné" width="1000"></p>
+
+### Créer un groupe
+
+1. Relier la sortie **MULTI** du séquenceur à **IN L** d'une ligne **sans clip**. La ligne devient un groupe et prend le nom
+   du séquenceur. IN R ne sert pas.
+2. Retirer les câbles de sa sortie principale : sinon, on l'entend deux fois.
+3. Armer la ligne avec **R** et enregistrer comme d'habitude.
+
+- Le volume d'un groupe neuf est à **−9 dB**, car huit pistes ensemble sont souvent trop fortes.
+- Une piste restée silencieuse pendant toute la prise ne laisse ni clip, ni fichier.
+- Débrancher le câble ne change rien : le groupe et ses clips restent.
+- Un clic droit sur le nom permet aussi de créer un groupe, ou de revenir à une piste normale. La ligne doit être vide.
+- Un groupe n'enregistre pas le mix : armé sans câble, il affiche `NO INPUT`.
+
+### Ouvrir un groupe
+
+**Double-cliquer sur son nom**, ou appuyer sur **Z** au-dessus de lui. Ses pistes A à H occupent les huit lignes, avec leurs
+boutons, leurs potards et leurs vumètres. **‹ ALL**, au-dessus des noms, ou la touche **A** ramène à toutes les lignes.
+
+<p align="center"><img src="img/Tape8_group_open.png" alt="Le groupe SEQTWINE ouvert : ses pistes A à H, avec un clip par piste" width="1000"></p>
+
+- Chaque piste se monte, se mixe et s'automatise comme une piste normale. Double-clic sur son nom, ou Z : elle s'agrandit.
+- Pour refaire une seule piste, n'armer que celle-là. Sur le groupe fermé, **R** est alors à moitié allumé.
+- **S** dans un groupe ne coupe que les autres pistes de ce groupe.
+- Quand des pistes du groupe sont coupées ou en solo, **M** ou **S** du groupe fermé est à moitié allumé, comme **R**.
+- Ouvrir ou fermer pendant un enregistrement ne coupe rien.
+- **Contrôleur MIDI** : les potards et boutons associés aux lignes 1 à 8 suivent la vue. Groupe ouvert, ils règlent ses pistes
+  A à H. Changer de vue ne change aucune valeur, et le potard agit sans saut. Faire l'association avec tous les groupes fermés.
+
+### Monter un groupe fermé
+
+Les clips des huit pistes qui se chevauchent forment **un bloc**, qui se manie comme un clip :
+
+| Geste | Effet |
+|---|---|
+| Déplacer, copier, dupliquer, supprimer, scinder | les huit pistes ensemble |
+| Glisser un bord | rogne tout ce qui dépasse ; ne rallonge que les clips qui touchent ce bord |
+| Glisser un rond blanc | fondu des clips qui touchent ce bord |
+| Clic droit : volume, transposition | tous les clips montent ou descendent d'autant ; le volume affiché est celui du plus fort |
+| Glisser ou coller sur un autre groupe | A sur A, B sur B… |
+
+- Un bloc remplace ce qu'il recouvre, sur les huit pistes.
+- Il ne va pas sur une piste normale. Pour en sortir un clip : ouvrir le groupe, **Ctrl+C**, revenir à toutes les lignes, puis
+  **Ctrl+V** avec la souris sur la piste voulue. Cela marche aussi dans l'autre sens.
+
+### Mixer un groupe
+
+Les huit pistes sont mixées, puis passent par AUX, PAN, VOL, M et S de la ligne. Baisser le groupe baisse aussi les départs de
+ses pistes. Le groupe a ses courbes d'automation, et chacune de ses pistes a les siennes : les deux s'ajoutent.
+
+Le vumètre d'un groupe montre son niveau **après VOL**. Il passe au rouge si le mix du groupe, ou l'une de ses entrées,
+dépasse ±10 V. Sur **TRACKS (POLY)**, le canal de la ligne est le mix de ses huit pistes.
+
 ## Importer et exporter
 
 - **Importer** : déposer des fichiers WAV sur une piste, ou passer par le menu. Ils sont copiés dans le dossier du
   morceau et convertis à sa fréquence. Leur tempo n'est pas adapté.
+  Plusieurs fichiers déposés ensemble sur un groupe fermé vont sur ses pistes A, B, C…
 - **Exporter le mix** : le morceau est joué une fois, du début à la fin, et la sortie MASTER est enregistrée avec
   les effets et leur traîne, automation comprise. C'est en temps réel. Le message `CLIPPED` signale un mix trop fort : baisser
   MASTER et recommencer. STOP interrompt.
 - **Exporter les pistes** : un fichier par piste, tous de même longueur depuis la mesure 1, avant le mixage, donc
-  sans automation. C'est rapide, et prêt pour un autre logiciel.
+  sans automation. Un groupe donne un fichier par piste. C'est rapide, et prêt pour un autre logiciel.
 
 ## Où sont les fichiers
 
@@ -403,9 +469,9 @@ jamais la déplacer.
 - L'**audio** est dans un dossier à part, créé à la première prise dans le dossier utilisateur de Rack. *Open audio
   folder*, dans le menu, l'ouvre.
 - **Pour copier un morceau sur un autre ordinateur, il faut copier les deux**, puis utiliser *Locate audio folder*.
-- **Tape 8 ne supprime jamais une prise.** *Move unused takes* déplace celles qui ne servent plus dans un
+- **Tape 8 ne supprime jamais une prise**, sauf le fichier vide d'une piste de groupe restée silencieuse. *Move unused takes* déplace celles qui ne servent plus dans un
   sous-dossier `unused`.
-- Huit pistes stéréo à 48 kHz prennent environ 140 Mo par minute.
+- Huit pistes stéréo à 48 kHz prennent environ 140 Mo par minute ; un groupe aussi.
 - Un fichier est limité à 2 Go : environ deux heures en stéréo à 48 kHz.
 
 ## Entrées et sorties
@@ -452,7 +518,10 @@ Clic droit sur la façade, en dehors de l'écran.
 | `SET RACK TO … kHz` | le morceau a été enregistré à une autre fréquence : la choisir dans *Engine > Sample rate* |
 | Clip hachuré, `MISSING` | le fichier est introuvable : *Locate audio folder* |
 | `TRANSPOSE FAILED` | le fichier d'origine est introuvable, ou le disque est plein |
-| `NOT GROUPED` | un fichier est introuvable, ou le disque est plein |
+| `NOT JOINED` | un fichier est introuvable, ou le disque est plein |
+| `THE CLIPS OF A GROUP ONLY GO INTO A GROUP` | un bloc ne va pas sur une piste normale : voir [Monter un groupe fermé](#monter-un-groupe-fermé) |
+| `OPEN THE GROUP FIRST…` | un clip normal ne se pose pas sur un groupe fermé : l'ouvrir, puis coller sur l'une de ses pistes |
+| `NO INPUT` | groupe armé sans câble sur IN L |
 | `DISK SLOW` | le disque ne suit pas : des trous dans le son, mais jamais de décalage |
 | Une piste armée joue son clip, pas son entrée | c'est normal là où elle a un clip ; clic droit sur son nom, *Hear the input*, *Always* |
 | Le son est doublé | la voix est aussi reliée directement à la carte son : ne garder que MASTER |

@@ -204,6 +204,7 @@ struct Placed {
 	int track = 0;
 	Clip clip;
 	AutoSeg autos[AUTOS];  // automation under it, if asked for
+	bool block() const { return !clip.take; }  // no clip: the place of a block of a closed group, `track` is its row
 };
 typedef std::vector<uint32_t> Ids;
 inline bool has(const Ids& ids, uint32_t id) { return std::find(ids.begin(), ids.end(), id) != ids.end(); }
@@ -306,19 +307,116 @@ struct Song {
 		return t < ROWS || r < 0 ? tracks[t].name : tracks[r].name + between + tracks[t].name;
 	}
 	// What is seen and moved as one clip when the group is closed: all the clips that overlap from track to
-	// track. Two takes end to end stay apart, as no clip goes across; `slack` forgives a few samples.
-	std::vector<std::pair<int64_t, int64_t>> blocks(int g, int64_t slack = 48) const {
-		std::vector<std::pair<int64_t, int64_t>> all, out;
+	// track. Two takes end to end stay apart, as no clip goes across; `slack` forgives a few samples (less
+	// for tiny clips).
+	typedef std::pair<int64_t, int64_t> Span;
+	enum { SLACK = 48 };
+	std::vector<Span> blocks(int g, int64_t slack = SLACK) const {
+		std::vector<Span> all, out;
 		for (int k = 0; k < GROUP_TRACKS; ++k)
 			for (const Clip& c : tracks[firstOf(g) + k].clips)
 				all.push_back(std::make_pair(c.start, c.end()));
 		std::sort(all.begin(), all.end());
 		for (const auto& c : all)
-			if (!out.empty() && c.first < out.back().second - slack)
+			if (!out.empty() && out.back().second - c.first > std::min(slack, std::min(c.second - c.first, out.back().second - out.back().first) / 2))
 				out.back().second = std::max(out.back().second, c.second);
 			else
 				out.push_back(c);
 		return out;
+	}
+	Ids blockIds(int g, const Span& s) const {
+		Ids out;
+		for (int k = 0; k < GROUP_TRACKS; ++k)
+			for (const Clip& c : tracks[firstOf(g) + k].clips)
+				if (c.start >= s.first && c.end() <= s.second)
+					out.push_back(c.id);
+		return out;
+	}
+	// The block drawn and grabbed as one clip: its fades are those of the clips at its edges
+	Clip blockClip(int g, const Span& s) const {
+		Clip b;
+		b.start = s.first;
+		b.length = s.second - s.first;
+		for (int k = 0; k < GROUP_TRACKS; ++k)
+			for (const Clip& c : tracks[firstOf(g) + k].clips) {
+				if (c.start >= s.first && c.start <= s.first + SLACK)
+					b.fadeIn = std::max(b.fadeIn, c.fadeIn);
+				if (c.end() <= s.second && c.end() >= s.second - SLACK)
+					b.fadeOut = std::max(b.fadeOut, c.fadeOut);
+			}
+		return b;
+	}
+	// Blocks of a group with all their clips in `ids`
+	std::vector<Span> wholeBlocks(int g, Ids ids) const {
+		std::vector<Span> out;
+		std::sort(ids.begin(), ids.end());
+		for (const Span& b : blocks(g)) {
+			const Ids v = blockIds(g, b);
+			if (!v.empty() && std::all_of(v.begin(), v.end(), [&](uint32_t id) { return std::binary_search(ids.begin(), ids.end(), id); }))
+				out.push_back(b);
+		}
+		return out;
+	}
+	// Selection in closed groups, where a block goes as one: those touched are taken whole (`grow`), or
+	// those not whole are left
+	Ids byBlocks(const Ids& ids, bool grow) const {
+		Ids sorted = ids, out;
+		std::sort(sorted.begin(), sorted.end());
+		for (int t = 0; t < ROWS; ++t)
+			for (const Clip& c : tracks[t].clips)
+				if (std::binary_search(sorted.begin(), sorted.end(), c.id))
+					out.push_back(c.id);
+		for (int g = 0; g < GROUPS; ++g)
+			for (const Span& b : blocks(g)) {
+				const Ids v = blockIds(g, b);
+				const size_t n = (size_t)std::count_if(v.begin(), v.end(), [&](uint32_t id) { return std::binary_search(sorted.begin(), sorted.end(), id); });
+				if (grow ? n > 0 : n == v.size())
+					out.insert(out.end(), v.begin(), v.end());
+			}
+		return out;
+	}
+	// Moves one edge of a block. Inwards, everything beyond it is cut; outwards, the clips at this edge are
+	// pulled out as far as their recordings go, and what they run over is replaced on the eight tracks.
+	void trimBlock(int g, const Span& s, bool left, int64_t at) {
+		const Ids ids = blockIds(g, s);
+		at = left ? std::min(at, s.second - 1) : std::max(at, s.first + 1);
+		Ids gone, pulled;
+		if (left ? at > s.first : at < s.second) {
+			for (uint32_t id : ids) {
+				const Clip* c = find(id);
+				if (left ? c->end() <= at : c->start >= at)
+					gone.push_back(id);
+				else if (left ? c->start < at : c->end() > at)
+					pulled.push_back(id);
+			}
+			remove(gone);
+		} else {
+			int64_t reach = left ? s.first : s.second;
+			for (uint32_t id : ids) {
+				const Clip* c = find(id);
+				if (left ? c->start > s.first + SLACK : c->end() < s.second - SLACK)
+					continue;
+				pulled.push_back(id);
+				reach = left ? std::min(reach, std::max(at, std::max<int64_t>(0, c->start - c->offset)))
+				             : std::max(reach, std::min(at, c->start + c->take->frames - c->offset));
+			}
+			for (int k = 0; k < GROUP_TRACKS; ++k)
+				clearRange(firstOf(g) + k, left ? reach : s.second, left ? s.first : reach);
+		}
+		for (uint32_t id : pulled)
+			trim(id, left, at);
+	}
+	// Fade of a block, on the clips at that edge
+	void fadeBlock(int g, const Span& s, bool in, int64_t length) {
+		for (uint32_t id : blockIds(g, s)) {
+			Clip* c = find(id);
+			if (in ? c->start > s.first + SLACK : c->end() < s.second - SLACK)
+				continue;
+			int64_t &one = in ? c->fadeIn : c->fadeOut, &other = in ? c->fadeOut : c->fadeIn;
+			one = std::max<int64_t>(0, std::min(length, c->length));
+			other = std::min(other, c->length - one);
+		}
+		++version;
 	}
 	bool empty() const {
 		for (int t = 0; t < TRACKS; ++t)
@@ -389,16 +487,28 @@ struct Song {
 				}
 		return nullptr;
 	}
-	std::vector<Placed> get(const Ids& ids, bool autos = false) const {
+	AutoSeg autoUnder(int t, int a, const Clip& c) const { return curve::extract(tracks[t].autos[a], c.start / beat, c.end() / beat, a == AUTO_MUTE); }
+	// `closed`: the groups are seen as rows; their blocks come first, with the automation of the row
+	std::vector<Placed> get(Ids ids, bool autos = false, bool closed = false) const {
 		std::vector<Placed> v;
+		for (int g = 0; closed && g < GROUPS; ++g)
+			for (const Span& b : wholeBlocks(g, ids)) {
+				Placed p;
+				p.track = rowOfGroup(g);
+				p.clip = blockClip(g, b);
+				for (int a = 0; autos && p.track >= 0 && a < AUTOS; ++a)
+					p.autos[a] = autoUnder(p.track, a, p.clip);
+				v.push_back(p);
+			}
+		std::sort(ids.begin(), ids.end());
 		for (int t = 0; t < TRACKS; ++t)
 			for (const Clip& c : tracks[t].clips)
-				if (has(ids, c.id)) {
+				if (std::binary_search(ids.begin(), ids.end(), c.id)) {
 					Placed p;
 					p.track = t;
 					p.clip = c;
 					for (int a = 0; autos && a < AUTOS; ++a)
-						p.autos[a] = curve::extract(tracks[t].autos[a], c.start / beat, c.end() / beat, a == AUTO_MUTE);
+						p.autos[a] = autoUnder(t, a, c);
 					v.push_back(p);
 				}
 		return v;
@@ -415,11 +525,18 @@ struct Song {
 		Ids out;
 		for (const Placed& p : v) {
 			const int t = p.track + dTrack;
-			if (t < 0 || t >= TRACKS || !used(t))
-				continue;
 			Clip c = p.clip;
 			c.start = std::max<int64_t>(0, c.start + dt);
-			out.push_back(place(t, c));
+			if (p.block()) {  // the rule again: a block replaces what it covers, on the eight tracks
+				if (t < 0 || t >= ROWS || groupAt[t] < 0)
+					continue;
+				for (int k = 0; k < GROUP_TRACKS; ++k)
+					clearRange(firstOf(groupAt[t]) + k, c.start, c.end());
+			} else {
+				if (t < 0 || t >= TRACKS || !used(t))
+					continue;
+				out.push_back(place(t, c));
+			}
 			for (int a = 0; follow && a < AUTOS; ++a)
 				if (p.autos[a].has)  // cut to the clip: the tempo may have changed since it was copied
 					setAuto(t, a, c.start / beat, c.end() / beat, curve::shifted(curve::extract(p.autos[a].c, 0.0, c.length / beat, a == AUTO_MUTE).c, c.start / beat));
@@ -427,17 +544,28 @@ struct Song {
 		return out;
 	}
 	Ids move(const Ids& ids, int64_t dt, int dTrack, bool copy) {
-		const std::vector<Placed> v = get(ids, follow);
+		const std::vector<Placed> v = get(ids, true);
+		std::vector<Placed> to = v;
+		for (Placed& p : to)
+			p.track += dTrack;
+		return move(v, to, dt, copy);
+	}
+	// `to`: the same ones, on the tracks where they go
+	Ids move(const std::vector<Placed>& from, const std::vector<Placed>& to, int64_t dt, bool copy) {
 		if (!copy) {
+			Ids ids;
+			for (const Placed& p : from)
+				if (!p.block())
+					ids.push_back(p.clip.id);
 			remove(ids);
-			for (const Placed& p : v)  // where they were, the values at both ends are simply joined
-				for (int a = 0; a < AUTOS; ++a)
+			for (const Placed& p : from)  // where they were, the values at both ends are simply joined
+				for (int a = 0; follow && a < AUTOS; ++a)
 					if (p.autos[a].has) {
 						const double b = p.clip.start / beat;
 						setAuto(p.track, a, b, p.clip.end() / beat, a == AUTO_MUTE ? Curve(1, AutoPoint(b, curve::at(tracks[p.track].autos[a], b, true, false, manual[p.track][a]))) : Curve());
 					}
 		}
-		return paste(v, dt, dTrack);
+		return paste(to, dt);
 	}
 	// ---- automation, times in beats
 	void setAuto(int t, int p, double a, double b, const Curve& seg, bool resume = true) {

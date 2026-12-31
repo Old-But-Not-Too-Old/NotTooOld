@@ -37,12 +37,14 @@ La ligne porte l'étiquette `8 TRK ›` sous son nom. Ses clips montrent 8 petit
 | Déplacer ou coller vers un autre groupe | A sur A, B sur B… |
 | Déplacer ou coller vers une piste normale | refusé, avec un message |
 
+Un bloc posé remplace ce qu'il recouvre, sur les 8 pistes. Fermé, un bloc se sélectionne toujours en entier.
+
 Un geste = un seul Ctrl+Z.
 
 # Groupe ouvert
 
 - **Ouvrir** : double-clic sur le nom du groupe, ou Z au-dessus de lui.
-- **Revenir** : `‹ ALL` au-dessus des noms, ou Échap. Le nom du groupe s'affiche à côté de `‹ ALL`.
+- **Revenir** : `‹ ALL` au-dessus des noms, ou A (Échap : un seul niveau). R, M et S de la ligne sont à moitié allumés quand seules des pistes du groupe le sont. Le nom du groupe s'affiche à côté de `‹ ALL`.
 - Les 8 lignes, les boutons R M S, les potards AUX 1, AUX 2, PAN, VOL et les vumètres sont ceux des pistes A à H.
 - Chaque piste se monte comme une piste normale. Double-clic sur son nom, ou Z : elle prend tout l'écran ; Échap revient au groupe, puis à toutes les lignes.
 - Les prises **IN** restent celles des lignes 1 à 8 : elles sont grisées.
