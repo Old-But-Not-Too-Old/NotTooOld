@@ -69,6 +69,7 @@ In short:
 | **CLK / RST / RUN** (outputs) | Clock (rate in the menu), pulse at the return to step 1, play gate (§ 13) |
 | **A to H** | One mono output per track. **A patched output removes its track from the main mix** |
 | **MAIN L / R** | Stereo mix (±5 V, soft saturation beyond) |
+| **MULTI** | The eight tracks on a single 16-channel polyphonic cable: A left, A right, B left… H right, to record or mix them separately. After the level and pan of the MIX page, before VOLUME. **Patching it does not change the main mix** |
 
 The controllers are optional: everything also works with the mouse (§ 3).
 
@@ -863,7 +864,8 @@ sharp when you open the module's screen, with plain yellow and amber text). The 
 guide actually come from the MetaModule.
 
 The mouse, the computer keyboard and the fold-out grid (§ 3) only exist in VCV Rack: on the MetaModule, the
-module is played with the controllers.
+module is played with the controllers. The MULTI output (16 channels) does not exist there either: its cables are
+limited to 4 channels.
 
 ### Connecting both controllers
 

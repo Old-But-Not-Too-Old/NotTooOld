@@ -101,7 +101,11 @@ struct SeqSampler : Module {
     enum ParamId { PLAY_PARAM, BPM_PARAM, VOLUME_PARAM, PARAMS_LEN };
     enum InputId { RUN_INPUT, IN_L_INPUT, IN_R_INPUT, CLOCK_INPUT, RESET_INPUT, PATTERN_INPUT, INPUTS_LEN };   // new ones at the end: patches
     enum OutputId { CLOCK_OUTPUT, RESET_OUTPUT, RUN_OUTPUT, MAIN_L_OUTPUT, MAIN_R_OUTPUT,
-                    ENUMS(TRACK_OUTPUT, ss::kTracks), OUTPUTS_LEN };
+                    ENUMS(TRACK_OUTPUT, ss::kTracks),
+#if !defined(METAMODULE)
+                    MULTI_OUTPUT,   // 8 stereo tracks on one cable: 16 channels, too many for the MetaModule
+#endif
+                    OUTPUTS_LEN };
     enum LightId { PLAY_LIGHT, GRID_LIGHT, KNOBS_LIGHT, LIGHTS_LEN };
     enum Port { P_GRID, P_KNOBS };
 
@@ -173,6 +177,9 @@ struct SeqSampler : Module {
         configOutput(RUN_OUTPUT, "Run (gate)");
         configOutput(MAIN_L_OUTPUT, "Main left");
         configOutput(MAIN_R_OUTPUT, "Main right");
+#if !defined(METAMODULE)
+        configOutput(MULTI_OUTPUT, "Multitrack (16 channels: tracks A to H, left and right, after their MIX level and PAN)");
+#endif
         for (int t = 0; t < ss::kTracks; t++)
             configOutput(TRACK_OUTPUT + t, std::string("Track ") + (char)('A' + t) + " (mono, after its MIX level; the track leaves the main mix)");
         configLight(PLAY_LIGHT, "Playing");
@@ -372,12 +379,20 @@ struct SeqSampler : Module {
 
         // ---- voices and mix
         float mainL = 0.f, mainR = 0.f;
+#if !defined(METAMODULE)
+        Output& multi = outputs[MULTI_OUTPUT];
+        multi.setChannels(2 * ss::kTracks);
+#endif
         for (int t = 0; t < ss::kTracks; t++) {
             float mL = 0.f, mR = 0.f, pL = 0.f, pR = 0.f;
             voice[t].render(pool, sr, mL, mR, pL, pR);
             const float peak = std::max(std::fabs(pL), std::fabs(pR));
             if (peak > level[t]) level[t] = peak;
             const float g = seq.track[t].mix / 100.f;   // MIX level: main mix and track output
+#if !defined(METAMODULE)
+            multi.setVoltage(kVolt * pL * g, 2 * t);
+            multi.setVoltage(kVolt * pR * g, 2 * t + 1);
+#endif
             if (outputs[TRACK_OUTPUT + t].isConnected()) {
                 outputs[TRACK_OUTPUT + t].setVoltage(kVolt * 0.5f * (mL + mR) * g);
             } else {
@@ -1642,6 +1657,9 @@ struct SeqSamplerWidget : ModuleWidget {
         addOutput(createOutputCentered<PJ301MPort>(mm(L::RUN_OUT), module, SeqSampler::RUN_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::MAIN_L), module, SeqSampler::MAIN_L_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::MAIN_R), module, SeqSampler::MAIN_R_OUTPUT));
+#if !defined(METAMODULE)
+        addOutput(createOutputCentered<PJ301MPort>(mm(L::MULTI), module, SeqSampler::MULTI_OUTPUT));
+#endif
         static const L::Pos outs[ss::kTracks] = {L::OUT_A, L::OUT_B, L::OUT_C, L::OUT_D, L::OUT_E, L::OUT_F, L::OUT_G, L::OUT_H};
         for (int t = 0; t < ss::kTracks; t++)
             addOutput(createOutputCentered<PJ301MPort>(mm(outs[t]), module, SeqSampler::TRACK_OUTPUT + t));

@@ -112,11 +112,18 @@ for x, lab, ident in zip(IX, ("CLK", "RST", "RUN", "PAT"), ("CLOCK_IN", "RESET_I
 text("IN", (IX[0] + IX[3]) / 2, ROW_A + 7.8, size=CAPTION, color=GREY, weight="normal")
 comp("led", "LED_PLAY", 7.6, ROW_A + 6.2, 0.9)
 
-CX = [100.0, 112.0, 124.0]
-rect(CX[0] - 6.4, ROW_A - 9.8, CX[2] - CX[0] + 12.8, 19.2, OUTBOX, stroke=ORANGE)
+CX = [92.2, 101.6, 111.0]
+rect(CX[0] - 5.2, ROW_A - 9.8, CX[2] - CX[0] + 10.4, 19.2, OUTBOX, stroke=ORANGE)
 for x, lab, ident in zip(CX, ("CLK", "RST", "RUN"), ("CLOCK_OUT", "RESET_OUT", "RUN_OUT")):
     jack(ident, lab, x, ROW_A, ORANGE)
 text("OUT", (CX[0] + CX[2]) / 2, ROW_A + 7.8, size=CAPTION, color=GREY, weight="normal")
+
+# MULTI: VCV Rack only (16 channels), so left out of the MetaModule image
+n0 = len(elems)
+rect(124.0 - 6.4, ROW_A - 9.8, 2 * 6.4, 19.2, OUTBOX, stroke=ORANGE)
+jack("MULTI", "MULTI", 124.0, ROW_A, ORANGE)
+text("8 TRACKS", 124.0, ROW_A + 7.8, size=CAPTION, color=GREY, weight="normal")
+rack_only = range(n0, len(elems))
 
 # row B: individual outputs A-H, main outputs
 TX = [10.0 + 12.0 * i for i in range(8)]
@@ -164,7 +171,10 @@ def main(argv):
         with open(src, "w", encoding="utf-8") as f:
             f.write(SVG_HEAD + "\n".join(elems) + "\n</svg>\n")
         inkscape(src, "--export-text-to-path", "--export-plain-svg", "--export-filename=" + svg_out)
-        inkscape(svg_out, "--export-type=png", "--export-height=%d" % PNG_HEIGHT, "--export-filename=" + png_out)
+        mm_src = os.path.join(tmp, "seqfm_mm.svg")
+        with open(mm_src, "w", encoding="utf-8") as f:
+            f.write(SVG_HEAD + "\n".join(e for i, e in enumerate(elems) if i not in rack_only) + "\n</svg>\n")
+        inkscape(mm_src, "--export-type=png", "--export-height=%d" % PNG_HEIGHT, "--export-filename=" + png_out)
         if preview:
             pv = os.path.join(tmp, "preview.svg")
             with open(pv, "w", encoding="utf-8") as f:

@@ -384,7 +384,8 @@ Tests (`testSampling`) : prise manuelle et au seuil (avec les 10 ms d'avant), ar
 - Façade V3 : prises IN L / IN R dans un cadre gris « SAMPLING IN » sous MAIN ; LED MIDI GRID / KNOBS en haut à droite, à côté du titre ; textes hors écran agrandis (libellés 2,5 mm, légendes et sous-titre 2,2 mm), titre inchangé.
 - Sorties : MAIN L, MAIN R (±5 V, saturation douce au-delà) ; **8 sorties individuelles** A–H ; CLOCK (impulsions de 5 ms au plus, cadence de la page SETUP : 1/16, 1/8, 1/4, 24 ou 48 PPQ), RESET (impulsion au PLAY), RUN (gate).
 - **Sortie individuelle** : mono, après l'enveloppe d'amplitude, l'overdrive et le niveau MIX de la piste, avant le panoramique et les envois ; **branchée, la piste quitte le mix principal et les effets**.
-- Pas de câbles polyphoniques (compatibilité MetaModule).
+- **MULTI** (VCV Rack seulement) : un câble polyphonique de 16 canaux, pistes A à H gauche / droite, après le niveau et le panoramique de MIX, avant VOLUME, sans la saturation du mix ni le métronome ; indépendante des sorties A–H, ne retire rien du mix.
+- Pas d'autre câble polyphonique (compatibilité MetaModule).
 
 # 9. Sauvegarde, menu
 

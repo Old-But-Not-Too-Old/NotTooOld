@@ -102,7 +102,9 @@ Toile 240 × 140, règles de SeqSampler § 6. Zone graphique selon la page :
 
 # 5. Entrées, sorties, façade
 
-28 HP. Rangée A : PLAY, BPM, VOLUME, entrées CLOCK / RESET / RUN / PATTERN, sorties CLOCK / RESET / RUN. Rangée B : sorties des pistes A–H, MAIN L / R. Écran 120 × 70 mm.
+28 HP. Rangée A : PLAY, BPM, VOLUME, entrées CLOCK / RESET / RUN / PATTERN, sorties CLOCK / RESET / RUN, MULTI. Rangée B : sorties des pistes A–H, MAIN L / R. Écran 120 × 70 mm.
+
+**MULTI** (VCV Rack seulement) : un câble polyphonique de 16 canaux, pistes A à H gauche / droite, après le niveau et le panoramique de MIX, avant VOLUME, sans la saturation du mix ni le métronome ; indépendante des sorties A–H, ne retire rien du mix. Absente de l'image MetaModule de la façade (`rack_only` dans `make_panel.py`).
 
 # 6. Sauvegarde
 

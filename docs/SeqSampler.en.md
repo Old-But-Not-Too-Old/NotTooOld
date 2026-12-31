@@ -67,6 +67,7 @@ What it offers:
 | **PAT** (input) | Chooses the pattern of all the tracks: 1 V = pattern 1 … 8 V = pattern 8 (§ 14) |
 | **CLK / RST / RUN** (outputs) | Clock (rate in the menu), pulse at the return to step 1, play gate (§ 14) |
 | **MAIN L / R** | Stereo mix (±5 V, soft saturation beyond) |
+| **MULTI** | The eight tracks on a single 16-channel polyphonic cable: A left, A right, B left… H right, to record or mix them separately. After the level and pan of the MIX page, before VOLUME. **Patching it does not change the main mix** |
 | **A to H** | One mono output per track. **A patched output takes its track out of the main mix** |
 | **SAMPLING IN L / R** | Sampler inputs (IN L alone = mono source; ±5 V = full scale) |
 
@@ -881,7 +882,8 @@ SeqSampler works the same way on the MetaModule: same controllers, same modes, s
 (sharp when the module's screen is opened, with texts in plain yellow and orange).
 
 The mouse, the computer keyboard and the fold-out grid (§ 3) only exist in VCV Rack: on the MetaModule, the
-module is played with the controllers.
+module is played with the controllers. The MULTI output (16 channels) does not exist there either: its cables are
+limited to 4 channels.
 
 ### Connecting both controllers
 

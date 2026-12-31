@@ -78,7 +78,7 @@ Toile 240 × 140, règles de SeqSampler. Zone graphique selon la page :
 
 # 5. Entrées, sorties, façade
 
-Identiques à SeqFM (28 HP).
+Identiques à SeqFM (28 HP). MULTI : à une autre fréquence que 48 kHz, les huit pistes mono sont rééchantillonnées et le panoramique est appliqué après, donc sans canal de plus à convertir.
 
 # 6. Sauvegarde
 

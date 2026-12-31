@@ -167,7 +167,11 @@ struct SeqTwine : Module {
     enum ParamId { PLAY_PARAM, BPM_PARAM, VOLUME_PARAM, PARAMS_LEN };
     enum InputId { RUN_INPUT, CLOCK_INPUT, RESET_INPUT, PATTERN_INPUT, INPUTS_LEN };   // new ones at the end: patches
     enum OutputId { CLOCK_OUTPUT, RESET_OUTPUT, RUN_OUTPUT, MAIN_L_OUTPUT, MAIN_R_OUTPUT,
-                    ENUMS(TRACK_OUTPUT, stw::kTracks), OUTPUTS_LEN };
+                    ENUMS(TRACK_OUTPUT, stw::kTracks),
+#if !defined(METAMODULE)
+                    MULTI_OUTPUT,   // 8 stereo tracks on one cable: 16 channels, too many for the MetaModule
+#endif
+                    OUTPUTS_LEN };
     enum LightId { PLAY_LIGHT, GRID_LIGHT, KNOBS_LIGHT, LIGHTS_LEN };
     enum Port { P_GRID, P_KNOBS };
     stw::Seq seq;
@@ -185,6 +189,9 @@ struct SeqTwine : Module {
     dsp::SampleRateConverter<kOutCh> src;
     dsp::DoubleRingBuffer<dsp::Frame<kOutCh>, 256> ring48;
     bool resampling = false;
+#if !defined(METAMODULE)
+    bool multiOn = false;   // MULTI patched: every track is in the current block
+#endif
     bool trackOut[stw::kTracks] = {};
 
     // scope of the selected track (TWIN page): 84 points, one every 4 samples, from a rising zero
@@ -250,6 +257,9 @@ struct SeqTwine : Module {
         configOutput(RUN_OUTPUT, "Run (gate)");
         configOutput(MAIN_L_OUTPUT, "Main left");
         configOutput(MAIN_R_OUTPUT, "Main right");
+#if !defined(METAMODULE)
+        configOutput(MULTI_OUTPUT, "Multitrack (16 channels: tracks A to H, left and right, after their MIX level and PAN)");
+#endif
         for (int t = 0; t < stw::kTracks; t++)
             configOutput(TRACK_OUTPUT + t, std::string("Track ") + (char)('A' + t) + " (mono, after its MIX level; the track leaves the main mix)");
         configLight(PLAY_LIGHT, "Playing");
@@ -385,6 +395,9 @@ struct SeqTwine : Module {
         float mainL[stw::kBlock] = {}, mainR[stw::kBlock] = {}, x[stw::kBlock];
         for (int i = 0; i < stw::kBlock; i++)
             for (int c = 0; c < kOutCh; c++) out[i].samples[c] = 0.f;
+#if !defined(METAMODULE)
+        multiOn = outputs[MULTI_OUTPUT].isConnected();
+#endif
         const int sel = ctrl.selected;
         for (int t = 0; t < stw::kTracks; t++) {
             if (!voice[t].render(x)) {
@@ -397,6 +410,9 @@ struct SeqTwine : Module {
                 const float a = std::fabs(x[i]);
                 if (a > pk) pk = a;
                 if (t == sel) scopeFeed(x[i]);
+#if !defined(METAMODULE)
+                if (multiOn) out[i].samples[2 + t] = kVolt * x[i] * g;   // MULTI: panned after the resampling
+#endif
                 if (trackOut[t]) out[i].samples[2 + t] = kVolt * x[i] * g;
                 else {
                     mainL[i] += x[i] * voice[t].panL * g;
@@ -534,6 +550,16 @@ struct SeqTwine : Module {
         outputs[MAIN_L_OUTPUT].setVoltage(f.samples[0]);
         outputs[MAIN_R_OUTPUT].setVoltage(f.samples[1]);
         for (int t = 0; t < stw::kTracks; t++) outputs[TRACK_OUTPUT + t].setVoltage(f.samples[2 + t]);
+#if !defined(METAMODULE)
+        if (multiOn) {
+            Output& multi = outputs[MULTI_OUTPUT];
+            multi.setChannels(2 * stw::kTracks);
+            for (int t = 0; t < stw::kTracks; t++) {
+                multi.setVoltage(f.samples[2 + t] * voice[t].panL, 2 * t);
+                multi.setVoltage(f.samples[2 + t] * voice[t].panR, 2 * t + 1);
+            }
+        }
+#endif
     }
 
     // panel BPM / VOLUME knobs and the SETUP page stay in step: the last one moved wins
@@ -1578,6 +1604,9 @@ struct SeqTwineWidget : ModuleWidget {
         addOutput(createOutputCentered<PJ301MPort>(mm(L::RUN_OUT), module, SeqTwine::RUN_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::MAIN_L), module, SeqTwine::MAIN_L_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::MAIN_R), module, SeqTwine::MAIN_R_OUTPUT));
+#if !defined(METAMODULE)
+        addOutput(createOutputCentered<PJ301MPort>(mm(L::MULTI), module, SeqTwine::MULTI_OUTPUT));
+#endif
         static const L::Pos outs[stw::kTracks] = {L::OUT_A, L::OUT_B, L::OUT_C, L::OUT_D, L::OUT_E, L::OUT_F, L::OUT_G, L::OUT_H};
         for (int t = 0; t < stw::kTracks; t++)
             addOutput(createOutputCentered<PJ301MPort>(mm(outs[t]), module, SeqTwine::TRACK_OUTPUT + t));

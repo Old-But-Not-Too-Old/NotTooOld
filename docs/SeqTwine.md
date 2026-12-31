@@ -74,6 +74,7 @@ Au programme :
 | **CLK / RST / RUN** (sorties) | Horloge (cadence au menu), impulsion au retour au pas 1, gate de lecture (§ 13) |
 | **A à H** | Une sortie mono par piste. **Une sortie branchée retire sa piste du mix principal** |
 | **MAIN L / R** | Mix stéréo (±5 V, saturation douce au-delà) |
+| **MULTI** | Les huit pistes sur un seul câble polyphonique de 16 canaux : A gauche, A droite, B gauche… H droite, pour les enregistrer ou les mixer séparément. Après le niveau et le panoramique de la page MIX, avant VOLUME. **La brancher ne change rien au mix principal** |
 
 Les contrôleurs ne sont pas obligatoires : tout se fait aussi à la souris (§ 3).
 
@@ -864,7 +865,7 @@ même écran (affiché net quand on ouvre l'écran du module, avec des textes en
 captures d'écran de ce guide viennent d'ailleurs du MetaModule.
 
 La souris, le clavier et la grille dépliable (§ 3) n'existent que dans VCV Rack : sur le MetaModule, le module
-se joue avec les contrôleurs.
+se joue avec les contrôleurs. La sortie MULTI (16 canaux) n'y existe pas non plus : ses câbles sont limités à 4 canaux.
 
 ### Brancher les deux contrôleurs
 

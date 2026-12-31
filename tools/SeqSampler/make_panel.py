@@ -112,18 +112,25 @@ for x, lab, ident in zip(IX, ("CLK", "RST", "RUN", "PAT"), ("CLOCK_IN", "RESET_I
     jack(ident, lab, x, ROW_A)
 text("IN", (IX[0] + IX[3]) / 2, ROW_A + 7.8, size=CAPTION, color=GREY, weight="normal")
 
-CX = [84.4, 93.8, 103.2]
-rect(CX[0] - 5.2, ROW_A - 9.8, CX[2] - CX[0] + 10.4, 19.2, OUTBOX, stroke=ORANGE)
+CX = [83.2, 92.4, 101.6]
+rect(CX[0] - 5.0, ROW_A - 9.8, CX[2] - CX[0] + 10.0, 19.2, OUTBOX, stroke=ORANGE)
 for x, lab, ident in zip(CX, ("CLK", "RST", "RUN"), ("CLOCK_OUT", "RESET_OUT", "RUN_OUT")):
     jack(ident, lab, x, ROW_A, ORANGE)
 text("OUT", (CX[0] + CX[2]) / 2, ROW_A + 7.8, size=CAPTION, color=GREY, weight="normal")
 
-MX = [117.0, 129.0]
-rect(MX[0] - 6.4, ROW_A - 9.8, MX[1] - MX[0] + 12.8, 19.2, OUTBOX, stroke=ORANGE)
+MX = [112.8, 122.0]
+rect(MX[0] - 5.0, ROW_A - 9.8, MX[1] - MX[0] + 10.0, 19.2, OUTBOX, stroke=ORANGE)
 for x, lab, ident in zip(MX, ("L", "R"), ("MAIN_L", "MAIN_R")):
     jack(ident, lab, x, ROW_A, ORANGE)
 text("MAIN", (MX[0] + MX[1]) / 2, ROW_A + 7.8, size=CAPTION, color=GREY, weight="normal")
 comp("led", "LED_PLAY", 7.6, ROW_A + 6.2, 0.9)
+
+# MULTI: VCV Rack only (16 channels), so left out of the MetaModule image
+n0 = len(elems)
+rect(134.2 - 6.0, ROW_A - 9.8, 2 * 6.0, 19.2, OUTBOX, stroke=ORANGE)
+jack("MULTI", "MULTI", 134.2, ROW_A, ORANGE)
+text("8 TRACKS", 134.2, ROW_A + 7.8, size=CAPTION, color=GREY, weight="normal")
+rack_only = range(n0, len(elems))
 
 # row B: individual outputs A-H, sampling inputs
 TX = [10.0 + 12.0 * i for i in range(8)]
@@ -131,10 +138,11 @@ rect(TX[0] - 6.4, ROW_B - 9.8, TX[7] - TX[0] + 12.8, 19.2, OUTBOX, stroke=ORANGE
 for i, x in enumerate(TX):
     jack("OUT_" + "ABCDEFGH"[i], "ABCDEFGH"[i], x, ROW_B, ORANGE)
 text("TRACK OUTPUTS (MONO, LEAVE THE MIX)", (TX[0] + TX[7]) / 2, ROW_B + 7.8, size=CAPTION, color=GREY, weight="normal")
-rect(MX[0] - 6.4, ROW_B - 9.8, MX[1] - MX[0] + 12.8, 19.2, OUTBOX, stroke=GREY)
-for x, lab, ident in zip(MX, ("L", "R"), ("IN_L", "IN_R")):
+SX = [117.0, 129.0]
+rect(SX[0] - 6.4, ROW_B - 9.8, SX[1] - SX[0] + 12.8, 19.2, OUTBOX, stroke=GREY)
+for x, lab, ident in zip(SX, ("L", "R"), ("IN_L", "IN_R")):
     jack(ident, lab, x, ROW_B)
-text("SAMPLING IN", (MX[0] + MX[1]) / 2, ROW_B + 7.8, size=CAPTION, color=GREY, weight="normal")
+text("SAMPLING IN", (SX[0] + SX[1]) / 2, ROW_B + 7.8, size=CAPTION, color=GREY, weight="normal")
 
 SVG_HEAD = ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<svg xmlns="http://www.w3.org/2000/svg" width="%smm" height="%smm" viewBox="0 0 %s %s">\n'
@@ -170,7 +178,10 @@ def main(argv):
         with open(src, "w", encoding="utf-8") as f:
             f.write(SVG_HEAD + "\n".join(elems) + "\n</svg>\n")
         inkscape(src, "--export-text-to-path", "--export-plain-svg", "--export-filename=" + svg_out)
-        inkscape(svg_out, "--export-type=png", "--export-height=%d" % PNG_HEIGHT, "--export-filename=" + png_out)
+        mm_src = os.path.join(tmp, "seqsampler_mm.svg")
+        with open(mm_src, "w", encoding="utf-8") as f:
+            f.write(SVG_HEAD + "\n".join(e for i, e in enumerate(elems) if i not in rack_only) + "\n</svg>\n")
+        inkscape(mm_src, "--export-type=png", "--export-height=%d" % PNG_HEIGHT, "--export-filename=" + png_out)
         if preview:
             pv = os.path.join(tmp, "preview.svg")
             with open(pv, "w", encoding="utf-8") as f:
