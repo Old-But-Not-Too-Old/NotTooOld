@@ -220,7 +220,7 @@ Time-stretch, changements de tempo ou de mesure en cours de morceau, gestion de 
 
 # Prochaines étapes (décidées le 2026-12-29)
 
-1. **Automation** : codée, voir [Tape8_Automation_Specs.md](Tape8_Automation_Specs.md).
+1. **Automation** : codée, voir [Tape8_Automation_Specs.md](Tape8_Automation_Specs.md). Groupes de 8 pistes : [Tape8_Groups_Specs.md](Tape8_Groups_Specs.md).
 2. **Pitch par clip** : codé (`src/Tape8Pitch.hpp`). ±12 demi-tons et centièmes ; Balanced par défaut, Smooth, Hits et Tape au choix. Version calculée depuis la prise d'origine dans un nouveau WAV ; le clip garde le lien vers l'origine.
 
 3. **Retours du 2026-12-30** : codés.
