@@ -165,7 +165,7 @@ void defaultPool(stw::SoundPool& pool) {
 
 struct SeqTwine : Module {
     enum ParamId { PLAY_PARAM, BPM_PARAM, VOLUME_PARAM, PARAMS_LEN };
-    enum InputId { RUN_INPUT, CLOCK_INPUT, RESET_INPUT, INPUTS_LEN };   // new ones at the end: patches
+    enum InputId { RUN_INPUT, CLOCK_INPUT, RESET_INPUT, PATTERN_INPUT, INPUTS_LEN };   // new ones at the end: patches
     enum OutputId { CLOCK_OUTPUT, RESET_OUTPUT, RUN_OUTPUT, MAIN_L_OUTPUT, MAIN_R_OUTPUT,
                     ENUMS(TRACK_OUTPUT, stw::kTracks), OUTPUTS_LEN };
     enum LightId { PLAY_LIGHT, GRID_LIGHT, KNOBS_LIGHT, LIGHTS_LEN };
@@ -244,6 +244,7 @@ struct SeqTwine : Module {
         configInput(RUN_INPUT, "Run (gate: high = play; pause if RST is plugged too)");
         configInput(CLOCK_INPUT, "Clock (replaces the internal tempo; resolution: menu)");
         configInput(RESET_INPUT, "Reset (back to step 1)");
+        configInput(PATTERN_INPUT, "Pattern (1 V = P1 ... 8 V = P8, all tracks, from step 1 at once)");
         configOutput(CLOCK_OUTPUT, "Clock (resolution: SETUP page or menu)");
         configOutput(RESET_OUTPUT, "Reset (pulse at each return to step 1)");
         configOutput(RUN_OUTPUT, "Run (gate)");
@@ -497,7 +498,8 @@ struct SeqTwine : Module {
         }
         if (transport.process(seq, toggle, inputs[RUN_INPUT].isConnected(), inputs[RUN_INPUT].getVoltage(),
                               inputs[RESET_INPUT].isConnected(), inputs[RESET_INPUT].getVoltage(),
-                              inputs[CLOCK_INPUT].isConnected(), inputs[CLOCK_INPUT].getVoltage()))
+                              inputs[CLOCK_INPUT].isConnected(), inputs[CLOCK_INPUT].getVoltage(),
+                              inputs[PATTERN_INPUT].isConnected(), inputs[PATTERN_INPUT].getVoltage()))
             rewound();
 
         // ---- sequence
@@ -1570,6 +1572,7 @@ struct SeqTwineWidget : ModuleWidget {
         addInput(createInputCentered<PJ301MPort>(mm(L::RUN_IN), module, SeqTwine::RUN_INPUT));
         addInput(createInputCentered<PJ301MPort>(mm(L::CLOCK_IN), module, SeqTwine::CLOCK_INPUT));
         addInput(createInputCentered<PJ301MPort>(mm(L::RESET_IN), module, SeqTwine::RESET_INPUT));
+        addInput(createInputCentered<PJ301MPort>(mm(L::PATTERN_IN), module, SeqTwine::PATTERN_INPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::CLOCK_OUT), module, SeqTwine::CLOCK_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::RESET_OUT), module, SeqTwine::RESET_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::RUN_OUT), module, SeqTwine::RUN_OUTPUT));

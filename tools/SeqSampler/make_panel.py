@@ -106,19 +106,19 @@ text("BPM", 18.4, ROW_A - 6.4, size=SMALL)
 comp("knob", "BPM", 18.4, ROW_A, 4.0)
 text("VOLUME", 31.0, ROW_A - 6.4, size=SMALL)
 comp("knob", "VOLUME", 31.0, ROW_A, 4.0)
-IX = [45.0, 54.6, 64.2]
-rect(IX[0] - 5.6, ROW_A - 9.8, IX[2] - IX[0] + 11.2, 19.2, OUTBOX, stroke=GREY)
-for x, lab, ident in zip(IX, ("CLK", "RST", "RUN"), ("CLOCK_IN", "RESET_IN", "RUN_IN")):
+IX = [43.6, 53.0, 62.4, 71.8]
+rect(IX[0] - 5.2, ROW_A - 9.8, IX[3] - IX[0] + 10.4, 19.2, OUTBOX, stroke=GREY)
+for x, lab, ident in zip(IX, ("CLK", "RST", "RUN", "PAT"), ("CLOCK_IN", "RESET_IN", "RUN_IN", "PATTERN_IN")):
     jack(ident, lab, x, ROW_A)
-text("IN", IX[1], ROW_A + 7.8, size=CAPTION, color=GREY, weight="normal")
+text("IN", (IX[0] + IX[3]) / 2, ROW_A + 7.8, size=CAPTION, color=GREY, weight="normal")
 
-CX = [77.6, 87.2, 96.8]
-rect(CX[0] - 5.6, ROW_A - 9.8, CX[2] - CX[0] + 11.2, 19.2, OUTBOX, stroke=ORANGE)
+CX = [84.4, 93.8, 103.2]
+rect(CX[0] - 5.2, ROW_A - 9.8, CX[2] - CX[0] + 10.4, 19.2, OUTBOX, stroke=ORANGE)
 for x, lab, ident in zip(CX, ("CLK", "RST", "RUN"), ("CLOCK_OUT", "RESET_OUT", "RUN_OUT")):
     jack(ident, lab, x, ROW_A, ORANGE)
 text("OUT", (CX[0] + CX[2]) / 2, ROW_A + 7.8, size=CAPTION, color=GREY, weight="normal")
 
-MX = [112.0, 124.0]
+MX = [117.0, 129.0]
 rect(MX[0] - 6.4, ROW_A - 9.8, MX[1] - MX[0] + 12.8, 19.2, OUTBOX, stroke=ORANGE)
 for x, lab, ident in zip(MX, ("L", "R"), ("MAIN_L", "MAIN_R")):
     jack(ident, lab, x, ROW_A, ORANGE)

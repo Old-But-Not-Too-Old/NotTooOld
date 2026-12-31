@@ -127,7 +127,7 @@ struct Tape8 : Module {
 	};
 	enum OutputId {
 		CLOCK_OUTPUT, RESET_OUTPUT, RUN_OUTPUT, SEND1_L_OUTPUT, SEND1_R_OUTPUT, SEND2_L_OUTPUT, SEND2_R_OUTPUT,
-		TRACKS_L_OUTPUT, TRACKS_R_OUTPUT, MASTER_L_OUTPUT, MASTER_R_OUTPUT, OUTPUTS_LEN
+		TRACKS_L_OUTPUT, TRACKS_R_OUTPUT, MASTER_L_OUTPUT, MASTER_R_OUTPUT, PATTERN_OUTPUT, OUTPUTS_LEN
 	};
 	enum LightId {
 		PLAY_LIGHT, REC_LIGHT, LOOP_LIGHT, CLICK_LIGHT, ENUMS(ARM_LIGHT, 8), ENUMS(MUTE_LIGHT, 8), ENUMS(SOLO_LIGHT, 8), AUTO_LIGHT, LIGHTS_LEN
@@ -248,6 +248,7 @@ struct Tape8 : Module {
 		configOutput(CLOCK_OUTPUT, "Clock");
 		configOutput(RESET_OUTPUT, "Reset (2 ms before the first clock)");
 		configOutput(RUN_OUTPUT, "Run gate");
+		configOutput(PATTERN_OUTPUT, "Pattern (1 V = P1 ... 8 V = P8, 0 V = none), for the PATTERN input of the sequencers");
 		configOutput(SEND1_L_OUTPUT, "AUX 1 send left");
 		configOutput(SEND1_R_OUTPUT, "AUX 1 send right");
 		configOutput(SEND2_L_OUTPUT, "AUX 2 send left");
@@ -403,6 +404,7 @@ struct Tape8 : Module {
 		outputs[CLOCK_OUTPUT].setVoltage(engine.clockOut ? 10.f : 0.f);
 		outputs[RESET_OUTPUT].setVoltage(engine.resetOut ? 10.f : 0.f);
 		outputs[RUN_OUTPUT].setVoltage(engine.runOut ? 10.f : 0.f);
+		outputs[PATTERN_OUTPUT].setVoltage((float)engine.patternOut);
 	}
 
 	void controlStep(float sampleRate) {
@@ -618,6 +620,12 @@ struct Tape8 : Module {
 			json_object_set_new(j, "autos", autos);
 			json_array_append_new(tracks, j);
 		}
+		json_t* marks = json_array();  // sixteenth note, pattern, sixteenth note, pattern...
+		for (const tape8::Mark& m : s.marks) {
+			json_array_append_new(marks, json_integer(m.at));
+			json_array_append_new(marks, json_integer(m.pattern));
+		}
+		json_object_set_new(root, "patterns", marks);
 		json_object_set_new(root, "takes", takes);
 		json_object_set_new(root, "tracks", tracks);
 		return root;
@@ -706,6 +714,9 @@ struct Tape8 : Module {
 				}
 			}
 		}
+		json_t* marks = json_object_get(root, "patterns");
+		for (size_t q = 0; q + 1 < json_array_size(marks); q += 2)
+			s.setMark((int)json_integer_value(json_array_get(marks, q)), (int)json_integer_value(json_array_get(marks, q + 1)));
 		engine.wantBeats.store(clamp((int)num(root, "beats", 4), 2, 7));
 		const int d = (int)num(root, "clockDiv", 4);
 		engine.clockDiv.store(d == 1 || d == 2 || d == 24 ? d : 4);
@@ -1460,6 +1471,9 @@ const tape8::Song& demoSong() {
 			}
 			s.place(c[0], k);
 		}
+		const int marks[][2] = {{0, 1}, {8, 2}, {16, 1}, {24, 3}};
+		for (const int* m : marks)
+			s.setMark(m[0] * 16, m[1]);
 	}
 	return s;
 }
@@ -1481,13 +1495,15 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	Tape8Clips* still = nullptr;
 
 	// layout, px
-	float nameW = 0.f, rulerH = 0.f, rowH = 0.f, footY = 0.f;
+	float laneX = 4.f, laneR = 0.f;  // edges of the lanes; the names are on the right
+	float rulerH = 0.f, rowH = 0.f, footY = 0.f;
 	static constexpr float ZONE_H = 16.f;  // top of the ruler: loop zone
-	enum Drag { NO_DRAG, DRAG_HEAD, DRAG_VIEW, DRAG_ZONE, DRAG_ZONE_MOVE, DRAG_ZONE_LEFT, DRAG_ZONE_RIGHT, DRAG_MOVE, DRAG_LEFT, DRAG_RIGHT, DRAG_FADE_IN, DRAG_FADE_OUT, DRAG_BOX, DRAG_POINT, DRAG_MUTE } drag = NO_DRAG;
+	enum Drag { NO_DRAG, DRAG_HEAD, DRAG_VIEW, DRAG_MARK, DRAG_ZONE, DRAG_ZONE_MOVE, DRAG_ZONE_LEFT, DRAG_ZONE_RIGHT, DRAG_MOVE, DRAG_LEFT, DRAG_RIGHT, DRAG_FADE_IN, DRAG_FADE_OUT, DRAG_BOX, DRAG_POINT, DRAG_MUTE } drag = NO_DRAG;
 	Vec from, to;             // start and current point of the gesture
 	bool adding = false;      // pressed with Shift: the selection stays
 	bool moved = false;       // beyond a few pixels: a real gesture, not a click
 	int zoneA = 0, zoneB = 0;  // loop zone when it was grabbed, in sixteenths
+	int markFrom = 0;         // pattern marker that was grabbed, in sixteenths
 	double zoomChanged = 0.0;  // when a click last put another track in the zoom
 	Vec mouse;                // pointer, to show what it would take
 	bool hovering = false;
@@ -1526,7 +1542,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	}
 	void setup(Tape8* m) {
 		module = m;
-		nameW = mm2px(21.f);
+		laneR = box.size.x - mm2px(21.f);
 		rulerH = mm2px(L::ROW0 - L::SCREEN_Y);
 		rowH = mm2px(L::ROW);
 		footY = rulerH + rowH * tape8::TRACKS;
@@ -1538,7 +1554,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	// ---- view
 	double barsShown() const { return module ? module->viewBars : 32.0; }
 	double firstBar() const { return module ? module->viewStart : 0.0; }
-	float laneW() const { return box.size.x - nameW; }
+	float laneW() const { return laneR - laneX; }
 	float pxPerBar() const { return laneW() / (float)barsShown(); }
 	tape8::Grid grid() const {
 		if (!module)
@@ -1549,8 +1565,8 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		const tape8::Grid g = grid();
 		return g.beat * g.beats;
 	}
-	float xOf(double pos, double len) const { return nameW + (float)(pos / len - firstBar()) * pxPerBar(); }
-	double posOf(float x) const { return std::max(0.0, (firstBar() + (x - nameW) / pxPerBar()) * barLen()); }
+	float xOf(double pos, double len) const { return laneX + (float)(pos / len - firstBar()) * pxPerBar(); }
+	double posOf(float x) const { return std::max(0.0, (firstBar() + (x - laneX) / pxPerBar()) * barLen()); }
 	// One track may fill the screen; the names stay where they are
 	int zoom() const { return module ? module->zoom : -1; }
 	bool visible(int t) const { return zoom() < 0 || zoom() == t; }
@@ -1587,11 +1603,83 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		return step * (int)std::max(0.0, way < 0 ? std::floor(k + 1e-3) : way > 0 ? std::ceil(k - 1e-3) : std::floor(k + 0.5));
 	}
 	double pos16(float x) const { return posOf(x) / barLen() * grid().beats * 4; }
-	float zoneX(int s16) const { return nameW + (float)((double)s16 / (grid().beats * 4) - firstBar()) * pxPerBar(); }
+	float zoneX(int s16) const { return laneX + (float)((double)s16 / (grid().beats * 4) - firstBar()) * pxPerBar(); }
 	std::string zoneText(int s16) const {
 		const int bar = grid().beats * 4;
 		const int n = s16 % bar == 0 ? s16 / bar : s16 % 4 == 0 ? s16 / 4 : s16;
 		return s16 % bar == 0 || s16 % 4 == 0 ? string::f("%d %s%s", n, s16 % bar == 0 ? "BAR" : "BEAT", n > 1 ? "S" : "") : string::f("%d/16", n);
+	}
+
+	// ---- pattern markers, in the strip of the bar numbers
+	static constexpr float FLAG_W = 17.f;
+	static std::string placeText(int s16, int beats) { return string::f("%d.%d.%d", s16 / 4 / beats + 1, s16 / 4 % beats + 1, s16 % 4 + 1); }
+	int markTo() const { return moved ? zoneSnap(markFrom + (to.x - from.x) / pxPerBar() * grid().beats * 4) : markFrom; }
+	std::vector<tape8::Mark> marks() const {
+		std::lock_guard<std::mutex> lock(module->engine.mx);
+		return module->engine.song.marks;
+	}
+	bool hitMark(Vec q, tape8::Mark& m) const {
+		if (q.y < ZONE_H || q.y >= rulerH || q.x < laneX - 1.f || q.x >= laneR)
+			return false;
+		bool hit = false;
+		for (const tape8::Mark& k : marks())
+			if (q.x >= zoneX(k.at) - 1.f && q.x < zoneX(k.at) + FLAG_W) {  // the last one is on top
+				m = k;
+				hit = true;
+			}
+		return hit;
+	}
+	void drawMarks(Pen& p, std::vector<tape8::Mark> v, int hot = -1) {
+		if (drag == DRAG_MARK && moved) {
+			tape8::Song s;
+			s.marks.swap(v);
+			hot = markTo();
+			s.moveMark(markFrom, hot);
+			v.swap(s.marks);
+		}
+		for (size_t i = 0; i < v.size(); ++i) {
+			const float x = zoneX(v[i].at), next = i + 1 < v.size() ? zoneX(v[i + 1].at) : 1e9f;
+			if (x < laneX - 0.5f || x >= laneR)
+				continue;
+			const float w = std::min(std::max(3.f, std::min(FLAG_W, next - x - 1.f)), laneR - x);
+			const bool over = v[i].at == hot;
+			p.rect(x - 0.4f, rulerH, 0.8f, footY - rulerH, nvgTransRGBA(YELLOW, over ? 0xc0 : 0x50));
+			p.rect(x, ZONE_H + 0.5f, w, rulerH - ZONE_H - 1.5f, over ? WHITE : YELLOW, 1.5f);
+			if (w > 13.f)
+				p.text(x + 3.f, rulerH - 3.4f, 11.f, SCREEN, string::f("P%d", v[i].pattern));
+		}
+		if (drag == DRAG_MARK && moved && zoneX(hot) < laneR) {
+			const std::string s = placeText(hot, grid().beats);
+			p.rect(zoneX(hot) + FLAG_W + 1.f, ZONE_H + 0.5f, s.size() * 5.f + 6.f, rulerH - ZONE_H - 1.5f, SCREEN, 1.5f);
+			p.text(zoneX(hot) + FLAG_W + 4.f, rulerH - 3.4f, 10.f, YELLOW, s);
+		}
+	}
+	// Right click in the strip: on a marker, or where there is none yet
+	void markMenu(Vec q) {
+		tape8::Mark m;
+		const int at = hitMark(q, m) ? m.at : zoneSnap(pos16(q.x));
+		const std::vector<tape8::Mark> all = marks();
+		int now = 0;  // pattern of the marker that is there, 0 = none
+		for (const tape8::Mark& k : all)
+			if (k.at == at)
+				now = k.pattern;
+		Tape8* tape = module;
+		ui::Menu* menu = createMenu();
+		menu->addChild(createMenuLabel("Pattern of the sequencers from " + placeText(at, grid().beats)));
+		for (int n = 1; n <= tape8::PATTERNS; ++n)
+			menu->addChild(createCheckMenuItem(string::f("P%d", n), "", [=]() { return now == n; }, [=]() {
+				tape->edit(now ? "change pattern marker" : "add pattern marker", [=](tape8::Song& s) { s.setMark(at, n); });
+			}));
+		menu->addChild(new ui::MenuSeparator);
+		menu->addChild(createMenuItem("Delete this marker", "", [=]() {
+			tape->edit("delete pattern marker", [=](tape8::Song& s) { s.removeMark(at); });
+		}, !now));
+		menu->addChild(createMenuItem("Delete all the markers", "", [=]() {
+			tape->edit("delete pattern markers", [](tape8::Song& s) {
+				s.marks.clear();
+				++s.version;
+			});
+		}, all.empty()));
 	}
 
 	// ---- grid (Alt: free)
@@ -1647,8 +1735,8 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	}
 	float yOfV(int p, int t, float v) const { return bandTop(p, t) + 3.5f + (1.f - v) * (bandH() - 7.f); }
 	float vOfY(int p, int t, float y) const { return 1.f - (y - yOfV(p, t, 1.f)) / (bandH() - 7.f); }
-	float xOfBeat(double b) const { return nameW + (float)(b / grid().beats - firstBar()) * pxPerBar(); }
-	double beatOf(float x) const { return std::max(0.0, (firstBar() + (x - nameW) / pxPerBar()) * grid().beats); }
+	float xOfBeat(double b) const { return laneX + (float)(b / grid().beats - firstBar()) * pxPerBar(); }
+	double beatOf(float x) const { return std::max(0.0, (firstBar() + (x - laneX) / pxPerBar()) * grid().beats); }
 	static bool alt() { return APP->window->getMods() & GLFW_MOD_ALT; }
 	// way: 0 nearest line, -1 the one before, 1 the one after. `cell`: a sixteenth when there is no grid
 	double snapBeat(double b, int way = 0, bool cell = false) const {
@@ -1679,7 +1767,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	}
 	bool hitPoint(Vec q, int& lane, int& track, int& index) const {
 		const int t = rowOf(q.y), p = laneOf(q.y);
-		if (p < 0 || p == tape8::AUTO_MUTE || t < 0 || t >= tape8::TRACKS || q.x < nameW - 3.f || q.x > box.size.x)
+		if (p < 0 || p == tape8::AUTO_MUTE || t < 0 || t >= tape8::TRACKS || q.x < laneX - 3.f || q.x > laneR)
 			return false;
 		const tape8::Curve c = curveOf(p, t);
 		float best = 7.f;
@@ -1711,7 +1799,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	// Part of the track a drag of the mute view covers, and what it becomes
 	void muteSpan(double& a, double& b, float& v) const {
 		const int t = rowOf(from.y);
-		const double p = beatOf(from.x), q = moved ? beatOf(clamp(to.x, nameW, box.size.x)) : p;
+		const double p = beatOf(from.x), q = moved ? beatOf(clamp(to.x, laneX, laneR)) : p;
 		v = tape8::curve::at(curveOf(tape8::AUTO_MUTE, t), p, true, true, manualOf(tape8::AUTO_MUTE, t)) > 0.5f ? 0.f : 1.f;
 		const bool cell = !moved || !alt();
 		a = snapBeat(std::min(p, q), -1, cell && (module->snap != SNAP_OFF || !moved));
@@ -1809,7 +1897,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 
 	void drawLabel(Pen& p, int v, float x, float y, const std::string& s) {
 		const float w = s.size() * 5.6f + 8.f;
-		x = clamp(x + 9.f, nameW, box.size.x - w);
+		x = clamp(x + 9.f, laneX, laneR - w);
 		y = clamp(y - 16.f, rulerH, footY - 14.f);
 		p.rect(x, y, w, 13.f, SCREEN, 2.f);
 		p.frame(x, y, w, 13.f, AUTO_COLORS[v], 0.8f, 2.f);
@@ -1819,11 +1907,11 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		const double b0 = firstBar() * grid().beats, b1 = (firstBar() + barsShown()) * grid().beats;
 		for (int pass = 0; pass < 2; ++pass) {
 			nvgBeginPath(p.vg);
-			nvgMoveTo(p.vg, nameW, yOfV(v, t, tape8::curve::at(c, b0, false)));
+			nvgMoveTo(p.vg, laneX, yOfV(v, t, tape8::curve::at(c, b0, false)));
 			for (const tape8::AutoPoint& q : c)
 				if (q.t > b0 && q.t < b1)
 					nvgLineTo(p.vg, xOfBeat(q.t), yOfV(v, t, q.v));
-			nvgLineTo(p.vg, box.size.x, yOfV(v, t, tape8::curve::at(c, b1, false, false)));
+			nvgLineTo(p.vg, laneR, yOfV(v, t, tape8::curve::at(c, b1, false, false)));
 			nvgLineJoin(p.vg, NVG_ROUND);
 			nvgStrokeColor(p.vg, pass ? color : nvgRGB(0, 0, 0));
 			nvgStrokeWidth(p.vg, pass ? 1.6f : 3.8f);
@@ -1848,11 +1936,11 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		if (zoom() >= 0) {
 			const float y = bandTop(v, zoom());
 			if (y > rulerH + 1.f)
-				p.rect(nameW, y - 0.5f, box.size.x - nameW, 1.f, nvgRGB(0x5c, 0x60, 0x6a));
+				p.rect(laneX, y - 0.5f, laneR - laneX, 1.f, nvgRGB(0x5c, 0x60, 0x6a));
 			const float now = module->lane[zoom()][v].shown.load();
 			const std::string s = v == tape8::AUTO_MUTE ? (now > 0.5f ? "MUTED" : "MUTE") : string::uppercase(AUTO_NAMES[v]) + "  " + autoText(v, now);
-			p.rect(nameW + 3.f, y + 2.5f, s.size() * 5.2f + 8.f, 13.f, nvgRGBA(0x0c, 0x0d, 0x10, 0xc0), 2.f);
-			p.text(nameW + 7.f, y + 12.5f, 10.f, color, s);
+			p.rect(laneX + 3.f, y + 2.5f, s.size() * 5.2f + 8.f, 13.f, nvgRGBA(0x0c, 0x0d, 0x10, 0xc0), 2.f);
+			p.text(laneX + 7.f, y + 12.5f, 10.f, color, s);
 		}
 		const double b0 = firstBar() * grid().beats, b1 = (firstBar() + barsShown()) * grid().beats;
 		const float home = homeOf(v);
@@ -1864,7 +1952,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			const bool mine = drag == DRAG_POINT && moved && pointLane == v && pointTrack == t;
 			tape8::Curve c = mine ? dragged() : !preview[v][t].empty() ? preview[v][t] : curveOf(v, t);
 			if (home >= 0.f)
-				p.rect(nameW, yOfV(v, t, home) - 0.3f, box.size.x - nameW, 0.6f, nvgRGBA(0xff, 0xff, 0xff, 0x38));
+				p.rect(laneX, yOfV(v, t, home) - 0.3f, laneR - laneX, 0.6f, nvgRGBA(0xff, 0xff, 0xff, 0x38));
 			if (v == tape8::AUTO_MUTE) {
 				const bool drawing = drag == DRAG_MUTE && rowOf(from.y) == t;
 				double a = 0.0, b = 0.0;
@@ -1885,7 +1973,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 					const double end = i + 1 < c.size() ? c[i + 1].t : b1;
 					if (end <= b0 || c[i].t >= b1)
 						continue;
-					const float x0 = std::max(nameW, xOfBeat(c[i].t)), x1 = std::min(box.size.x, xOfBeat(end));
+					const float x0 = std::max(laneX, xOfBeat(c[i].t)), x1 = std::min(laneR, xOfBeat(end));
 					p.rect(x0, y, x1 - x0, h, nvgTransRGBA(color, 0x90));
 					p.frame(x0, y, x1 - x0, h, nvgRGB(0, 0, 0), 2.2f);
 					p.frame(x0, y, x1 - x0, h, color, 1.f);
@@ -1900,7 +1988,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 				line(p, v, t, c, color);
 				for (size_t i = 0; i < c.size(); ++i) {
 					const float x = xOfBeat(c[i].t), y = yOfV(v, t, c[i].v);
-					if (x < nameW - 0.5f || x > box.size.x)
+					if (x < laneX - 0.5f || x > laneR)
 						continue;
 					const bool hot = (mine && (int)i == pointIndex) || (over && overTrack == t && overIndex == (int)i);
 					const float s = hot ? 3.4f : 2.4f;
@@ -1931,9 +2019,9 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	// No curve: the knob decides
 	void dashes(Pen& p, int lane, int t, float v, NVGcolor color) {
 		nvgBeginPath(p.vg);
-		for (float x = nameW; x < box.size.x; x += 9.f) {
+		for (float x = laneX; x < laneR; x += 9.f) {
 			nvgMoveTo(p.vg, x, yOfV(lane, t, v));
-			nvgLineTo(p.vg, std::min(x + 5.f, box.size.x), yOfV(lane, t, v));
+			nvgLineTo(p.vg, std::min(x + 5.f, laneR), yOfV(lane, t, v));
 		}
 		nvgStrokeColor(p.vg, nvgTransRGBA(color, 0xb0));
 		nvgStrokeWidth(p.vg, 1.f);
@@ -2139,7 +2227,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	}
 
 	void zoomAt(float x, float factor) {
-		const double at = clamp((x - nameW) / laneW(), 0.f, 1.f);
+		const double at = clamp((x - laneX) / laneW(), 0.f, 1.f);
 		const double bar = module->viewStart + at * module->viewBars;
 		module->viewBars = std::min(1024.0, std::max(1.0, module->viewBars * factor));
 		module->viewStart = std::max(0.0, bar - at * module->viewBars);
@@ -2147,7 +2235,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 
 	// ---- waveform of [from, to) of a take, drawn from x0
 	void wave(Pen& p, const tape8::Take& k, int64_t offset, double x0, double x1, float y, float h, double framesPerPx, NVGcolor c, int64_t length, int64_t fadeIn, int64_t fadeOut, float gain, int channel = -1) {
-		const float a = std::max((float)x0, nameW), b = std::min((float)x1, box.size.x);
+		const float a = std::max((float)x0, laneX), b = std::min((float)x1, laneR);
 		const int n = (int)(b - a);
 		if (n < 1)
 			return;
@@ -2187,9 +2275,9 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	void drawClip(Pen& p, int t, const tape8::Take& k, int64_t start, int64_t offset, int64_t length, const std::string& name, NVGcolor c, double len,
 	              int64_t fadeIn = 0, int64_t fadeOut = 0, float gain = 1.f) {
 		const double x0 = xOf((double)start, len), x1 = xOf((double)(start + length), len);
-		if (x1 <= nameW || x0 >= box.size.x)
+		if (x1 <= laneX || x0 >= laneR)
 			return;
-		const float a = std::max((float)x0, nameW), b = std::min((float)x1, box.size.x), y = top(t) + 1.5f, h = laneH() - 3.f;
+		const float a = std::max((float)x0, laneX), b = std::min((float)x1, laneR), y = top(t) + 1.5f, h = laneH() - 3.f;
 		p.rect(a, y, std::max(1.f, b - a), h, nvgLerpRGBA(SCREEN, c, 0.3f), 2.f);
 		if (k.missing) {
 			nvgSave(p.vg);
@@ -2250,9 +2338,15 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		Pen p(vg);
 		const float W = box.size.x;
 		p.rect(0, 0, W, box.size.y, SCREEN);
-		p.rect(nameW, 0, W - nameW, rulerH, STRIP);
+		p.rect(0, 0, laneR, rulerH, STRIP);
 		for (int t = 0; zoom() < 0 && t < tape8::TRACKS; t += 2)
-			p.rect(nameW, rulerH + t * rowH, W - nameW, rowH, nvgRGB(0x12, 0x14, 0x19));
+			p.rect(0, rulerH + t * rowH, laneR, rowH, nvgRGB(0x12, 0x14, 0x19));
+
+		std::unique_lock<std::mutex> lock;
+		if (module)
+			lock = std::unique_lock<std::mutex>(module->engine.mx);
+		const tape8::Song& s = module ? module->engine.song : demoSong();
+		auto flag = [&](int64_t at) { return std::any_of(s.marks.begin(), s.marks.end(), [at](const tape8::Mark& m) { return m.at == at; }); };
 
 		// bars, beats when there is room, a number every 1, 2, 4... bars
 		const float ppb = pxPerBar();
@@ -2263,30 +2357,25 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		const double first = firstBar();
 		if (ppb / beats >= 9.f)
 			for (int64_t k = (int64_t)std::ceil(first * beats); k <= (first + barsShown()) * beats; ++k)
-				p.rect(nameW + (float)((double)k / beats - first) * ppb, rulerH, 0.6f, footY - rulerH, nvgRGB(0x1c, 0x1f, 0x26));
+				p.rect(laneX + (float)((double)k / beats - first) * ppb, rulerH, 0.6f, footY - rulerH, nvgRGB(0x1c, 0x1f, 0x26));
 		const int sub = std::max(1, step / 4);
 		for (int64_t b = (int64_t)std::ceil(first / sub) * sub; b <= first + barsShown(); b += sub) {
-			const float x = nameW + (float)((double)b - first) * ppb;
+			const float x = laneX + (float)((double)b - first) * ppb;
 			const bool big = b % step == 0;
 			p.rect(x, rulerH - (big ? 9.f : 4.f), 0.7f, footY - rulerH + (big ? 9.f : 4.f), big ? nvgRGB(0x3a, 0x3e, 0x48) : nvgRGB(0x24, 0x27, 0x2e));
-			if (big && x < W - 14.f)
-				p.text(x + 3.f, rulerH - 3.f, 11.f, WHITE, string::f("%lld", (long long)b + 1));
+			if (big && x < laneR - 14.f)
+				p.text(x + (flag(b * beats * 4) ? FLAG_W + 2.f : 3.f), rulerH - 3.f, 11.f, WHITE, string::f("%lld", (long long)b + 1));
 		}
-
-		std::unique_lock<std::mutex> lock;
-		if (module)
-			lock = std::unique_lock<std::mutex>(module->engine.mx);
-		const tape8::Song& s = module ? module->engine.song : demoSong();
 		const double len = barLen();
 		for (int t = 0; t < tape8::TRACKS; ++t) {
 			const NVGcolor c = TRACK_COLORS[s.tracks[t].color];
 			if (zoom() == t)
-				p.rect(0, rulerH + t * rowH + 1.f, nameW, rowH - 2.f, nvgRGB(0x2a, 0x2d, 0x35));
+				p.rect(laneR, rulerH + t * rowH + 1.f, W - laneR, rowH - 2.f, nvgRGB(0x2a, 0x2d, 0x35));
 			for (const tape8::Clip& k : s.tracks[t].clips)
 				if (visible(t))
 					drawClip(p, t, *k.take, k.start, k.offset, k.length, clipLabel(k), view() >= 0 ? nvgRGB(0x5c, 0x60, 0x6a) : c, len, k.fadeIn, k.fadeOut, k.gain);
-			p.rect(0, rulerH + t * rowH + 1.f, 3.5f, rowH - 2.f, c);
-			p.text(7.f, rulerH + t * rowH + 13.5f, 11.f, visible(t) ? WHITE : GREY, s.tracks[t].name.substr(0, 9));
+			p.rect(laneR + 1.f, rulerH + t * rowH + 1.f, 3.5f, rowH - 2.f, c);
+			p.text(laneR + 8.f, rulerH + t * rowH + 13.5f, 11.f, visible(t) ? WHITE : GREY, s.tracks[t].name.substr(0, 9));
 		}
 		p.rect(0, footY, W, box.size.y - footY, STRIP);
 	}
@@ -2347,6 +2436,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		Pen p(args.vg);
 		const double len = barLen(), pos = 21.5 * len;  // same position as the display
 		drawZone(p, 8 * 16, 16 * 16, true);
+		drawMarks(p, demoSong().marks);
 		drawHead(p, xOf(pos, len), false);
 		drawFooter(p, demoSong(), nullptr, pos, len);
 	}
@@ -2366,14 +2456,16 @@ struct Tape8Timeline : widget::OpaqueWidget {
 				const bool mix = e.fromMixA.load() >> t & 1;  // nothing patched: it records the mix
 				const char* s = punch >> t & 1 ? (blink ? "" : rec >> t & 1 ? "REC OUT" : "REC IN") : rec >> t & 1 ? (mix ? "REC MIX" : "REC") : arm >> t & 1 ? (mix ? "ARMED: MIX" : "ARMED") : mon == tape8::MON_ALWAYS ? "INPUT ON" : mon == tape8::MON_OFF ? "INPUT OFF" : "";
 				if (view() >= 0 && !((rec | arm | punch) >> t & 1)) {
-					p.text(7.f, rulerH + t * rowH + 25.5f, 9.f, AUTO_COLORS[view()], autoText(view(), module->lane[t][view()].shown.load()));
+					p.text(laneR + 8.f, rulerH + t * rowH + 25.5f, 9.f, AUTO_COLORS[view()], autoText(view(), module->lane[t][view()].shown.load()));
 					continue;
 				}
-				p.text(7.f, rulerH + t * rowH + 25.5f, 9.f, (rec | arm | punch) >> t & 1 ? RED : GREY, s);
+				p.text(laneR + 8.f, rulerH + t * rowH + 25.5f, 9.f, (rec | arm | punch) >> t & 1 ? RED : GREY, s);
 			}
 		}
 
 		drawZone(p, e.loopFrom.load(), e.loopTo.load(), module->params[Tape8::LOOP_PARAM].getValue() > 0.5f);
+		tape8::Mark over;
+		drawMarks(p, marks(), drag == NO_DRAG && hovering && hitMark(mouse, over) ? over.at : -1);
 		if (view() >= 0)
 			drawAutos(p);
 		else
@@ -2385,7 +2477,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		drawFooter(p, e.song, &e.mx, pos, len);
 
 		if (system::getTime() < bannerUntil && !banner.empty()) {
-			const float w = banner.size() * 8.f + 30.f, cx = nameW + laneW() * 0.5f, cy = (rulerH + footY) * 0.5f;
+			const float w = banner.size() * 8.f + 30.f, cx = laneX + laneW() * 0.5f, cy = (rulerH + footY) * 0.5f;
 			p.rect(cx - w * 0.5f, cy - 14.f, w, 28.f, nvgRGB(0x24, 0x18, 0x10), 4.f);
 			p.frame(cx - w * 0.5f, cy - 14.f, w, 28.f, ORANGE, 1.2f, 4.f);
 			p.text(cx, cy + 5.f, 16.f, ORANGE, banner, NVG_ALIGN_CENTER);
@@ -2400,7 +2492,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			const float x = zoneX(h == DRAG_ZONE_LEFT ? module->engine.loopFrom.load() : module->engine.loopTo.load());
 			p.rect(x - 1.5f, 0.5f, 3.f, ZONE_H - 1.f, WHITE, 1.f);
 		} else if (h == DRAG_ZONE_MOVE) {
-			const float a = std::max(nameW, zoneX(module->engine.loopFrom.load())), b = std::min(box.size.x, zoneX(module->engine.loopTo.load()));
+			const float a = std::max(laneX, zoneX(module->engine.loopFrom.load())), b = std::min(laneR, zoneX(module->engine.loopTo.load()));
 			p.frame(a, 1.5f, b - a, ZONE_H - 3.f, WHITE, 1.f, 2.f);
 		} else if (h == DRAG_LEFT || h == DRAG_RIGHT) {
 			const float x = xOf((double)(h == DRAG_LEFT ? c.clip.start : c.clip.end()), len);
@@ -2411,8 +2503,8 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	}
 
 	void drawZone(Pen& p, int from, int to, bool on) {
-		const float a = clamp(zoneX(from), nameW, box.size.x);
-		const float b = clamp(zoneX(to), nameW, box.size.x);
+		const float a = clamp(zoneX(from), laneX, laneR);
+		const float b = clamp(zoneX(to), laneX, laneR);
 		if (b <= a)
 			return;
 		const NVGcolor c = on ? SCREEN : WHITE;
@@ -2432,7 +2524,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 
 	void drawHead(Pen& p, float x, bool rec) {
 		NVGcontext* vg = p.vg;
-		if (x >= nameW - 0.5f && x < box.size.x) {
+		if (x >= laneX - 0.5f && x < laneR) {
 			p.rect(x - 0.6f, rulerH - 4.f, 1.2f, footY - rulerH + 4.f, WHITE);
 			nvgBeginPath(vg);
 			nvgMoveTo(vg, x - 4.f, rulerH - 9.f);
@@ -2512,14 +2604,14 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	static bool copying() { return (APP->window->getMods() & RACK_MOD_MASK) & RACK_MOD_CTRL; }
 
 	void outline(Pen& p, const tape8::Placed& c, double len) {
-		const float a = std::max(nameW, xOf((double)c.clip.start, len)), b = std::min(box.size.x, xOf((double)c.clip.end(), len));
+		const float a = std::max(laneX, xOf((double)c.clip.start, len)), b = std::min(laneR, xOf((double)c.clip.end(), len));
 		const float y = top(c.track) + 1.5f, h = laneH() - 3.f;
 		if (b <= a)
 			return;
 		p.frame(a, y, b - a, h, WHITE, 1.4f, 2.f);
 		for (int side = 0; side < 2; ++side) {
 			const float x = handleX(c.clip, side, len);
-			if (b - a >= FADE_MIN && x >= nameW && x <= box.size.x)
+			if (b - a >= FADE_MIN && x >= laneX && x <= laneR)
 				p.rect(x - 2.5f, y - 1.f, 5.f, 5.f, WHITE, 2.5f);
 		}
 	}
@@ -2569,28 +2661,28 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		}
 	}
 	Rect dragBox() const {
-		const Vec a(clamp(std::min(from.x, to.x), nameW, box.size.x), clamp(std::min(from.y, to.y), rulerH, footY));
-		const Vec b(clamp(std::max(from.x, to.x), nameW, box.size.x), clamp(std::max(from.y, to.y), rulerH, footY));
+		const Vec a(clamp(std::min(from.x, to.x), laneX, laneR), clamp(std::min(from.y, to.y), rulerH, footY));
+		const Vec b(clamp(std::max(from.x, to.x), laneX, laneR), clamp(std::max(from.y, to.y), rulerH, footY));
 		return Rect(a, b.minus(a));
 	}
 	// Which gesture starts here, and on which clip. The edges can be taken from both sides.
 	Drag hitTest(Vec q, tape8::Placed& c) {
-		if (q.x < nameW - GRIP || q.x > box.size.x || q.y < 0.f || q.y >= footY)
+		if (q.x < laneX - GRIP || q.x >= laneR || q.y < 0.f || q.y >= footY)
 			return NO_DRAG;
 		if (q.y < rulerH) {
 			if (q.y >= ZONE_H)
-				return q.x < nameW ? NO_DRAG : DRAG_HEAD;
+				return q.x < laneX ? NO_DRAG : DRAG_HEAD;
 			const float a = zoneX(module->engine.loopFrom.load()), b = zoneX(module->engine.loopTo.load());
 			const float in = std::min(GRIP, (b - a) * 0.25f);
 			if (b > a) {
-				if (a >= nameW - 0.5f && q.x >= a - GRIP && q.x <= a + in)
+				if (a >= laneX - 0.5f && q.x >= a - GRIP && q.x <= a + in)
 					return DRAG_ZONE_LEFT;
 				if (q.x >= b - in && q.x <= b + GRIP)
 					return DRAG_ZONE_RIGHT;
 				if (q.x > a && q.x < b)
 					return DRAG_ZONE_MOVE;
 			}
-			return q.x < nameW ? NO_DRAG : DRAG_ZONE;
+			return q.x < laneX ? NO_DRAG : DRAG_ZONE;
 		}
 		if (view() >= 0)
 			return NO_DRAG;  // the clips are out of reach
@@ -2606,7 +2698,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			const bool inside = q.x >= x0 && q.x < x1;
 			const float in = std::min(GRIP, w * 0.25f);
 			Drag h = NO_DRAG;
-			if (inside && q.x >= nameW) {
+			if (inside && q.x >= laneX) {
 				h = DRAG_MOVE;
 				if (w >= 12.f && q.x - x0 < in)
 					h = DRAG_LEFT;
@@ -2617,9 +2709,9 @@ struct Tape8Timeline : widget::OpaqueWidget {
 				else if (w >= FADE_MIN && y < 10.f && std::fabs(q.x - handleX(k, 1, len)) < 6.f)
 					h = DRAG_FADE_OUT;
 			} else if (hit == NO_DRAG && w >= 12.f) {  // just outside, unless another clip is there
-				if (q.x < x0 && x0 - q.x < GRIP && x0 >= nameW)
+				if (q.x < x0 && x0 - q.x < GRIP && x0 >= laneX)
 					h = DRAG_LEFT;
-				else if (q.x >= x1 && q.x - x1 < GRIP && x1 >= nameW)
+				else if (q.x >= x1 && q.x - x1 < GRIP && x1 >= laneX)
 					h = DRAG_RIGHT;
 			}
 			if (h == NO_DRAG)
@@ -2630,7 +2722,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			if (inside)
 				break;
 		}
-		return hit != NO_DRAG ? hit : q.x < nameW ? NO_DRAG : DRAG_BOX;
+		return hit != NO_DRAG ? hit : q.x < laneX ? NO_DRAG : DRAG_BOX;
 	}
 	void onHover(const HoverEvent& e) override {
 		mouse = e.pos;
@@ -2650,7 +2742,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			removePicked();
 			return;
 		}
-		if (module && from.x < nameW && from.y >= rulerH && from.y < footY && hitTest(from, c) == NO_DRAG) {
+		if (module && from.x >= laneR && from.y >= rulerH && from.y < footY) {
 			if (system::getTime() - zoomChanged > 0.6)  // else its first click has just changed track
 				setZoom(zoom() < 0 ? nameRow(from.y) : -1);
 			return;
@@ -2780,7 +2872,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		const bool lanes = q.y >= rulerH && q.y < footY;
 		const Drag hit = lanes ? hitTest(q, c) : NO_DRAG;
 		const bool on = hit >= DRAG_MOVE && hit <= DRAG_FADE_OUT;
-		if (q.x < nameW && lanes && !on && (left || right)) {
+		if (q.x >= laneR && lanes && !on && (left || right)) {
 			const int t = nameRow(q.y);
 			if (right) {
 				trackMenu(t);
@@ -2788,6 +2880,11 @@ struct Tape8Timeline : widget::OpaqueWidget {
 				setZoom(t);
 				zoomChanged = system::getTime();
 			}
+			e.consume(this);
+			return;
+		}
+		if (right && q.y >= ZONE_H && q.y < rulerH && q.x < laneR) {
+			markMenu(q);
 			e.consume(this);
 			return;
 		}
@@ -2807,7 +2904,9 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			return;  // the menu of the module
 		e.consume(this);  // the screen does not drag the module
 		if (q.y < rulerH) {
-			drag = hitTest(q, c);
+			tape8::Mark m;
+			drag = hitMark(q, m) ? DRAG_MARK : hitTest(q, c);
+			markFrom = m.at;
 			zoneA = module->engine.loopFrom.load();
 			zoneB = module->engine.loopTo.load();
 			if (drag == DRAG_HEAD)
@@ -2854,7 +2953,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			pointV = clamp(pointV - d.y / (bandH() - 7.f) * (APP->window->getMods() & GLFW_MOD_SHIFT ? 0.1f : 1.f), 0.f, 1.f);
 		} else if (drag == DRAG_HEAD) {
 			if (module->engine.stateA.load() == tape8::TR_STOPPED)  // while playing, one jump per click
-				module->engine.requestSeek(snapped(posOf(clamp(to.x, nameW, box.size.x))));
+				module->engine.requestSeek(snapped(posOf(clamp(to.x, laneX, laneR))));
 		} else if (drag == DRAG_VIEW) {
 			module->viewStart = std::max(0.0, module->viewStart + d.x / viewW() * viewTotal());
 		} else if (drag == DRAG_ZONE && moved) {
@@ -2882,6 +2981,16 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			return;
 		const Drag what = drag;
 		const double len = barLen();
+		if (what == DRAG_MARK) {
+			const int from = markFrom, to = markTo();
+			if (moved)
+				module->edit("move pattern marker", [=](tape8::Song& s) { s.moveMark(from, to); });
+			else  // a click: the head goes there
+				module->engine.requestSeek(grid().line(from, 4));
+			drag = NO_DRAG;
+			moved = false;
+			return;
+		}
 		if (view() >= 0 && what >= DRAG_MOVE) {
 			autoRelease(what);
 			drag = NO_DRAG;
@@ -2934,7 +3043,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		});
 	}
 	void onPathDrop(const PathDropEvent& e) override {
-		if (!module || e.pos.y < rulerH || e.pos.y >= footY || e.pos.x < nameW)
+		if (!module || e.pos.y < rulerH || e.pos.y >= footY || e.pos.x >= laneR)
 			return;
 		module->importFiles(e.paths, rowOf(e.pos.y), snapped(posOf(e.pos.x)));
 		e.consume(this);
@@ -2944,12 +3053,12 @@ struct Tape8Timeline : widget::OpaqueWidget {
 		const int mods = APP->window->getMods() & RACK_MOD_MASK;
 		if (!module || (mods & RACK_MOD_CTRL))
 			return;  // Ctrl + wheel is Rack's zoom
-		if ((mods & GLFW_MOD_SHIFT) && e.pos.x >= nameW) {
+		if ((mods & GLFW_MOD_SHIFT) && e.pos.x < laneR) {
 			const float d = e.scrollDelta.x != 0.f ? e.scrollDelta.x : e.scrollDelta.y;
 			module->viewStart = std::max(0.0, module->viewStart - d / 400.0 * module->viewBars);
 			e.consume(this);
-		} else if ((e.pos.y < rulerH && e.pos.x >= nameW) || (e.pos.y >= footY && e.pos.x >= viewX())) {
-			zoomAt(e.pos.y < rulerH ? e.pos.x : nameW + laneW() * 0.5f, std::pow(2.f, -e.scrollDelta.y / 100.f));
+		} else if ((e.pos.y < rulerH && e.pos.x < laneR) || (e.pos.y >= footY && e.pos.x >= viewX())) {
+			zoomAt(e.pos.y < rulerH ? e.pos.x : laneX + laneW() * 0.5f, std::pow(2.f, -e.scrollDelta.y / 100.f));
 			e.consume(this);
 		}
 	}
@@ -3037,7 +3146,7 @@ struct Tape8Timeline : widget::OpaqueWidget {
 			return true;
 		}
 		const Vec q = at.minus(box.pos);
-		const int t = q.x >= nameW && q.x < box.size.x ? rowOf(q.y) : nameRow(q.y);
+		const int t = q.x >= laneX && q.x < laneR ? rowOf(q.y) : nameRow(q.y);
 		if (q.y < rulerH || q.y >= footY || t < 0 || t >= tape8::TRACKS)
 			return false;
 		if (action != GLFW_PRESS)
@@ -3429,6 +3538,17 @@ struct Tape8Lcd : widget::Widget {
 		}
 		p.text(258.f, 12.f, 10.f, c, status);
 
+		// pattern the markers ask for here
+		int pattern = 0;
+		bool shortDisk = false;
+		{
+			std::unique_lock<std::mutex> lock;
+			if (e)
+				lock = std::unique_lock<std::mutex>(e->mx);
+			if (const tape8::Mark* m = (e ? e->song : demoSong()).markAt((int)k))
+				pattern = m->pattern;
+		}
+
 		// recording time left on the disk with the armed tracks (all of them if none is), when it gets short
 		const double free = module ? module->diskFree.load() : -1.0;
 		if (free >= 0.0) {
@@ -3437,8 +3557,14 @@ struct Tape8Lcd : widget::Widget {
 				if (module->params[Tape8::ARM_PARAM + t].getValue() > 0.5f)
 					ch += module->inputs[Tape8::L_INPUT + t].isConnected() && module->inputs[Tape8::R_INPUT + t].isConnected() ? 2 : module->engine.fromMixA.load() >> t & 1 ? 2 : 1;
 			const double min = free / ((ch ? ch : 16) * 3 * rate) / 60.0;
-			if (min < 60)
-				p.text(258.f, 27.f, 10.f, min < 10 ? RED : YELLOW, string::f("REC LEFT %d MIN", (int)min));
+			shortDisk = min < 60;
+			if (shortDisk)
+				p.text(pattern ? 276.f : 258.f, 27.f, 10.f, min < 10 ? RED : YELLOW, string::f(pattern ? "%d MIN LEFT" : "REC LEFT %d MIN", (int)min));
+		}
+		if (pattern) {
+			if (!shortDisk)
+				p.text(258.f, 27.f, 10.f, GREY, "PATTERN");
+			p.text(shortDisk ? 258.f : 299.f, 27.f, shortDisk ? 10.f : 12.f, YELLOW, string::f("P%d", pattern));
 		}
 	}
 };
@@ -3783,6 +3909,7 @@ struct Tape8Widget : ModuleWidget {
 
 		auto in = [&](L::Pos p, int id) { addInput(createInputCentered<Tape8Port>(mm(p), module, id)); };
 		auto out = [&](L::Pos p, int id) { addOutput(createOutputCentered<Tape8Port>(mm(p), module, id)); };
+		out(L::OUT_PATTERN, Tape8::PATTERN_OUTPUT);
 		in(L::IN_PLAY_IN, Tape8::PLAY_INPUT);
 		in(L::IN_REC_IN, Tape8::REC_INPUT);
 		in(L::IN_RET1_L, Tape8::RET1_L_INPUT);

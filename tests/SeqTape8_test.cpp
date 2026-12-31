@@ -37,7 +37,8 @@ struct Follow {
     std::unique_ptr<S> s{new S};
     seqclock::Transport tr;
     void cables(const tape8::Engine& e) {
-        tr.process(*s, false, true, e.runOut ? 10.f : 0.f, true, e.resetOut ? 10.f : 0.f, true, e.clockOut ? 10.f : 0.f);
+        tr.process(*s, false, true, e.runOut ? 10.f : 0.f, true, e.resetOut ? 10.f : 0.f, true, e.clockOut ? 10.f : 0.f,
+                   true, (float)e.patternOut);
     }
 };
 
@@ -92,6 +93,43 @@ int main() {
         t.e->press(tape8::CMD_PLAY);
         run(50000);
         CHECK(hf == t.pulses + 1 && hf == hk && hf > 4 && bad == 0);
+
+        // markers: P1 at 0, P2 at 20, P1 at 27; both play each pattern from step 1, on the clock of the marker
+        t.e->press(tape8::CMD_STOP);
+        run(20000);
+        {
+            std::lock_guard<std::mutex> lock(t.e->mx);
+            t.e->song.setMark(0, 1);
+            t.e->song.setMark(20, 2);
+            t.e->song.setMark(27, 1);
+        }
+        for (int i = 0; i < 16; i++) {
+            f.s->allTo(1); k.s->allTo(1);
+            f.s->setState(0, i, sfm::ST_STEP);
+            k.s->put(0, i);
+            k.s->track[0].p().line[i].note = trk::noteOfDegree(0);
+        }
+        f.s->track[0].p().first = 0;
+        f.s->track[0].p().last = k.s->track[0].p().last = 15;
+        run(3000);
+        t.e->press(tape8::CMD_PLAY);
+        long hits = 0, wrong = 0;
+        t.pulses = -1;
+        for (long i = 0; i < 48000 * 8 && t.pulses < 40; i++) {
+            t.step();
+            f.cables(*t.e);
+            k.cables(*t.e);
+            f.s->process(f.s->stepsPerSample(48000.f));
+            k.s->process(1.0 / 48000.0);
+            const int from = t.pulses >= 27 ? 27 : t.pulses >= 20 ? 20 : 0, pat = from == 20 ? 1 : 0;
+            if (f.s->ntrigs) {
+                hits++;
+                if (f.s->trigs[0].step != (t.pulses - from) % 16 || f.s->trigs[0].pat != pat || !(k.s->fired & 1) ||
+                    k.s->track[0].played != (t.pulses - from) % 16 || k.s->track[7].cur != pat) wrong++;
+            }
+            k.s->fired = 0;
+        }
+        CHECK(hits == 41 && wrong == 0);
     }
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;

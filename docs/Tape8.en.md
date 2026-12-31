@@ -14,16 +14,17 @@ Tape 8 sets the tempo: it drives the sequencers of the patch, and everything sta
 1. [Getting started](#getting-started)
 2. [Reading the panel](#reading-the-panel)
 3. [Syncing the sequencers](#syncing-the-sequencers)
-4. [Recording](#recording)
-5. [Editing clips](#editing-clips)
-6. [Looping, and redoing a passage](#looping-and-redoing-a-passage)
-7. [Mixing](#mixing)
-8. [Automating the mix](#automating-the-mix)
-9. [Importing and exporting](#importing-and-exporting)
-10. [Where the files are](#where-the-files-are)
-11. [Inputs and outputs](#inputs-and-outputs)
-12. [Menu](#menu)
-13. [Troubleshooting](#troubleshooting)
+4. [Changing patterns during the song](#changing-patterns-during-the-song)
+5. [Recording](#recording)
+6. [Editing clips](#editing-clips)
+7. [Looping, and redoing a passage](#looping-and-redoing-a-passage)
+8. [Mixing](#mixing)
+9. [Automating the mix](#automating-the-mix)
+10. [Importing and exporting](#importing-and-exporting)
+11. [Where the files are](#where-the-files-are)
+12. [Inputs and outputs](#inputs-and-outputs)
+13. [Menu](#menu)
+14. [Troubleshooting](#troubleshooting)
 
 ## Getting started
 
@@ -47,20 +48,21 @@ MASTER goes to the sound card (violet cables).
 |---|---|
 | 1 | transport: START, STOP, PLAY, REC, AUTO, LOOP, metronome (CLICK) and count-in (COUNT-IN) |
 | 2 | position, time, tempo, state; on the right, the tempo knob |
-| 3 | inputs of the eight tracks, arm, mute and solo |
-| 4 | ruler: loop zone at the top, bar numbers and playback head below |
-| 5 | the tracks and their clips |
+| 3 | inputs of the eight tracks |
+| 4 | ruler: loop zone at the top, bar numbers, pattern markers and playback head below |
+| 5 | the tracks: their clips, and their name on the right |
 | 6 | grid and editing commands, overview of the song |
-| 7 | mix of each track, and its meter |
+| 7 | arm, mute, solo and mix of each track, and its meter |
 | 8 | level of the effect returns and of the output |
 | 9 | common inputs and outputs |
 
-**One row = one track**, following the signal: inputs and buttons on the left, clips in the middle, mixing on the
-right. The **R**, **M** and **S** buttons arm, mute and solo the track. All other inputs and outputs are in the column on
+**One row = one track**, following the signal: inputs on the left, clips in the middle, then name, buttons and mixing on
+the right. The **R**, **M** and **S** buttons arm, mute and solo the track. All other inputs and outputs are in the column on
 the far right; the names of the outputs are orange.
 
-At the top, the display shows the position (bar, beat, sixteenth), the time, the tempo and the state. When less
-than an hour of recording is left on the disk, `REC LEFT` shows how many minutes.
+At the top, the display shows the position (bar, beat, sixteenth), the time, the tempo and the state, and the pattern
+asked from the sequencers if there are [markers](#changing-patterns-during-the-song). When less
+than an hour of recording is left on the disk, `REC LEFT` (or `MIN LEFT`) shows how many minutes.
 
 Next to RET 1, RET 2 and MASTER, a stereo meter shows the level **after** the knob. It turns orange from −3 dB, and
 red for two seconds beyond ±10 V: the sound then clips in the audio interface.
@@ -80,6 +82,35 @@ The small curve buttons and the **AUTO** button are used to [automate the mix](#
 
 **Good to know:** starting from bar 17, sequencers still play their step 1. That does no harm to a short looping
 pattern. A long sequence that evolves must be recorded from its beginning.
+
+## Changing patterns during the song
+
+Markers **P1** to **P8**, placed on the ruler, tell the sequencers which pattern to play from there on. Connect the
+**PATTERN** output to the **PAT** input of SeqFM, SeqTwine, SeqSampler or SeqTracker, along with CLK, RST and RUN.
+
+<p align="center"><img src="img/Tape8_patterns.png" alt="Markers P1, P2, P1 and P3 on the ruler, and the right-click menu" width="824"></p>
+
+Markers are in the strip of the **bar numbers**, under the loop zone:
+
+| Gesture | Effect |
+|---|---|
+| Right-click the strip | adds a marker: choose P1 to P8 |
+| Right-click a marker | changes its number, or deletes it |
+| Drag a marker | moves it; dropped on another one, it replaces it |
+| Click a marker | puts the head on it |
+
+They follow the grid chosen with **SNAP**; with SNAP off, or with Alt, they move by sixteenth notes. Everything can be undone with
+**Ctrl+Z**. A marker stays on its bar when clips are moved or when the tempo changes.
+
+- The change happens **exactly on the marker**: all the tracks of all the connected sequencers go to that pattern and
+  start again from step 1.
+- When you start in the middle of the song, or when the loop turns, Tape 8 sends the pattern in force there.
+- Between two markers, you can change patterns by hand on a sequencer. The next marker or the next start takes over again.
+- Two markers in a row with the same number restart nothing.
+- Before the first marker nothing is asked: the sequencers keep their patterns.
+
+The output gives 1 V for P1, 2 V for P2, up to 8 V for P8, and 0 V without a marker. Leave CLK on sixteenth notes: with a
+slower clock, the new pattern would wait for the next pulse.
 
 ## Recording
 
@@ -377,6 +408,7 @@ moving.
 | Output | Role |
 |---|---|
 | CLK, RST, RUN | sync for the sequencers |
+| PATTERN | pattern of the sequencers: 1 V = P1 … 8 V = P8, 0 V = none |
 | AUX 1 and 2 SEND | sends to the effects |
 | TRACKS (POLY) | the eight tracks before the mixer |
 | MASTER | mix, returns and metronome |

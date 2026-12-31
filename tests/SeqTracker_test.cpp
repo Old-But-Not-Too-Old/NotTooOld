@@ -1354,6 +1354,19 @@ static void testMouseRandom() {
     }
 }
 
+// PATTERN input against the song
+static void testPatternInput() {
+    ClkUnit a;
+    const ClkSignals none;
+    a.seq->song[0].row = 3;
+    a.seq->setSong(true);
+    CHECK(a.seq->songOn);
+    a.step(0, true, none, false, false, false, 0.f);
+    CHECK(a.seq->songOn && a.seq->track[0].cur == 2);        // 0 V: the song plays
+    a.step(1, false, none, false, false, false, 1.f);
+    CHECK(!a.seq->songOn && a.all(0) && a.seq->running);
+}
+
 int main() {
     testNotes();
     testTypes();
@@ -1362,6 +1375,7 @@ int main() {
     testControl();
     testSlots();
     testClock();
+    testPatternInput();
     testUndo();
     testGen();
     testKeys();

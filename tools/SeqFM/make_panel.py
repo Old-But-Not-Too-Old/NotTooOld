@@ -99,18 +99,18 @@ pos["DISPLAY_SIZE"] = (DISP_W, DISP_H)
 rect(1.5, ZONE_TOP, W - 3.0, H - ZONE_TOP - 1.5, ZONE)
 
 # row A: transport, tempo, volume | clock inputs | clock outputs
-text("PLAY", 12.0, ROW_A - 6.4, size=SMALL)
-comp("button", "PLAY", 12.0, ROW_A, 3.0)
-text("BPM", 25.5, ROW_A - 6.4, size=SMALL)
-comp("knob", "BPM", 25.5, ROW_A, 4.0)
-text("VOLUME", 39.0, ROW_A - 6.4, size=SMALL)
-comp("knob", "VOLUME", 39.0, ROW_A, 4.0)
-IX = [56.0, 68.0, 80.0]
-rect(IX[0] - 6.4, ROW_A - 9.8, IX[2] - IX[0] + 12.8, 19.2, OUTBOX, stroke=GREY)
-for x, lab, ident in zip(IX, ("CLK", "RST", "RUN"), ("CLOCK_IN", "RESET_IN", "RUN_IN")):
+text("PLAY", 7.6, ROW_A - 6.4, size=SMALL)
+comp("button", "PLAY", 7.6, ROW_A, 3.0)
+text("BPM", 18.4, ROW_A - 6.4, size=SMALL)
+comp("knob", "BPM", 18.4, ROW_A, 4.0)
+text("VOLUME", 31.0, ROW_A - 6.4, size=SMALL)
+comp("knob", "VOLUME", 31.0, ROW_A, 4.0)
+IX = [46.0, 57.0, 68.0, 79.0]
+rect(IX[0] - 6.0, ROW_A - 9.8, IX[3] - IX[0] + 12.0, 19.2, OUTBOX, stroke=GREY)
+for x, lab, ident in zip(IX, ("CLK", "RST", "RUN", "PAT"), ("CLOCK_IN", "RESET_IN", "RUN_IN", "PATTERN_IN")):
     jack(ident, lab, x, ROW_A)
-text("IN", IX[1], ROW_A + 7.8, size=CAPTION, color=GREY, weight="normal")
-comp("led", "LED_PLAY", 12.0, ROW_A + 6.2, 0.9)
+text("IN", (IX[0] + IX[3]) / 2, ROW_A + 7.8, size=CAPTION, color=GREY, weight="normal")
+comp("led", "LED_PLAY", 7.6, ROW_A + 6.2, 0.9)
 
 CX = [100.0, 112.0, 124.0]
 rect(CX[0] - 6.4, ROW_A - 9.8, CX[2] - CX[0] + 12.8, 19.2, OUTBOX, stroke=ORANGE)

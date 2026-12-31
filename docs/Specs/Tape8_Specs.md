@@ -127,6 +127,7 @@ La souris agit dans l'écran central.
 | CLOCK | doubles croches ; menu : noires, croches, 24 PPQN |
 | RESET | trigger au départ de la lecture |
 | RUN | 10 V pendant la lecture et l'enregistrement |
+| PATTERN | pattern en vigueur : 1 V = P1 … 8 V = P8, 0 V = aucun marqueur avant |
 | AUX 1 et 2 SEND, RETURN | stéréo ; un retour où seule L est branchée est mono |
 | TRACKS (POLY) L, R | les 8 pistes avant le mixage, sur 8 canaux |
 | MASTER OUT | mix, retours et métronome |
@@ -135,6 +136,7 @@ RET 1, RET 2 et MASTER règlent les niveaux des retours et de la sortie.
 
 ## Synchronisation des séquenceurs
 - Au départ, après un arrêt ou un déplacement de la tête : RUN et RESET, puis **2 ms plus tard** le premier CLOCK, exactement au début de la mesure. Beaucoup de séquenceurs ignorent une horloge arrivée en même temps qu'un RESET.
+- **Marqueurs de pattern** (`Mark`, position en doubles croches) : dans `Song`, l'annulation et le patch (`patterns`), confiés au thread audio par `AutoSet`. PATTERN change 2 ms avant le marqueur, comme RESET, et de même au retour de boucle (`followMarks`). Côté Seq* (`seqclock::Transport`) : une nouvelle valeur met toutes les pistes sur le pattern et arme le pas 1 pour l'impulsion suivante ; tout départ et tout RST le remettent.
 - Reprise après une pause : pas de RESET, les séquenceurs continuent.
 - Pas d'horloge pendant le décompte : les séquenceurs partent au premier temps enregistré.
 - Déplacer la tête pendant la lecture : silence de 2 ms, RESET, puis reprise.

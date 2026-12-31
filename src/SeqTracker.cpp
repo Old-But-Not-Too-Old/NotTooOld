@@ -53,7 +53,7 @@ struct TrkOutRing {
 
 struct SeqTracker : Module {
     enum ParamId { PLAY_PARAM, BPM_PARAM, PARAMS_LEN };
-    enum InputId { CLOCK_INPUT, RESET_INPUT, RUN_INPUT, FILL_INPUT, ENUMS(CV_INPUT, 8), INPUTS_LEN };
+    enum InputId { CLOCK_INPUT, RESET_INPUT, RUN_INPUT, FILL_INPUT, ENUMS(CV_INPUT, 8), PATTERN_INPUT, INPUTS_LEN };   // new ones at the end: patches
     enum OutputId { ENUMS(X_OUTPUT, trk::kTracks), ENUMS(Y_OUTPUT, trk::kTracks),
                     UNUSED_OUTPUT,           // was the metronome: keeps the numbers of the next ones (patches)
                     CLOCK_OUTPUT, RESET_OUTPUT, RUN_OUTPUT, OUTPUTS_LEN };   // new ones at the end: patches
@@ -100,6 +100,7 @@ struct SeqTracker : Module {
         configInput(RESET_INPUT, "Reset (back to line 1)");
         configInput(RUN_INPUT, "Run (gate: high = play; pause if RST is plugged too)");
         configInput(FILL_INPUT, "Fill (gate)");
+        configInput(PATTERN_INPUT, "Pattern (1 V = P1 ... 8 V = P8, all tracks, from line 1 at once; replaces the song)");
         for (int i = 0; i < 8; i++) configInput(CV_INPUT + i, string::f("CV %d (command CV%d)", i + 1, i + 1));
         for (int t = 0; t < trk::kTracks; t++) {
             configOutput(X_OUTPUT + t, string::f("Track %d X (NOTE: V/oct, DRUM: trig, MOD: CV)", t + 1));
@@ -319,7 +320,8 @@ struct SeqTracker : Module {
         }
         if (transport.process(seq, toggle, inputs[RUN_INPUT].isConnected(), inputs[RUN_INPUT].getVoltage(),
                               inputs[RESET_INPUT].isConnected(), inputs[RESET_INPUT].getVoltage(),
-                              inputs[CLOCK_INPUT].isConnected(), inputs[CLOCK_INPUT].getVoltage())) {
+                              inputs[CLOCK_INPUT].isConnected(), inputs[CLOCK_INPUT].getVoltage(),
+                              inputs[PATTERN_INPUT].isConnected(), inputs[PATTERN_INPUT].getVoltage())) {
             clockOut.restart();
             resetPulse.trigger(0.005f);
         }
@@ -1124,7 +1126,7 @@ struct SeqTrackerWidget : ModuleWidget {
         addChild(createLightCentered<SmallLight<GreenLight>>(mm(L::LED_PLAY), module, SeqTracker::PLAY_LIGHT));
         addParam(createParamCentered<RoundBlackKnob>(mm(L::BPM), module, SeqTracker::BPM_PARAM));
         static const L::Pos in[SeqTracker::INPUTS_LEN] = {L::CLOCK_IN, L::RESET_IN, L::RUN_IN, L::FILL_IN,
-            L::CV1, L::CV2, L::CV3, L::CV4, L::CV5, L::CV6, L::CV7, L::CV8};
+            L::CV1, L::CV2, L::CV3, L::CV4, L::CV5, L::CV6, L::CV7, L::CV8, L::PATTERN_IN};
         for (int i = 0; i < SeqTracker::INPUTS_LEN; i++) addInput(createInputCentered<PJ301MPort>(mm(in[i]), module, i));
         static const L::Pos x[8] = {L::X1, L::X2, L::X3, L::X4, L::X5, L::X6, L::X7, L::X8};
         static const L::Pos y[8] = {L::Y1, L::Y2, L::Y3, L::Y4, L::Y5, L::Y6, L::Y7, L::Y8};

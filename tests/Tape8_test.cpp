@@ -2066,6 +2066,114 @@ static int soak(double minutes, double speed) {
 	return bad || r.e->lostRec.load() || r.e->lostPlay.load() ? 1 : 0;
 }
 
+// Pattern markers: PATTERN output, 2 ms before the clock of the marker, like RESET
+static void testPatterns() {
+	Song s;
+	s.setMark(32, 2);
+	s.setMark(0, 1);
+	s.setMark(64, 12);
+	CHECK(s.marks.size() == 3 && s.marks[0] == Mark(0, 1) && s.marks[1] == Mark(32, 2) && s.marks[2] == Mark(64, 8));
+	CHECK(s.markAt(31)->pattern == 1 && s.markAt(32)->pattern == 2 && s.markAt(999)->pattern == 8);
+	const Snapshot before = s.snapshot();
+	s.moveMark(0, 48);
+	CHECK(!s.markAt(10) && s.marks.size() == 3 && s.marks[1] == Mark(48, 1));
+	CHECK(!before.same(s.snapshot()) && before.sameClips(s.snapshot()));
+	s.moveMark(48, 32);  // onto another one: replaces it
+	CHECK(s.marks.size() == 2 && s.marks[0] == Mark(32, 1));
+	s.moveMark(33, 5);
+	s.removeMark(33);
+	CHECK(s.marks.size() == 2);
+	s.restore(before);
+	CHECK(s.marks.size() == 3 && s.marks[0].at == 0);
+
+	for (bool reset : {false, true}) {
+		Rig r(127.3);
+		Grid g(SR, 127.3, 4);
+		auto mark = [&](int at, int p) {
+			std::lock_guard<std::mutex> lock(r.e->mx);
+			r.e->song.setMark(at, p);
+		};
+		CHECK(r.e->patternOut == 0);
+		mark(4, 1);
+		mark(9, 5);
+		mark(16, 2);
+		r.idle();
+		CHECK(r.e->patternOut == 0);  // nothing before the first
+		// (sixteenth where it is heard, pattern) for each change while it rolls
+		int64_t from = -1;
+		std::vector<std::pair<int64_t, int>> seen;
+		int last = 0;
+		auto run = [&](int64_t n) {
+			for (int64_t i = 0; i < n; ++i) {
+				r.step();
+				if (from < 0 && r.e->clockOut)
+					from = i;
+				if (r.e->patternOut != last)
+					seen.push_back(std::make_pair(i, last = r.e->patternOut));
+			}
+		};
+		r.e->press(CMD_PLAY);
+		run(g.line(20, 4));
+		CHECK(seen.size() == 3);
+		const int at[3] = {4, 9, 16}, pat[3] = {1, 5, 2};
+		for (size_t i = 0; i < seen.size() && i < 3; ++i)
+			CHECK(seen[i].second == pat[i] && seen[i].first + 96 - from == g.line(at[i], 4));
+		// a pause changes nothing; a jump gives what is in force there
+		r.e->press(CMD_PLAY);
+		r.idle(6000);
+		CHECK(r.state() == TR_STOPPED && r.e->patternOut == 2);
+		r.e->requestSeek(g.line(10, 4));
+		r.idle();
+		CHECK(r.e->patternOut == 5);
+		r.e->requestSeek(g.line(16, 4));  // exactly there
+		r.idle();
+		CHECK(r.e->patternOut == 2);
+		r.e->requestSeek(0);
+		r.idle();
+		CHECK(r.e->patternOut == 0);
+		// loop 4..18: back to P1 when it turns, 2 ms before
+		r.e->loopFrom.store(4);
+		r.e->loopTo.store(18);
+		r.e->loopOn.store(true);
+		r.e->loopReset.store(reset);
+		r.e->requestSeek(g.line(4, 4));
+		r.idle();
+		CHECK(r.e->patternOut == 1);
+		seen.clear();
+		from = -1;
+		last = 1;
+		r.e->press(CMD_PLAY);
+		run(g.line(18, 4) * 2);
+		const int64_t len = g.line(18, 4) - g.line(4, 4);
+		CHECK(seen.size() >= 6);
+		for (size_t i = 0; i < seen.size() && i < 6; ++i) {
+			const int64_t turn = (int64_t)(i / 3) * len - g.line(4, 4);
+			const int a[3] = {9, 16, 18}, p[3] = {5, 2, 1};
+			CHECK(seen[i].second == p[i % 3] && seen[i].first + 96 - from == turn + g.line(a[i % 3], 4));
+		}
+		// moved while it plays, then the tempo: a marker keeps its place in bars
+		r.e->press(CMD_STOP);
+		r.idle(6000);
+		r.e->loopOn.store(false);
+		r.e->wantBpm.store(90.f);
+		r.e->requestSeek(0);
+		r.idle();
+		g = Grid(SR, 90.0, 4);
+		seen.clear();
+		from = -1;
+		last = 0;
+		r.e->press(CMD_PLAY);
+		run(g.line(2, 4));
+		mark(4, 7);
+		int64_t n = 0;
+		while (r.e->patternOut != 7 && n < 200000) {
+			r.step();
+			++n;
+		}
+		CHECK(std::llabs(r.e->posA.load() + 96 - g.line(4, 4)) <= 32);
+	}
+}
+
 int main(int argc, char** argv) {
 	if (argc > 1 && std::string(argv[1]) == "soak") {
 		if (argc > 4)
@@ -2078,7 +2186,8 @@ int main(int argc, char** argv) {
 	    {"stop", testStop}, {"punch", testPunch}, {"slow", testSlowDisk}, {"errors", testErrors}, {"tempo", testTempo},
 	    {"monitor", testMonitor}, {"edit", testEdit}, {"live", testLiveEdit}, {"loop", testLoop}, {"delay", testDelay},
 	    {"mix", testMix}, {"files", testFiles}, {"arm", testArm}, {"gain", testGainHome}, {"curves", testCurves}, {"auto", testAutomation}, {"pitch", testPitch},
-	    {"fine", testLoopFine}, {"group", testGroup}, {"loud", testLoudness}, {"channels", testChannels}, {"simplify", testSimplify}, {"bounce", testBounce}};
+	    {"fine", testLoopFine}, {"group", testGroup}, {"loud", testLoudness}, {"channels", testChannels}, {"simplify", testSimplify}, {"bounce", testBounce},
+	    {"patterns", testPatterns}};
 	int first = 1;
 	if (argc > 2 && std::string(argv[1]) == "-d") {
 		gFolder = argv[2];

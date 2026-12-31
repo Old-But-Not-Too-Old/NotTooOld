@@ -70,6 +70,7 @@ Au programme :
 | **BPM** | Tempo, 30 à 300 BPM (lié au réglage BPM de la page SETUP : le dernier touché l'emporte) |
 | **VOLUME** | Volume principal (lié au réglage MAIN de la page SETUP) |
 | **CLK / RST / RUN** (entrées) | Pour suivre un autre module : horloge, retour au pas 1, gate de lecture (§ 13) |
+| **PAT** (entrée) | Choisit le pattern de toutes les pistes : 1 V = pattern 1 … 8 V = pattern 8 (§ 13) |
 | **CLK / RST / RUN** (sorties) | Horloge (cadence au menu), impulsion au retour au pas 1, gate de lecture (§ 13) |
 | **A à H** | Une sortie mono par piste. **Une sortie branchée retire sa piste du mix principal** |
 | **MAIN L / R** | Mix stéréo (±5 V, saturation douce au-delà) |
@@ -834,6 +835,11 @@ sorties du module peuvent à leur tour en piloter un troisième, et ainsi de sui
 - **RST** : retour au pas 1, joué à l'impulsion suivante si CLK est branché.
 - **RUN et RST branchés ensemble** : RUN devient **pause / reprise**, et seul RST ramène au début. Après une pause
   du maître, le module reprend là où il en était.
+
+**PAT : le pattern choisi par le maître.** Un magnétophone comme Tape 8, ou toute tension fixe, peut choisir le pattern :
+1 V = pattern 1, 2 V = pattern 2, jusqu'à 8 V. Une nouvelle valeur met aussitôt **toutes les pistes** sur ce pattern et repart
+du pas 1, sans attendre la fin de la boucle ; les chaînes de patterns sont effacées. Entre deux changements, les patterns restent
+libres sur la grille. Chaque départ et chaque RST remettent le pattern demandé. À 0 V, rien n'est demandé.
 
 Le maître et le module doivent avoir la **même cadence** : 1/16 par défaut des deux côtés.
 

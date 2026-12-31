@@ -19,6 +19,7 @@ HP = 77
 W, H = round(HP * 5.08, 2), 128.5
 BG, ZONE, OUTBOX, SCREEN = "#17181c", "#1f2127", "#0d0e10", "#0b0c0e"
 ORANGE, GREY, WHITE, RED, GREEN = "#ff7a2f", "#6b6f7a", "#e9e9ec", "#ff4a3a", "#4ad66d"
+YELLOW = "#ffd23a"  # pattern markers
 LIGHT = "#b9bcc6"  # secondary text; GREY is for outlines
 QUIET, QUIET_OUT = "#8a8e9a", "#b5693f"  # labels of the jacks
 MIX_R = 361.5      # right edge of the track rows
@@ -28,8 +29,9 @@ KNOB = {"aux1": "#3d8fe0", "aux2": "#a865e0", "pan": "#35b57c", "vol": "#ff7a2f"
 
 # ---------------------------------------------------------------- layout (mm)
 ROW0, ROW = 27.0, 11.65
-SCR = (43.0, 17.0, 318.0, 126.0)      # left, top, right, bottom
-IN_L, IN_R, REC, MUTE, SOLO = 7.0, 16.0, 24.4, 30.7, 37.0
+SCR = (24.2, 17.0, 299.2, 126.0)      # left, top, right, bottom
+IN_L, IN_R = 7.0, 16.6
+REC, MUTE, SOLO = 304.2, 310.4, 316.6
 AUX1, AUX2, PAN, VOL, METER = 324.0, 333.0, 342.0, 351.0, 358.2
 BY, LABEL_Y = 7.2, 14.9
 HEAD_Y, AUTO_Y = 20.4, 23.9           # column titles; automation buttons under them
@@ -88,9 +90,10 @@ for t in range(8):
 rect(SCR[0] - 0.4, SCR[1] - 0.4, SCR[2] - SCR[0] + 0.8, SCR[3] - SCR[1] + 0.8, SCREEN, 1.0, GREY, 0.25)
 
 # ---- other inputs and outputs: a column on the right, as quiet as possible. Outputs in orange.
-IO_X, IO_W, IO_TOP, IO_STEP = W - 26.4, 24.0, 2.0, 15.6
+IO_X, IO_W, IO_TOP, IO_STEP = W - 26.4, 24.0, 1.4, 13.9
 for i, (title, jacks, out) in enumerate([
         (None, [("CLOCK", "CLK"), ("RESET", "RST"), ("RUN", "RUN")], True),
+        (None, [("PATTERN", "PATTERN")], True),
         (None, [("PLAY_IN", "PLAY IN"), ("REC_IN", "REC IN")], False),
         ("AUX 1 SEND", [("SEND1_L", "L"), ("SEND1_R", "R")], True),
         ("AUX 1 RETURN", [("RET1_L", "L"), ("RET1_R", "R")], False),
@@ -104,11 +107,11 @@ for i, (title, jacks, out) in enumerate([
         text(title, IO_X + IO_W / 2, y + 3.0, 2.15, color)
     for k, (ident, name) in enumerate(jacks):
         jx = IO_X + IO_W * (k + 0.5) / len(jacks)
-        jy = y + 8.9
+        jy = y + 8.6
         if title:
             text(name, IO_X + IO_W / 2 + (-1.0 if k == 0 else 1.0), jy + 0.7, 1.9, color)
         else:
-            text(name, jx, y + 3.0, 2.15, color)
+            text(name, jx, y + 3.0, 2.15, YELLOW if ident == "PATTERN" else color)
         pos["OUT_" + ident if out else "IN_" + ident] = (jx, jy)
 
 

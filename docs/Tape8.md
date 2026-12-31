@@ -15,16 +15,17 @@ C'est Tape 8 qui donne le tempo : il pilote les séquenceurs du patch, et tout r
 1. [Premiers pas](#premiers-pas)
 2. [Lire la façade](#lire-la-façade)
 3. [Synchroniser les séquenceurs](#synchroniser-les-séquenceurs)
-4. [Enregistrer](#enregistrer)
-5. [Monter les clips](#monter-les-clips)
-6. [Boucler, et refaire un passage](#boucler-et-refaire-un-passage)
-7. [Mixer](#mixer)
-8. [Automatiser le mixage](#automatiser-le-mixage)
-9. [Importer et exporter](#importer-et-exporter)
-10. [Où sont les fichiers](#où-sont-les-fichiers)
-11. [Entrées et sorties](#entrées-et-sorties)
-12. [Menu](#menu)
-13. [En cas de problème](#en-cas-de-problème)
+4. [Changer de pattern pendant le morceau](#changer-de-pattern-pendant-le-morceau)
+5. [Enregistrer](#enregistrer)
+6. [Monter les clips](#monter-les-clips)
+7. [Boucler, et refaire un passage](#boucler-et-refaire-un-passage)
+8. [Mixer](#mixer)
+9. [Automatiser le mixage](#automatiser-le-mixage)
+10. [Importer et exporter](#importer-et-exporter)
+11. [Où sont les fichiers](#où-sont-les-fichiers)
+12. [Entrées et sorties](#entrées-et-sorties)
+13. [Menu](#menu)
+14. [En cas de problème](#en-cas-de-problème)
 
 ## Premiers pas
 
@@ -48,20 +49,21 @@ et MASTER va vers la carte son (câbles violets).
 |---|---|
 | 1 | transport : START, STOP, PLAY, REC, AUTO, LOOP, métronome (CLICK) et décompte (COUNT-IN) |
 | 2 | position, durée, tempo, état ; à droite, le réglage du tempo |
-| 3 | entrées des huit pistes, armement, mute et solo |
-| 4 | règle : zone de boucle en haut, numéros de mesure et tête de lecture en bas |
-| 5 | les pistes et leurs clips |
+| 3 | entrées des huit pistes |
+| 4 | règle : zone de boucle en haut, numéros de mesure, marqueurs de pattern et tête de lecture en bas |
+| 5 | les pistes : leurs clips, et leur nom à droite |
 | 6 | grille et commandes de montage, vue d'ensemble du morceau |
-| 7 | mixage de chaque piste, et vumètre |
+| 7 | armement, mute, solo et mixage de chaque piste, et vumètre |
 | 8 | niveau des retours d'effet et de la sortie |
 | 9 | entrées et sorties communes |
 
-**Une ligne = une piste**, dans le sens du signal : entrées et boutons à gauche, clips au centre, mixage à
+**Une ligne = une piste**, dans le sens du signal : entrées à gauche, clips au centre, puis nom, boutons et mixage à
 droite. Les boutons **R**, **M** et **S** arment la piste, la coupent ou l'isolent. Les autres entrées et sorties
 sont dans la colonne tout à droite ; les sorties ont leur nom en orange.
 
-En haut, l'afficheur donne la position (mesure, temps, double croche), la durée, le tempo et l'état. Quand il
-reste moins d'une heure d'enregistrement sur le disque, `REC LEFT` indique combien de minutes.
+En haut, l'afficheur donne la position (mesure, temps, double croche), la durée, le tempo et l'état, et le pattern demandé
+aux séquenceurs s'il y a des [marqueurs](#changer-de-pattern-pendant-le-morceau). Quand il
+reste moins d'une heure d'enregistrement sur le disque, `REC LEFT` (ou `MIN LEFT`) indique combien de minutes.
 
 À côté de RET 1, RET 2 et MASTER, un vumètre stéréo montre le niveau **après** le potard. Il passe à l'orange à
 partir de −3 dB, et au rouge pendant deux secondes au-delà de ±10 V : le son sature alors à la carte son.
@@ -82,6 +84,36 @@ Les petits boutons à courbe et le bouton **AUTO** servent à [automatiser le mi
 
 **À savoir :** en partant de la mesure 17, les séquenceurs jouent quand même leur pas 1. Cela ne gêne pas un motif
 court qui tourne en boucle. Une longue séquence qui évolue doit être enregistrée depuis son début.
+
+## Changer de pattern pendant le morceau
+
+Des marqueurs **P1** à **P8**, posés sur la règle, disent aux séquenceurs quel pattern jouer à partir de cet endroit.
+Relier la sortie **PATTERN** à l'entrée **PAT** de SeqFM, SeqTwine, SeqSampler ou SeqTracker, en plus de CLK, RST et RUN.
+
+<p align="center"><img src="img/Tape8_patterns.png" alt="Marqueurs P1, P2, P1 et P3 sur la règle, et menu du clic droit" width="824"></p>
+
+Les marqueurs sont dans la bande des **numéros de mesure**, sous la zone de boucle :
+
+| Geste | Effet |
+|---|---|
+| Clic droit dans la bande | ajoute un marqueur : choisir P1 à P8 |
+| Clic droit sur un marqueur | change son numéro, ou le supprime |
+| Glisser un marqueur | le déplace ; posé sur un autre, il le remplace |
+| Clic sur un marqueur | place la tête dessus |
+
+Ils suivent la grille choisie avec **SNAP** ; avec SNAP sur Off, ou avec Alt, ils avancent par doubles croches. Tout s'annule avec
+**Ctrl+Z**. Un marqueur reste à sa mesure quand on déplace des clips ou quand on change le tempo.
+
+- Le changement tombe **exactement sur le marqueur** : toutes les pistes de tous les séquenceurs reliés passent sur ce
+  pattern et repartent du pas 1.
+- Quand on part du milieu du morceau, ou quand la boucle tourne, Tape 8 envoie le pattern en vigueur à cet endroit.
+- Entre deux marqueurs, on peut changer de pattern à la main sur un séquenceur. Le marqueur suivant ou le prochain départ reprend
+  la main.
+- Deux marqueurs de suite avec le même numéro ne relancent rien.
+- Avant le premier marqueur, rien n'est demandé : les séquenceurs gardent leurs patterns.
+
+La sortie donne 1 V pour P1, 2 V pour P2, jusqu'à 8 V pour P8, et 0 V sans marqueur. Laisser CLK sur les doubles croches :
+avec une horloge plus lente, le nouveau pattern attendrait l'impulsion suivante.
 
 ## Enregistrer
 
@@ -387,6 +419,7 @@ jamais la déplacer.
 | Sortie | Rôle |
 |---|---|
 | CLK, RST, RUN | synchronisation des séquenceurs |
+| PATTERN | pattern des séquenceurs : 1 V = P1 … 8 V = P8, 0 V = aucun |
 | AUX 1 et 2 SEND | départs vers les effets |
 | TRACKS (POLY) | les huit pistes avant le mixage |
 | MASTER | mix, retours et métronome |

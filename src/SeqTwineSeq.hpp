@@ -521,6 +521,7 @@ struct Seq {
         track[i].chainHi = hi;
     }
     void clearChain(int i) { track[i].chainLo = track[i].chainHi = -1; }
+    void allTo(int k) { for (int i = 0; i < kTracks; i++) { clearChain(i); setTarget(i, k); } }
 
     // ------------------------------------------------------------ transport
     double stepSeconds() const { return ck.stepSeconds(bpm); }   // a sixteenth note

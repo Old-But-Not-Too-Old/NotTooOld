@@ -62,7 +62,7 @@ What it offers:
 | **PLAY** | play / stop; the playback starts again from the beginning |
 | **BPM** | tempo, 30 to 300 (the same setting as BPM on the SETUP page) |
 | **MIDI GRID / KNOBS** | LEDs: a message comes from the grid / the knobs |
-| **CLK**, **RST**, **RUN**, **FILL** | clock, back to the start, playback and Fill inputs (§ 16) |
+| **CLK**, **RST**, **RUN**, **PAT**, **FILL** | clock, back to the start, playback, pattern and Fill inputs (§ 16) |
 | **CV 1 to 8** | inputs read by the commands `CV1` to `CV8` (§ 7.6) |
 | **X1–X8**, **Y1–Y8** | two outputs per track; their role depends on the type of the track (§ 4.2) |
 | LEDs above the outputs | type of the track: green NOTE, red DRUM, orange MOD |
@@ -825,6 +825,7 @@ The source of a copy blinks in red; as long as H is held, you can copy to severa
 | **CLK** | external clock; unplugged, the tempo is BPM. One pulse per line or 24 per quarter note (CLKI, SETUP page) |
 | **RST** | all the tracks go back to the start |
 | **RUN** | high gate = play, low = stop, or pause if RST is plugged |
+| **PAT** | chooses the pattern of all the tracks: 1 V = P1 … 8 V = P8 |
 | **FILL** | high gate = Fill, as pad 7 (§ 7.3) |
 | **CV 1–8** | ±5 V, read by the commands `CV1` to `CV8` (§ 7.6); without a command they do nothing |
 
@@ -840,6 +841,11 @@ same name. The outputs of the module can in turn drive a third one, and so on.
 - **RST**: back to line 1, played at the next pulse if CLK is plugged.
 - **RUN and RST both plugged**: RUN becomes **pause / resume**, and only RST goes back to the start. After a pause of
   the master, the module goes on from where it was.
+
+**PAT: the pattern chosen by the master.** A recorder such as Tape 8, or any steady voltage, can choose the pattern: 1 V =
+pattern 1, 2 V = pattern 2, up to 8 V. A new value puts **all the tracks** on that pattern at once and starts again from
+line 1, without waiting for the end of the loop; chains are cleared and SONG mode turns off. In between, patterns can still be changed
+on the grid. Each start and each RST bring back the pattern asked for. At 0 V, nothing is asked.
 
 The master and the module need the **same rate**: 1/16 by default on both sides.
 

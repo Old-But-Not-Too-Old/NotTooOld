@@ -64,7 +64,7 @@ Au programme :
 | **PLAY** | lecture / arrêt ; la lecture repart du début |
 | **BPM** | tempo, 30 à 300 (le même réglage que BPM de la page SETUP) |
 | **MIDI GRID / KNOBS** | LED : un message arrive de la grille / des potards |
-| **CLK**, **RST**, **RUN**, **FILL** | entrées d'horloge, de retour au début, de lecture et de Fill (§ 16) |
+| **CLK**, **RST**, **RUN**, **PAT**, **FILL** | entrées d'horloge, de retour au début, de lecture, de choix du pattern et de Fill (§ 16) |
 | **CV 1 à 8** | entrées lues par les commandes `CV1` à `CV8` (§ 7.6) |
 | **X1–X8**, **Y1–Y8** | deux sorties par piste ; leur rôle dépend du type de la piste (§ 4.2) |
 | LED au-dessus des sorties | type de la piste : verte NOTE, rouge DRUM, orange MOD |
@@ -845,6 +845,7 @@ continue d'avancer en silence.
 | **CLK** | horloge externe ; débranchée, le tempo est BPM. Une impulsion par ligne ou 24 par noire (CLKI, page SETUP) |
 | **RST** | toutes les pistes reviennent au début |
 | **RUN** | gate haute = lecture, basse = arrêt, ou pause si RST est branché |
+| **PAT** | choisit le pattern de toutes les pistes : 1 V = P1 … 8 V = P8 |
 | **FILL** | gate haute = Fill, comme le pad 7 (§ 7.3) |
 | **CV 1–8** | ±5 V, lues par les commandes `CV1` à `CV8` (§ 7.6) ; sans commande, elles ne font rien |
 
@@ -860,6 +861,11 @@ sorties du module peuvent à leur tour en piloter un troisième, et ainsi de sui
 - **RST** : retour à la ligne 1, joué à l'impulsion suivante si CLK est branché.
 - **RUN et RST branchés ensemble** : RUN devient **pause / reprise**, et seul RST ramène au début. Après une pause
   du maître, le module reprend là où il en était.
+
+**PAT : le pattern choisi par le maître.** Un magnétophone comme Tape 8, ou toute tension fixe, peut choisir le pattern :
+1 V = pattern 1, 2 V = pattern 2, jusqu'à 8 V. Une nouvelle valeur met aussitôt **toutes les pistes** sur ce pattern et repart
+de la ligne 1, sans attendre la fin de la boucle ; les chaînes sont effacées et le mode SONG s'éteint. Entre deux changements, les patterns restent
+libres sur la grille. Chaque départ et chaque RST remettent le pattern demandé. À 0 V, rien n'est demandé.
 
 Le maître et le module doivent avoir la **même cadence** : 1/16 par défaut des deux côtés.
 

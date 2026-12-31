@@ -64,6 +64,7 @@ What it offers:
 | **BPM** | Tempo, 30 to 300 BPM (linked to BPM on the SETUP page: the last one moved wins) |
 | **VOLUME** | Main volume (linked to MAIN on the SETUP page) |
 | **CLK / RST / RUN** (inputs) | To follow another module: clock, back to step 1, play gate (§ 14) |
+| **PAT** (input) | Chooses the pattern of all the tracks: 1 V = pattern 1 … 8 V = pattern 8 (§ 14) |
 | **CLK / RST / RUN** (outputs) | Clock (rate in the menu), pulse at the return to step 1, play gate (§ 14) |
 | **MAIN L / R** | Stereo mix (±5 V, soft saturation beyond) |
 | **A to H** | One mono output per track. **A patched output takes its track out of the main mix** |
@@ -853,6 +854,11 @@ same name. The outputs of the module can in turn drive a third one, and so on.
 - **RST**: back to step 1, played at the next pulse if CLK is plugged.
 - **RUN and RST both plugged**: RUN becomes **pause / resume**, and only RST goes back to the start. After a pause of
   the master, the module goes on from where it was.
+
+**PAT: the pattern chosen by the master.** A recorder such as Tape 8, or any steady voltage, can choose the pattern: 1 V =
+pattern 1, 2 V = pattern 2, up to 8 V. A new value puts **all the tracks** on that pattern at once and starts again from
+step 1, without waiting for the end of the loop; pattern chains are cleared. In between, patterns can still be changed
+on the grid. Each start and each RST bring back the pattern asked for. At 0 V, nothing is asked.
 
 The master and the module need the **same rate**: 1/16 by default on both sides.
 

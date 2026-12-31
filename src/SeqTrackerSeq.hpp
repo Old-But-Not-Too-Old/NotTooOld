@@ -308,6 +308,7 @@ struct Seq {
         return -1;
     }
     double nextBar() const { return barT0 + (std::floor((t - barT0) / 16.0 + kEps) + 1.0) * 16.0; }
+    void allTo(int k) { setSong(false); launchRow(k); }    // PATTERN input: it replaces the song
     void setSong(bool on) {
         if (on && songFind(0) < 0) on = false;
         songOn = on;

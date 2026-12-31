@@ -216,12 +216,22 @@ inline Curve writeMute(const Curve& c, double t, float v, float manual) {
 }  // namespace curve
 
 // ------------------------------------------------------------------ audio thread
+// A pattern of the sequencers starts here (PATTERN output): in sixteenth notes, so it follows the tempo
+struct Mark {
+	int at = 0, pattern = 1;  // pattern: 1 to 8
+	Mark() {}
+	Mark(int a, int p) : at(a), pattern(p) {}
+	bool operator==(const Mark& m) const { return at == m.at && pattern == m.pattern; }
+};
+static const int PATTERNS = 8;
+
 // The curves as the audio thread sees them: never changed once handed over
 struct AutoSet {
 	Curve c[AUTO_TRACKS][AUTOS];
 	uint32_t written = 0;  // gestures already in it
 	// Where each track has clips (samples, in order): an armed track is heard in between
 	std::vector<std::pair<int64_t, int64_t>> busy[AUTO_TRACKS];
+	std::vector<Mark> marks;
 
 	bool clipAt(int t, int64_t pos) const {
 		const std::vector<std::pair<int64_t, int64_t>>& v = busy[t];

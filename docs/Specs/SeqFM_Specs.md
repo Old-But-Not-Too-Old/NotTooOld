@@ -102,7 +102,7 @@ Toile 240 × 140, règles de SeqSampler § 6. Zone graphique selon la page :
 
 # 5. Entrées, sorties, façade
 
-28 HP. Rangée A : PLAY, BPM, VOLUME, entrée RUN, sorties CLOCK / RESET / RUN. Rangée B : sorties des pistes A–H, MAIN L / R. Écran 120 × 70 mm.
+28 HP. Rangée A : PLAY, BPM, VOLUME, entrées CLOCK / RESET / RUN / PATTERN, sorties CLOCK / RESET / RUN. Rangée B : sorties des pistes A–H, MAIN L / R. Écran 120 × 70 mm.
 
 # 6. Sauvegarde
 

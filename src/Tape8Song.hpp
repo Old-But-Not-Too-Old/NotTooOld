@@ -206,6 +206,7 @@ inline bool has(const Ids& ids, uint32_t id) { return std::find(ids.begin(), ids
 struct Snapshot {
 	std::vector<Clip> clips[TRACKS];
 	Curve autos[TRACKS][AUTOS];
+	std::vector<Mark> marks;
 	uint32_t rate = 0;
 	double bpm = 0.0;  // 0 = unchanged
 	bool sameClips(const Snapshot& s) const {
@@ -215,6 +216,8 @@ struct Snapshot {
 		return true;
 	}
 	bool same(const Snapshot& s) const {
+		if (!(marks == s.marks))
+			return false;
 		for (int t = 0; t < TRACKS; ++t) {
 			if (!(clips[t] == s.clips[t]))
 				return false;
@@ -228,6 +231,7 @@ struct Snapshot {
 
 struct Song {
 	Track tracks[TRACKS];
+	std::vector<Mark> marks;  // in order, one per position; they stay where they are when clips move
 	uint32_t rate = 0;       // sample rate of the project, 0 = nothing recorded yet
 	std::string folder;      // audio folder, empty = nothing recorded yet
 	uint32_t version = 1;    // changes with every edit
@@ -528,6 +532,7 @@ struct Song {
 		for (int t = 0; t < TRACKS; ++t)
 			for (int p = 0; p < AUTOS; ++p)
 				s.autos[t][p] = tracks[t].autos[p];
+		s.marks = marks;
 		s.rate = rate;
 		return s;
 	}
@@ -537,8 +542,38 @@ struct Song {
 		for (int t = 0; t < TRACKS; ++t)
 			for (int p = 0; p < AUTOS; ++p)
 				tracks[t].autos[p] = s.autos[t][p];
+		marks = s.marks;
 		rate = s.rate;
 		++version;
+	}
+	// ---- pattern markers
+	// The one in force at a sixteenth note, NULL before the first
+	const Mark* markAt(int at) const {
+		const Mark* m = NULL;
+		for (const Mark& k : marks)
+			if (k.at <= at)
+				m = &k;
+		return m;
+	}
+	void removeMark(int at) {
+		marks.erase(std::remove_if(marks.begin(), marks.end(), [at](const Mark& m) { return m.at == at; }), marks.end());
+		++version;
+	}
+	void setMark(int at, int pattern) {  // replaces the one that was there
+		at = std::max(0, at);
+		removeMark(at);
+		size_t i = 0;
+		while (i < marks.size() && marks[i].at < at)
+			++i;
+		marks.insert(marks.begin() + (std::ptrdiff_t)i, Mark(at, std::max(1, std::min(PATTERNS, pattern))));
+	}
+	void moveMark(int from, int to) {
+		const Mark* m = markAt(from);
+		if (!m || m->at != from || to == from)
+			return;
+		const int p = m->pattern;
+		removeMark(from);
+		setMark(to, p);
 	}
 	void removeClips() {
 		for (int t = 0; t < TRACKS; ++t)

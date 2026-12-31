@@ -9,11 +9,16 @@ struct ClkUnit {
     int rate = 0, rstLeft = 0;                  // resolution of the CLK output
     ClkSignals out;
     std::vector<std::pair<long, int>> hits;     // sample, step
+    bool all(int k) const {                     // every track plays pattern k, and stays on it
+        for (int i = 0; i < kTracks; i++)
+            if (seq->track[i].cur != k || seq->track[i].target != k || seq->track[i].chained()) return false;
+        return true;
+    }
     long pulses = 0;
     ClkUnit() { clkPrepare(*seq); }
-    // c, r, u: cables CLK, RST, RUN plugged
-    void step(long n, bool toggle, const ClkSignals& in, bool c, bool r, bool u) {
-        if (tr.process(*seq, toggle, u, u ? in.run : 0.f, r, r ? in.rst : 0.f, c, c ? in.clk : 0.f)) { co.restart(); rstLeft = 240; }
+    // c, r, u: cables CLK, RST, RUN plugged; pat: PATTERN input in volts, < 0 = no cable
+    void step(long n, bool toggle, const ClkSignals& in, bool c, bool r, bool u, float pat = -1.f) {
+        if (tr.process(*seq, toggle, u, u ? in.run : 0.f, r, r ? in.rst : 0.f, c, c ? in.clk : 0.f, pat >= 0.f, pat)) { co.restart(); rstLeft = 240; }
         const int s = clkRun(*seq);
         if (s >= 0) hits.push_back(std::make_pair(n, s));
         const float was = out.clk;
@@ -125,5 +130,66 @@ static void testClock() {
         CHECK(b.hits.size() >= 65);
         for (size_t i = 0; i < b.hits.size(); i++) CHECK(b.hits[i].second == (int)i % 16);
         CHECK(std::labs(a.hits.back().first - b.hits.back().first) <= 2);
+    }
+    CHECK(seqclock::patternOf(0.f) == 0 && seqclock::patternOf(1.f) == 1 && seqclock::patternOf(7.8f) == 8 && seqclock::patternOf(2.5f) == 0 &&
+          seqclock::patternOf(9.f) == 0 && seqclock::patternOf(-1.f) == 0);
+    {   // PATTERN, internal tempo: at once, all the tracks, from step 1; free in between
+        ClkUnit a;
+        long n = 0;
+        a.step(n++, false, none, false, false, false, 3.f);
+        CHECK(a.all(2) && !a.seq->running);                  // stopped: ready
+        a.step(n++, false, none, false, false, false, 0.f);
+        a.step(n++, false, none, false, false, false, 1.f);
+        CHECK(a.all(0));
+        a.seq->setChain(1, 0, 3);
+        a.step(n++, true, none, false, false, false, 1.f);
+        CHECK(a.seq->running && a.all(0));                   // the start gives the pattern again, the chain is gone
+        a.hits.clear();
+        for (int i = 0; i < 6000 * 5 + 100; i++) a.step(n++, false, none, false, false, false, 1.f);
+        CHECK(a.hits.size() == 5 && a.hits.back().second == 5);
+        a.seq->setChain(1, 0, 3);
+        for (int i = 0; i < 100; i++) a.step(n++, false, none, false, false, false, 1.f);
+        CHECK(a.seq->track[1].chained());                    // nothing new asked: changed by hand
+        a.step(n++, false, none, false, false, false, 1.5f);
+        a.step(n++, false, none, false, false, false, 0.f);
+        CHECK(a.seq->track[1].chained());                    // not an order
+        a.out.rst = 0.f;
+        a.step(n++, false, none, false, false, false, 5.f);
+        CHECK(a.all(4) && a.seq->running && a.out.rst > 0.f);   // the RST output follows
+        a.step(n++, false, none, false, false, false, 1.f);
+        CHECK(a.all(0) && a.hits.back().second == 0);
+        a.seq->allTo(2);
+        a.step(n++, false, none, false, false, false);       // cable removed: nothing moves
+        CHECK(a.seq->running && a.seq->track[3].target == 2);
+        a.step(n++, false, none, false, false, false, 1.f);  // plugged again
+        CHECK(a.all(0));
+    }
+    {   // PATTERN with CLK, RST and RUN: 2 ms before the pulse; a pause keeps what is played
+        ClkUnit b;
+        ClkSignals in;
+        const long st = 5000, lead = 96;
+        bool armed = false;
+        for (long n = 0; n < 60 * st; n++) {
+            const long k = n / st;                           // P1 from pulse 0, P2 from 21, P1 from 40
+            in.run = 10.f;
+            in.rst = n < 48 ? 10.f : 0.f;
+            in.clk = n >= lead && (n - lead) % st < 48 ? 10.f : 0.f;
+            const float pat = n < 21 * st ? 1.f : n < 40 * st ? 2.f : 1.f;
+            b.step(n, false, in, true, true, true, pat);
+            if (n == 21 * st) armed = b.all(1) && !b.seq->playing();
+            if (n == 30 * st) CHECK(b.all(1) && b.seq->playing());
+            (void)k;
+        }
+        CHECK(armed);
+        std::vector<std::pair<long, int>> p1;                // track 1 has steps in P1 only
+        for (const auto& h : b.hits) if (h.first >= 40 * st) p1.push_back(h);
+        CHECK(b.hits.size() == 21 + 20 && p1.size() == 20);
+        for (size_t i = 0; i < p1.size(); i++) CHECK(p1[i].second == (int)i % 16 && p1[i].first == (long)(40 + i) * st + lead);
+        b.seq->setTarget(2, 6);
+        in.run = 0.f; b.step(0, false, in, true, true, true, 1.f);
+        in.run = 10.f; b.step(1, false, in, true, true, true, 1.f);
+        CHECK(b.seq->running && b.seq->track[2].target == 6);   // pause: the change made by hand stays
+        in.rst = 10.f; b.step(2, false, in, true, true, true, 1.f);
+        CHECK(b.all(0));                                        // RST: the pattern asked for
     }
 }

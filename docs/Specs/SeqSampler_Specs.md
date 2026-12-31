@@ -380,7 +380,7 @@ Tests (`testSampling`) : prise manuelle et au seuil (avec les 10 ms d'avant), ar
 
 - Façade 28 HP générée par `tools/SeqSampler/make_panel.py` (`res/SeqSampler.svg/.png`, `src/SeqSamplerLayout.hpp`) : écran 120 × 70 mm en haut, rangée PLAY, BPM, VOLUME, RUN, CLOCK, RESET, RUN, MAIN L / R, puis rangée des 8 sorties A–H et des entrées IN L / R. BPM et VOLUME de la façade et ceux de la page SETUP restent liés : le dernier touché l'emporte.
 - Contrôles : PLAY / STOP (bouton à LED), BPM, VOLUME ; LED d'activité MIDI GRID et KNOBS. Sans contrôleur, le module joue les patterns enregistrés.
-- Entrées : RUN (gate), **IN L, IN R** (V3 : sampling ; IN L seule = source mono ; ±5 V = pleine échelle).
+- Entrées : CLOCK, RESET, RUN (gate), PATTERN (1 V = pattern 1 … 8 V = pattern 8), **IN L, IN R** (V3 : sampling ; IN L seule = source mono ; ±5 V = pleine échelle).
 - Façade V3 : prises IN L / IN R dans un cadre gris « SAMPLING IN » sous MAIN ; LED MIDI GRID / KNOBS en haut à droite, à côté du titre ; textes hors écran agrandis (libellés 2,5 mm, légendes et sous-titre 2,2 mm), titre inchangé.
 - Sorties : MAIN L, MAIN R (±5 V, saturation douce au-delà) ; **8 sorties individuelles** A–H ; CLOCK (impulsions de 5 ms au plus, cadence de la page SETUP : 1/16, 1/8, 1/4, 24 ou 48 PPQ), RESET (impulsion au PLAY), RUN (gate).
 - **Sortie individuelle** : mono, après l'enveloppe d'amplitude, l'overdrive et le niveau MIX de la piste, avant le panoramique et les envois ; **branchée, la piste quitte le mix principal et les effets**.

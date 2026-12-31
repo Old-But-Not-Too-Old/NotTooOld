@@ -25,6 +25,7 @@ Séquenceur CV / gate à **8 pistes dans l'esprit d'un tracker**, pour VCV Rack 
 | CLOCK | horloge externe ; non branchée : tempo interne. Résolution au menu : 1 impulsion par ligne (défaut) ou 24 PPQN |
 | RESET | retour à la première ligne |
 | RUN | gate : niveau haut = lecture |
+| PATTERN | 1 V = P1 … 8 V = P8 : toutes les pistes, ligne 1, tout de suite ; éteint SONG |
 | FILL | gate (ou pad 7 du LaunchControl tenu) : active les lignes conditionnées par le Fill (`CND FIL`) |
 | CV 1–8 | ±5 V, lues par les commandes `CV1` à `CV8` (§ 4) |
 

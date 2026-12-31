@@ -7,6 +7,9 @@
 //   - RST: back to step 1 (when following a clock: played at the next pulse);
 //   - RUN and RST both plugged: RUN pauses and goes on from the same place, only RST rewinds. This is
 //     what Tape 8 sends: a pause without RST, RST at each start.
+//   - PATTERN: 1 V to 8 V = pattern 1 to 8 for all the tracks. A new value starts it at once from step 1
+//     (when following a clock: at the next pulse), and every start or RST puts that pattern back; in
+//     between, the patterns are free. Other voltages: no order.
 // All the masters send RST and CLK on the same sample or RST just before.
 #pragma once
 #include <cmath>
@@ -88,25 +91,45 @@ struct Edge {
     }
 };
 
-// S: a sequencer with running, paused, start(), stop(), pause(), resume(), reset(), setExternal()
-// and clockIn(). One call per sample, before the sequencer; true: the playback went back to step 1.
+inline int patternOf(float v) {                 // 1 to 8, 0 = no order
+    const int n = (int)std::floor(v + 0.5f);
+    return n >= 1 && n <= 8 && std::fabs(v - n) < 0.3f ? n : 0;
+}
+
+// S: a sequencer with running, paused, start(), stop(), pause(), resume(), reset(), setExternal(),
+// clockIn() and allTo(pattern from 0). One call per sample, before the sequencer; true: the playback went back to step 1.
 struct Transport {
     Edge clk, rst;
     bool runSeen = false, runWas = false;
+    int pattern = 0;                    // PATTERN input: the one asked for, 0 = none
     template <class S>
-    bool process(S& seq, bool toggle, bool runOn, float run, bool rstOn, float rstV, bool clkOn, float clkV) {
+    void start(S& seq) {
+        if (pattern) seq.allTo(pattern - 1);
+        seq.start();
+    }
+    template <class S>
+    void reset(S& seq) {
+        if (pattern) seq.allTo(pattern - 1);
+        seq.reset();
+    }
+    template <class S>
+    bool process(S& seq, bool toggle, bool runOn, float run, bool rstOn, float rstV, bool clkOn, float clkV,
+                 bool patOn = false, float patV = 0.f) {
         bool rewound = false;
         seq.setExternal(clkOn);
+        const int asked = patOn ? patternOf(patV) : 0;
+        const bool change = asked && asked != pattern;
+        pattern = asked;
         if (toggle) {                                   // PLAY button, arrow of the controller
             if (seq.running) seq.stop();
-            else { seq.start(); rewound = true; }
+            else { start(seq); rewound = true; }
         }
         if (runOn) {
             const bool high = runWas && runSeen ? run > 0.1f : run >= 1.f;
             if (!runSeen || high != runWas) {
                 if (high && !seq.running) {
                     if (rstOn && seq.paused) seq.resume();
-                    else { seq.start(); rewound = true; }
+                    else { start(seq); rewound = true; }
                 } else if (!high && seq.running) {
                     if (rstOn) seq.pause();
                     else seq.stop();
@@ -115,7 +138,7 @@ struct Transport {
             runWas = high;
         }
         runSeen = runOn;
-        if (rst.process(rstV)) { seq.reset(); rewound = true; }
+        if (rst.process(rstV) || (change && !rewound)) { reset(seq); rewound = true; }
         if (clk.process(clkV)) seq.clockIn();
         return rewound;
     }

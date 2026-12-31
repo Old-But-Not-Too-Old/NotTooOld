@@ -100,13 +100,13 @@ pos["DISPLAY_SIZE"] = (DISP_W, DISP_H)
 rect(1.5, ZONE_TOP, W - 3.0, H - ZONE_TOP - 1.5, ZONE)
 
 # row A: transport, tempo, inputs
-text("PLAY", 8.0, ROW_A - 5.6, size=SMALL)
-comp("button", "PLAY", 8.0, ROW_A, 3.0)
-comp("led", "LED_PLAY", 13.2, ROW_A - 3.6, 0.9)
-text("BPM", 20.0, ROW_A - 5.6, size=SMALL)
-comp("knob", "BPM", 20.0, ROW_A, 4.0)
-IX = [31.6 + 9.3 * i for i in range(12)]
-for i, (lab, ident) in enumerate([("CLK", "CLOCK_IN"), ("RST", "RESET_IN"), ("RUN", "RUN_IN"), ("FILL", "FILL_IN")]
+text("PLAY", 7.4, ROW_A - 5.6, size=SMALL)
+comp("button", "PLAY", 7.4, ROW_A, 3.0)
+comp("led", "LED_PLAY", 11.8, ROW_A - 3.6, 0.9)
+text("BPM", 16.8, ROW_A - 5.6, size=SMALL)
+comp("knob", "BPM", 16.8, ROW_A, 4.0)
+IX = [26.6 + 9.0 * i for i in range(13)]
+for i, (lab, ident) in enumerate([("CLK", "CLOCK_IN"), ("RST", "RESET_IN"), ("RUN", "RUN_IN"), ("PAT", "PATTERN_IN"), ("FILL", "FILL_IN")]
                                  + [("CV%d" % n, "CV%d" % n) for n in range(1, 9)]):
     jack(ident, lab, IX[i], ROW_A)
 

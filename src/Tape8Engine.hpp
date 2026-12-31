@@ -187,6 +187,7 @@ public:
 	float outL[TRACKS], outR[TRACKS];
 	float clickOut = 0.f;
 	bool clockOut = false, resetOut = false, runOut = false;
+	int patternOut = 0;  // 1 to 8, 0 = none
 	bool clipIn[TRACKS];  // input beyond full scale on this sample
 
 	Engine() {
@@ -263,6 +264,7 @@ public:
 		rate = sr;
 		rateA.store(sr);
 		grid = Grid(rate, bpm, beats);
+		lead = (int64_t)(RESET_LEAD * rate + 0.5);
 	}
 
 	// Audio thread: is the tempo fixed?
@@ -483,6 +485,7 @@ public:
 			--clockLeft;
 			clockOut = true;
 		}
+		followMarks();
 		resetOut = resetLeft > 0;
 		if (resetOut)
 			--resetLeft;
@@ -677,6 +680,7 @@ private:
 	int st = TR_STOPPED;
 	int64_t pos = 0, origin = 0;
 	uint32_t gen = 1;
+	int64_t markFrom = 0, markTo = 0;  // patternOut is right between them
 	bool needReset = true, recWanted = false, stopAfter = false, counting = false;
 	bool stopPressed = false;       // REC or STOP pressed during this take
 	int64_t recAt = -1;             // recording starts there
@@ -830,6 +834,29 @@ private:
 		nextClock = grid.line(clockIdx, div);
 		beatIdx = grid.nextLine(pos, 1);
 		nextBeat = grid.line(beatIdx, 1);
+	}
+	// PATTERN: changes like RESET, 2 ms before the marker, so that the clock of the marker plays step 1 of
+	// the new pattern. Same thing where the loop turns.
+	void followMarks() {
+		if (st == TR_FADE)
+			return;
+		int64_t p = pos + lead;
+		if (st == TR_ROLL && loop.on && p >= loop.b)
+			p = loop.a + p - loop.b;
+		if (p >= markFrom && p < markTo)
+			return;
+		patternOut = 0;
+		markFrom = 0;
+		markTo = INT64_MAX;
+		for (const Mark& m : autoSet->marks) {
+			const int64_t a = grid.line(m.at, 4);
+			if (a > p) {
+				markTo = a;
+				break;
+			}
+			markFrom = a;
+			patternOut = m.pattern;
+		}
 	}
 	void fadeTo(int what, int64_t target = 0) {
 		after = what;
@@ -1075,6 +1102,7 @@ private:
 		} else if (st == TR_ROLL) {
 			loopKnown = zone();
 		}
+		markTo = markFrom;  // looked up again: markers, tempo or head may have changed
 		planPunches();
 		ticksA.store(ticks, std::memory_order_relaxed);
 		aheadA.store(pos - ticks, std::memory_order_relaxed);
@@ -1415,6 +1443,10 @@ private:
 					lastSet.busy[t].swap(v);
 					same = false;
 				}
+			}
+			if (!(lastSet.marks == song.marks)) {
+				lastSet.marks = song.marks;
+				same = false;
 			}
 			if (same)
 				return;

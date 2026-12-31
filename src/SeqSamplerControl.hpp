@@ -405,7 +405,7 @@ struct Control {
         if (press && patternsShown()) {                    // 3 + pad: all tracks to that pattern
             const int c = i % 8;
             if (c < kPatterns) {
-                for (int t = 0; t < kTracks; t++) { seq->clearChain(t); seq->setTarget(t, c); }
+                seq->allTo(c);
                 char b[32];
                 std::snprintf(b, sizeof(b), "ALL TRACKS: PATTERN %d", c + 1);
                 message(b);
