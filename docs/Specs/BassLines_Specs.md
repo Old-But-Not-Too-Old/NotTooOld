@@ -1,4 +1,4 @@
-# BassLines — Spécifications (v0.2)
+# BassLines — Spécifications (v0.3)
 
 # Contexte
 
@@ -40,25 +40,19 @@ Pour les prochaines lignes : motif court et répété d'abord, densité moyenne 
 
 # Commandes
 
-## Piocher : quatre emplacements A, B, C, D
-Quatre colonnes identiques, chacune avec ses propres commandes : aucun potard ne change de rôle.
+## Piocher : 8 patterns
+Révision du 2026-12-31, pour jouer avec Tape 8 et les modules Seq* : 8 patterns au lieu de 4 emplacements ; CHAIN, ORDER et BARS supprimés.
 
 | Commande | Effet |
 |---|---|
-| STYLE et LINE | ligne de l'emplacement ; nom affiché à l'écran |
-| LENGTH | 1, 2 ou 4 mesures (défaut : 4) |
-| BARS | durée dans la chaîne : OFF, 1, 2, 4, 8, 16 mesures |
-| Bouton lumineux | joue cet emplacement ; clignote en attendant |
+| 8 boutons, sous leur vignette | clic : joue à la mesure suivante ; appui long ou clic droit : affiche sans jouer |
+| STYLE (4 boutons), LINE, 1 / 2 / 4 BARS (3 boutons), STEPS (1 à 64) | réglages du pattern **affiché** |
 
-- Un changement d'emplacement ou de ligne prend effet **au début de la mesure suivante**, et la ligne repart de son début. Options du menu : tout de suite (au pas suivant, sans perdre la place dans la mesure), ou à la fin de la boucle.
-- Chaque emplacement garde ses retouches. Tonique, octave, swing et variations sont communs aux quatre.
+- Boucle de n pas quelconque : elle tourne contre la mesure de 16 pas, que suivent le swing et les changements. Retour à un multiple de 16 : la boucle se recale sur la mesure.
 
-## Enchaîner : CHAIN
-- Joue les emplacements l'un après l'autre et saute ceux dont BARS est sur OFF.
-- BARS plus long que LENGTH : la ligne se répète ; plus court : elle est coupée.
-- Appui sur un bouton : la chaîne saute à cet emplacement et continue de là. S'il est sur OFF, il joue une fois sa longueur.
-- ORDER : `A B C D`, `A B A C A D` (A revient ; si A est sur OFF, comme `A B C D`), `RANDOM` (jamais deux fois de suite le même).
-- RESET reprend la chaîne au premier emplacement actif.
+- Le pattern affiché suit celui qu'on entend, sauf pendant l'édition ou après une demande d'affichage.
+- Changement à la main : au début de la mesure suivante (options : au pas suivant, à la fin de la boucle). Entrée PAT : tout de suite, au pas 1.
+- Chaque pattern garde sa ligne, sa longueur et ses retouches. Tonique, octave, swing et variations sont communs.
 
 ## Jouer
 | Commande | Effet |
@@ -86,10 +80,10 @@ La ligne d'origine n'est jamais modifiée. **À zéro (ou au centre), on la retr
 - Importance d'une note, de la plus forte à la plus faible : premier pas, pas accentué, départ ou arrivée d'un glissé, autre note.
 
 ## Modifier pas à pas
-- **Écran piano-roll** (toile de 240 × 100 px, règles de `CLAUDE.md`). En lecture : toute la boucle avec ses variations. En édition : deux mesures, sans les variations, avec le curseur ; retour à la lecture 8 s après la dernière action. En bas, les quatre emplacements avec leur longueur et leur durée (`L4 B8`).
-- **À la souris (Rack)** : le premier clic ouvre l'édition sans rien changer ; ensuite clic pour poser une note, glisser pour la hauteur, double-clic pour la retirer, clic droit pour accent, glissé, tenue, vélocité.
-- **En façade** : potards STEP (curseur) et NOTE, boutons ON / OFF, ACCENT, SLIDE, TIE. L'édition porte sur l'emplacement joué au moment où elle commence et y reste, même si la chaîne avance. NOTE se place sur la note du pas quand STEP bouge, puis agit par différence.
-- UNDO (bouton) : 16 niveaux.
+- **Écran** : toile de 240 × 140 px (règles de `CLAUDE.md`). En lecture : toute la boucle avec ses variations, et les 8 vignettes.
+- **Édition à la souris seulement** (Rack) : deux mesures, sans les variations, ouverte jusqu'à DONE. Clic = note, glisser = hauteur ou durée, clic droit = effacer ; lignes ACC, SLD et VEL sous la grille. Aucune commande d'édition en façade ni sur le MetaModule.
+- **Bibliothèque** : clic sur le nom, toutes les lignes d'un style sur un écran.
+- UNDO : 16 niveaux, un par geste ; couvre aussi KEEP et la copie d'un pattern.
 - Modifier une ligne d'usine crée une copie de travail, signalée par un `*` après le nom et enregistrée dans le patch. Changer de ligne garde cette copie jusqu'à la prochaine modification.
 
 ## Banque USER et import
@@ -107,9 +101,10 @@ La ligne d'origine n'est jamais modifiée. **À zéro (ou au centre), on la retr
 | Entrée | Rôle |
 |---|---|
 | CLOCK | doubles croches ; une horloge arrêtée arrête le séquenceur (comme GrooveDrums) |
-| RESET | retour au premier pas |
+| RESET | retour au pas 1 |
+| RUN | règles de `src/SeqClock.hpp`, communes aux Seq* : pause / reprise si RESET est branchée, sinon départ au pas 1 ; débranchée, le module joue toujours |
+| PAT | 1 V = P1 … 8 V = P8 (`src/SeqClock.hpp`) |
 | TRANSPOSE | 1 V/oct, lu à chaque note |
-| SLOT CV | choisit l'emplacement : 0 V = A, 1 V = B, 2 V = C, 3 V = D |
 | NEW | trigger |
 | DENSITY CV, VARIATION CV | ±5 V |
 
@@ -132,14 +127,17 @@ La ligne d'origine n'est jamais modifiée. **À zéro (ou au centre), on la retr
 - Variations à zéro : sortie identique à la ligne d'origine, pour toutes les lignes.
 - Même graine, même résultat ; DENSITY à gauche ne retire jamais le premier pas de la ligne s'il porte une note.
 - Ordre des signaux au front du GATE ; gate tenu pendant les glissés et les tenues.
-- Changement de ligne à la mesure ; horloge irrégulière ; RESET en même temps que CLOCK.
+- Changement de ligne à la mesure ; horloge irrégulière ; RESET en même temps que CLOCK ; pause et reprise n'importe où dans un pas ; entrée PAT.
 - Import MIDI : fichiers normaux, polyphoniques, tronqués et invalides.
 - Enregistrement puis relecture du patch.
 
 # Étapes
 
 1. Moteur, banque et tests. **Fait.**
-2. Façade (36 HP), écran et module dans Rack : piocher, jouer, varier, enchaîner, retoucher avec les boutons. **Fait, à essayer.**
+2. Façade, écran et module dans Rack (première version, 36 HP, 4 emplacements). **Fait, remplacé par l'étape 6.**
 3. Édition à la souris ; banque USER : noms, effacement, export et import en fichier `.basslines`. **Fait.**
 4. Import MIDI, par le menu ou en déposant des fichiers sur le module. **Fait.**
-5. Guides FR et EN. **Fait.** Restent l'essai à la main dans Rack et sur le vrai MetaModule (CPU).
+5. Guides FR et EN. **Fait.**
+6. Version 28 HP à 8 patterns, entrées RUN et PAT, édition dans l'écran (2026-12-31). **Fait, à essayer.**
+
+ Restent l'essai à la main dans Rack et sur le vrai MetaModule (CPU).

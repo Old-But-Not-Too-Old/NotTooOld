@@ -6,8 +6,9 @@ Same visual style as Seq185 / HiHat (dark background, orange title, grey rings).
 as <text> then converted to outlines by Inkscape (MetaModule and Rack's nanosvg do not render
 <text>).
 
-Layout (36 HP): screen and the four slots (one row each); playing and variation knobs; chain and
-step editing; one row of jacks. DISPLAY_SIZE keeps the 240 x 100 ratio of the canvas.
+Layout (28 HP): screen, with the eight pattern buttons under their thumbnails; column STYLE / LINE /
+LENGTH / NEW / KEEP; playing and variation knobs; inputs; outputs. DISPLAY_SIZE keeps the 240 x 140
+ratio of the canvas.
 
 Requirements: Python 3 (standard library only) + Inkscape 1.x
 (env INKSCAPE to override the path, default "C:/Program Files/Inkscape/bin/inkscape.exe"
@@ -28,8 +29,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 INKSCAPE = os.environ.get("INKSCAPE") or (
     "C:/Program Files/Inkscape/bin/inkscape.exe" if os.name == "nt" else "inkscape")
 
-HP = 36
-W = round(HP * 5.08, 2)  # 182.88 mm
+HP = 28
+W = round(HP * 5.08, 2)  # 142.24 mm
 H = 128.5
 PNG_HEIGHT = 240         # MetaModule panel images are 240 px high
 
@@ -40,9 +41,8 @@ FONT = "Segoe UI"
 # ------------------------------------------------------------------ layout (mm)
 LEFT = 2.4                            # left edge of the zones
 GAP = 0.6                             # between zones
-DISP_W, DISP_H = 109.2, 45.5          # 240 x 100 canvas units, see src/BassLines.cpp
-DISP_X, DISP_Y = 3.6, 13.6
-JACK_Y = 115.6
+DISP_W, DISP_H = 109.2, 63.7          # 240 x 140 canvas units, see src/BassLines.cpp
+DISP_X, DISP_Y = 3.6, 10.2
 
 # ------------------------------------------------------------------ helpers
 
@@ -92,111 +92,73 @@ def triangle(cx, cy, s, direction, col=ORANGE):
 
 
 # ------------------------------------------------------------------ build
-def around(x, y, r, names):
-    """Values of a stepped knob, written where its pointer goes (Rack knobs turn +-0.83 pi)."""
-    for i, name in enumerate(names):
-        t = math.pi * 0.83 * (2.0 * i / (len(names) - 1) - 1.0)
-        dx, dy = math.sin(t), -math.cos(t)
-        circle(x + r * dx, y + r * dy, 0.4, WHITE)
-        anchor = "middle" if abs(dx) < 0.1 else ("start" if dx > 0 else "end")
-        text(name, x + (r + 0.9) * dx + (0.0 if dy < 0.5 else math.copysign(0.7, dx)), y + (r + 0.9) * dy + (0.0 if dy < -0.8 else 0.55), size=1.6, color=WHITE, anchor=anchor, spacing=0.02)
-
-
-def knob(ident, name, x, y, big=False, mutated=False, values=None):
-    """mutated: orange ring = moved by the MUTATE of the rumble. big: SOURCE and GROOVE."""
-    r = 7.3 if big else 5.0
-    cy = y - 0.9 if big else y
-    ring(x, cy, r, 0.65 if mutated else 0.3, ORANGE if mutated else GREY, dots=not (mutated or values))
-    if values:
-        around(x, cy, r, values)
-    text(name, x, y + 8.4, size=2.5 if big else 2.1, weight="bold" if big else "600")
-    pos[ident] = (x, cy)
-    ov.append(("knob", x, cy, 6.35 if big else 4.2))
-
-
-def button(ident, name, x, y):
-    text(name, x, y + 8.4, size=1.8, color=ORANGE, weight="bold")
+def knob(ident, name, x, y, r=4.6, dy=7.3, size=1.9):
+    ring(x, y, r, 0.3)
+    text(name, x, y + dy, size=size)
     pos[ident] = (x, y)
+    ov.append(("knob", x, y, r - 0.8))
+
+
+def button(ident, name, x, y, dy=6.2, color=WHITE, size=1.8):
+    text(name, x, y + dy, size=size, color=color, weight="bold")
+    arrays.setdefault(ident, []).append((x, y))
     ov.append(("button", x, y, 3.7))
 
 
-def jack(ident, name, x, y, color=WHITE):
-    text(name, x, y - 5.8, size=2.0, color=color)
-    pos[ident] = (x, y)
-    ov.append(("jack", x, y, 4.2))
+def jack(ident, name, x, top, color=WHITE):
+    text(name, x, top + 3.4, size=1.9, color=color)
+    pos[ident] = (x, top + 9.2)
+    ov.append(("jack", x, top + 9.2, 4.0))
 
 
 rect(0, 0, W, H, BG, rx=0)
-text("BASSLINES", 4.0, 8.6, size=4.8, color=ORANGE, weight="bold", anchor="start", spacing=0.12)
-text("NotTooOld", 113.0, 8.6, size=2.0, color=GREY, weight="normal", anchor="end", spacing=0.15)
+text("BASSLINES", 3.6, 7.0, size=4.8, color=ORANGE, weight="bold", anchor="start", spacing=0.12)
+text("NotTooOld", 112.8, 7.0, size=2.0, color=GREY, weight="normal", anchor="end", spacing=0.15)
 
-# ---- screen (drawn by the module)
+# ---- screen (drawn by the module); each pattern button is under its thumbnail (30.2 canvas units apart)
 rect(DISP_X - 1.2, DISP_Y - 1.2, DISP_W + 2.4, DISP_H + 2.4, OUTBOX, rx=1.0, stroke=GREY, sw=0.25)
 pos["DISPLAY"] = (DISP_X, DISP_Y)
 pos["DISPLAY_SIZE"] = (DISP_W, DISP_H)
+U = DISP_W / 240.0
+arrays["PATTERN"] = [(DISP_X + U * (14.25 + 30.2 * i), 79.3) for i in range(8)]
+ov += [("button", x, y, 3.7) for x, y in arrays["PATTERN"]]
 
-# ---- slots: one row each, column titles above
-SX, SY, SW, SH = 116.4, 3.4, W - LEFT - 116.4, 57.2
-rect(SX, SY, SW, SH, ZONE)
-COLS = [("PLAY", "PLAY", 11.4), ("STYLE", "STYLE", 23.4), ("LINE", "LINE", 34.9), ("LENGTH", "LENGTH", 46.4), ("BARS", "BARS", 57.9)]
-for ident, name, dx in COLS:
-    text(name, SX + dx, SY + 3.6, size=2.0, color=ORANGE if ident == "PLAY" else WHITE, weight="bold")
-    arrays[ident] = [(SX + dx, SY + 11.4 + 13.0 * i) for i in range(4)]
-    for x, y in arrays[ident]:
-        if ident != "PLAY":
-            ring(x, y, 5.0, 0.3)
-        ov.append(("button" if ident == "PLAY" else "knob", x, y, 3.7 if ident == "PLAY" else 4.2))
-for i in range(4):
-    text("ABCD"[i], SX + 3.9, SY + 12.8 + 13.0 * i, size=4.2, color=ORANGE, weight="bold")
+# ---- column: the line of the shown pattern, then NEW and KEEP above the variation knobs
+CX, CW = 115.0, W - LEFT - 115.0
+MID, HALF = CX + CW / 2, 6.0
+rect(CX, 3.0, CW, 80.6, ZONE)
+for i, name in enumerate(("ACID", "HOUSE", "TECHNO", "USER")):
+    button("STYLE", name, MID + HALF * (2 * (i % 2) - 1), 8.6 + 12.4 * (i // 2))
+knob("LINE", "LINE", MID, 35.4, r=6.2, dy=9.4, size=2.3)
+rect(MID - 12.1, 47.0, 24.2, 8.4, OUTBOX, rx=4.2)
+for i, name in enumerate(("1 BAR", "2 BARS", "4 BARS")):
+    button("LENGTH", name, MID + 8.0 * (i - 1), 51.2, size=1.6)
+text("STEPS", MID - HALF, 64.9, size=1.9)
+knob("STEPS", "", MID + HALF - 1.0, 64.2)
+button("NEW", "NEW", MID - HALF, 75.2, color=ORANGE)
+button("KEEP", "KEEP", MID + HALF, 75.2, color=ORANGE)
 
-
-def zones(top, h, groups, cy):
-    x = LEFT
-    for title, items in groups:
-        w = sum(i[0] for i in items)
-        rect(x, top, w, h, ZONE)
-        text(title, x + 1.6, top + 2.7, size=1.6, color=GREY, weight="bold", anchor="start", spacing=0.1)
-        for iw, draw in items:
-            draw(x + iw / 2, top + cy)
-            x += iw
-        x += GAP
-    return x
-
-
-def K(ident, name, w, **kw):
-    return w, lambda x, y: knob(ident, name, x, y, **kw)
-
-
-def B(ident, name, w):
-    return w, lambda x, y: button(ident, name, x, y)
-
-
-end = zones(63.0, 19.4, [
-    ("PLAY", [K("TEMPO", "TEMPO", 14.6), K("ROOT", "ROOT", 14.6), K("OCTAVE", "OCTAVE", 14.6), K("GATE", "GATE", 14.6), K("SWING", "SWING", 14.6)]),
-    ("VARIATION (CENTRE / ZERO = ORIGINAL LINE)", [K("DENSITY", "DENSITY", 15.0), K("VARIATION", "VARIATION", 15.0), K("ACCENT", "ACCENT", 15.0),
-                   K("SLIDE", "SLIDE", 15.0), K("ROTATE", "ROTATE", 15.0), B("NEW", "NEW", 14.7), B("KEEP", "KEEP", 14.7)])], 10.0)
-assert abs(end - GAP - (W - LEFT)) < 0.3, end
-end = zones(83.0, 19.4, [
-    ("CHAIN", [B("CHAIN", "CHAIN", 16.0), K("ORDER", "ORDER", 27.6, values=("ABCD", "ABACAD", "RND"))]),
-    ("EDIT", [K("STEP", "STEP", 20.0), K("NOTE", "NOTE", 20.0), B("ON", "ON / OFF", 18.8), B("ED_ACCENT", "ACCENT", 18.8), B("ED_SLIDE", "SLIDE", 18.8),
-              B("TIE", "TIE", 18.8), B("UNDO", "UNDO", 18.6)])], 10.0)
-assert abs(end - GAP - (W - LEFT)) < 0.3, end
-
-# ---- one row of jacks
-JP, JG = 12.6, 3.0
-GROUPS = [(("CLOCK_IN", "CLOCK"), ("RESET_IN", "RESET")),
-          (("TRANSP_IN", "TRANSP"), ("SLOT_IN", "SLOT"), ("NEW_IN", "NEW"), ("DENSITY_IN", "DENSITY"), ("VARIATION_IN", "VARIATION")),
-          (("VOCT_OUT", "V/OCT"), ("GATE_OUT", "GATE"), ("VEL_OUT", "VELOCITY"), ("ACCENT_OUT", "ACCENT"), ("SLIDE_OUT", "SLIDE"), ("EOC_OUT", "EOC"))]
-x = (W - 12 * JP - 2 * JG) / 2
-for gi, group in enumerate(GROUPS):
-    out = gi == 2
-    rect(x - 6.2, JACK_Y - 9.0, (len(group) - 1) * JP + 12.4, 15.6, OUTBOX if out else ZONE, **(dict(stroke=ORANGE) if out else {}))
-    for ident, name in group:
-        text(name, x, JACK_Y - 5.6, size=1.9, color=ORANGE if out else WHITE)
-        pos[ident] = (x, JACK_Y)
-        ov.append(("jack", x, JACK_Y, 4.0))
-        x += JP
-    x += JG
+# ---- knobs, then two rows of jacks
+ZW = (W - 2 * LEFT - GAP) / 2         # two zones side by side
+KT, KH = 84.2, 14.0
+for z, names in enumerate((("TEMPO", "ROOT", "OCTAVE", "GATE", "SWING"), ("DENSITY", "VARIATION", "ACCENT", "SLIDE", "ROTATE"))):
+    x0 = LEFT + z * (ZW + GAP)
+    rect(x0, KT, ZW, KH, ZONE)
+    for i, name in enumerate(names):
+        knob(name, name, x0 + ZW * (i + 0.5) / 5, KT + 5.5)
+IT, OT, JH = 98.8, 113.2, 13.8
+for z, group in enumerate(((("CLOCK_IN", "CLOCK"), ("RESET_IN", "RESET"), ("RUN_IN", "RUN"), ("PAT_IN", "PAT")),
+                           (("TRANSP_IN", "TRANSP"), ("NEW_IN", "NEW"), ("DENSITY_IN", "DENSITY"), ("VARIATION_IN", "VARIATION")))):
+    x0 = LEFT + z * (ZW + GAP)
+    rect(x0, IT, ZW, JH, ZONE)
+    for i, (ident, name) in enumerate(group):
+        jack(ident, name, x0 + ZW * (i + 0.5) / 4, IT)
+OX = LEFT + ZW / 2                    # outputs: under the last six inputs
+rect(OX, OT, W - LEFT - OX, JH, OUTBOX, stroke=ORANGE)
+for i, (ident, name) in enumerate((("VOCT_OUT", "V/OCT"), ("GATE_OUT", "GATE"), ("VEL_OUT", "VELOCITY"), ("ACCENT_OUT", "ACCENT"),
+                                   ("SLIDE_OUT", "SLIDE"), ("EOC_OUT", "EOC"))):
+    k = i + 2
+    jack(ident, name, LEFT + (k // 4) * (ZW + GAP) + ZW * (k % 4 + 0.5) / 4, OT, ORANGE)
 
 SVG_HEAD = ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<svg xmlns="http://www.w3.org/2000/svg" width="%smm" height="%smm" viewBox="0 0 %s %s">\n'

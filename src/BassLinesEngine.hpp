@@ -1,7 +1,8 @@
-// BassLines - moteur : emplacements, chaine, variations, edition et lecture. Sans dependance a Rack.
+// BassLines - moteur : 8 patterns, variations, edition, lecture et transport. Sans dependance a Rack.
 // Specifications : docs/Specs/BassLines_Specs.md
 #pragma once
 #include "BassLinesBank.hpp"
+#include "SeqClock.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -12,13 +13,12 @@
 
 namespace basslines {
 
-static const int SLOTS = 4;
+static const int SLOTS = 8;  // patterns P1 a P8
 static const int STEPS = 64;
 static const int USER_LINES = 64;
 static const int UNDO_LEVELS = 16;
 enum Style { ACID, HOUSE, TECHNO, USER, NUM_STYLES };
 enum StepType { REST, NOTE, TIE };
-enum Order { ORDER_ABCD, ORDER_ABACAD, ORDER_RANDOM };
 enum ChangeAt { AT_BAR, AT_STEP, AT_LOOP };
 
 static const uint8_t VEL_NORMAL = 90, VEL_ACCENT = 127, VEL_FILL = 70;
@@ -128,13 +128,13 @@ struct Ranked {
 inline void vary(const Step* src, int n, const Variation& v, Step* out) {
 	std::copy(src, src + n, out);
 	if (!v.neutral()) {
-		const int bars = n / 16;
+		const int bars = (n + 15) / 16;  // la derniere mesure peut etre incomplete
 		// Deux mesures identiques recoivent les memes changements : la forme A B A C reste lisible
 		int id[4];
 		for (int b = 0; b < bars; b++) {
 			id[b] = b;
 			for (int a = b - 1; a >= 0; a--)
-				if (std::equal(src + a * 16, src + a * 16 + 16, src + b * 16)) id[b] = a;
+				if (b * 16 + 16 <= n && std::equal(src + a * 16, src + a * 16 + 16, src + b * 16)) id[b] = a;
 		}
 		auto h = [&](uint32_t salt, int i) { return hash01(v.seed, salt, (uint32_t)id[i / 16], (uint32_t)(i % 16)); };
 		Ranked r[STEPS];
@@ -149,13 +149,13 @@ inline void vary(const Step* src, int n, const Variation& v, Step* out) {
 			for (int b = 0; b < bars; b++) {
 				// Nombre de changements proportionnel au reglage, au moins un par mesure ; la premiere note de la boucle ne bouge pas
 				c = 0;
-				for (int i = b * 16; i < b * 16 + 16; i++)
+				for (int i = b * 16; i < std::min(n, b * 16 + 16); i++)
 					if (src[i].type == NOTE && !(i % 16 == 0 && id[b] == 0)) { r[c].score = h(1, i); r[c++].i = i; }
 				std::sort(r, r + c);
 				int k = std::min(c, std::max(1, (int)(v.variation * .6f * c + .5f)));
 				for (int j = 0; j < k; j++) {
 					int i = r[j].i;
-					if (i % 16 != 15 && h(2, i) < .35f && src[i + 1].type == REST && out[i + 1].type == REST) {
+					if (i % 16 != 15 && i + 1 < n && h(2, i) < .35f && src[i + 1].type == REST && out[i + 1].type == REST) {
 						out[i + 1] = out[i];  // retarde la note d'un pas
 						out[i + 1].slide = false;
 						out[i] = makeRest();
@@ -234,10 +234,7 @@ inline void vary(const Step* src, int n, const Variation& v, Step* out) {
 
 // --- Reglages lus par le moteur ---
 struct Settings {
-	int length[SLOTS] = {4, 4, 4, 4};   // 1, 2, 4
-	int bars[SLOTS] = {4, 4, 4, 4};     // 0 = OFF
-	bool chain = false;
-	int order = ORDER_ABCD;
+	int length[SLOTS] = {64, 64, 64, 64, 64, 64, 64, 64};   // boucle, en pas : 1 a 64
 	int changeAt = AT_BAR;
 	float tempo = 126.f;
 	int root = 9;        // 0 = C ; La1 par defaut
@@ -317,24 +314,66 @@ struct Engine {
 	int pending() const { return want; }
 	void request(int slot) { want = slot == cur && !lineWaiting() ? -1 : slot; }
 	bool lineWaiting() const { return slots[cur].version != loaded; }
-	int position() const { return started ? barIdx % length() * 16 + pos : -1; }  // pas joue, -1 a l'arret
-	int length() const { int l = set.length[cur]; return l == 1 || l == 2 ? l : 4; }
-	int barsInSlot() const { return played; }
+	int position() const { return started ? pos % length() : -1; }  // pas joue, -1 a l'arret
+	int length() const { return std::max(1, std::min(STEPS, set.length[cur])); }  // pas
 	uint32_t playedVersion() const { return loaded; }
+	uint32_t slotVersion(int slot) const { return slots[slot].version; }
 	bool canUndo() const { return undoCount > 0; }
 	bool isExternal() const { return ext; }
 	// Pour l'ecran (autre thread) : meme resultat que playing(), sans toucher au cache du moteur
-	void heard(Step* o) const { vary(play, length() * 16, set.var, o); }
-	const Step* playing() { render(); return shown; }  // ligne avec ses variations, length() x 16 pas
+	void heard(Step* o) const { vary(play, length(), set.var, o); }
+	const Step* playing() { render(); return shown; }  // ligne avec ses variations, length() pas
 
 	// --- Edition (sur la ligne sans ses variations) : begin() une fois par geste, puis les changements ---
 	void begin(int slot) {
 		Undo& u = undos[undoPos % UNDO_LEVELS];
 		const Slot& s = slots[slot];
-		u.slot = slot; u.edited = s.edited; u.style = s.editStyle; u.line = s.editLine;
+		u.slot = slot; u.edited = s.edited; u.style = s.editStyle; u.line = s.editLine; u.whole = false;
 		std::copy(s.edit, s.edit + STEPS, u.steps);
 		undoPos++;
 		undoCount = std::min(undoCount + 1, UNDO_LEVELS);
+		source(slot, gesture);
+	}
+	// Pendant un geste : revient a la ligne telle qu'elle etait au dernier begin(), puis pose une note de len pas.
+	// Les notes recouvertes en allongeant reviennent donc quand on raccourcit.
+	void setNote(int slot, int i, const Step& st, int len) {
+		if (i < 0 || i >= STEPS) return;
+		bool ready = editable(slot);
+		Step* o = slots[slot].edit;
+		std::copy(gesture, gesture + STEPS, o);
+		len = std::max(1, std::min(len, STEPS - i));
+		for (int k = i + 1; k < STEPS && o[k].type == TIE; k++) o[k] = makeRest();
+		o[i] = st;
+		for (int k = 1; k < len; k++) o[i + k] = makeTie();
+		for (int k = i + len; k < STEPS && o[k].type == TIE; k++) o[k] = makeRest();
+		if (len > 1) o[i].slide = false;
+		touched(slot, ready);
+	}
+	// Efface la note qui sonne au pas i, avec ses tenues
+	void erase(int slot, int i) {
+		Step t[STEPS];
+		source(slot, t);
+		i = headOf(t, i);
+		if (i < 0) return;
+		bool ready = editable(slot);
+		Step* o = slots[slot].edit;
+		o[i] = makeRest();
+		for (int k = i + 1; k < STEPS && o[k].type == TIE; k++) o[k] = makeRest();
+		touched(slot, ready);
+	}
+	static int headOf(const Step* s, int i) {  // note qui sonne au pas i, -1 = silence
+		while (i > 0 && s[i].type == TIE) i--;
+		return s[i].type == NOTE ? i : -1;
+	}
+	void copy(int from, int to) {
+		if (from == to) return;
+		begin(to);
+		Undo& u = undos[(undoPos + UNDO_LEVELS - 1) % UNDO_LEVELS];
+		u.whole = true; u.slotStyle = slots[to].style; u.slotLine = slots[to].line; u.length = set.length[to];
+		uint32_t v = slots[to].version;
+		slots[to] = slots[from];
+		slots[to].version = v + 1;
+		set.length[to] = set.length[from];
 	}
 	void setStep(int slot, int i, const Step& st) {
 		if (i < 0 || i >= STEPS) return;
@@ -343,6 +382,7 @@ struct Engine {
 		touched(slot, ready);
 	}
 	Step getStep(int slot, int i) const { Step t[STEPS]; source(slot, t); return t[i]; }
+	int undone = 0;  // pattern touche par le dernier undo()
 	bool undo() {
 		if (!undoCount) return false;
 		undoCount--; undoPos--;
@@ -351,14 +391,16 @@ struct Engine {
 		bool ready = u.slot == cur && !lineWaiting();
 		s.edited = u.edited; s.editStyle = u.style; s.editLine = u.line;
 		std::copy(u.steps, u.steps + STEPS, s.edit);
+		if (u.whole) { s.style = u.slotStyle; s.line = u.slotLine; set.length[u.slot] = u.length; ready = false; }
 		touched(u.slot, ready);
+		undone = u.slot;
 		return true;
 	}
 	// Ecrit la variation entendue dans l'emplacement joue ; l'appelant remet ensuite les reglages de variation a zero
 	void keep() {
 		if (lineWaiting()) return;
 		Step t[STEPS];
-		int n = length() * 16;
+		int n = length();
 		vary(play, n, set.var, t);
 		begin(cur);
 		bool ready = editable(cur);
@@ -384,6 +426,16 @@ struct Engine {
 	void startAt(int slot) { cur = slot; want = -1; load(); }  // apres reset(), patch relu
 	void newVariation() { rng = rng * 1664525u + 1013904223u; set.var.seed = rng | 1u; }
 
+	// --- Transport (SeqClock.hpp) : regles communes aux modules Seq*. La pause gele la lecture sur place, la reprise
+	// continue la note en cours ; start() et reset() reviennent au pas 1. A appeler avant process().
+	bool running = true, paused = false;
+	void start() { running = true; paused = false; rewind = true; }
+	void stop() { running = paused = false; reset(); }
+	void pause() { running = false; paused = true; }
+	void resume() { running = true; paused = false; }
+	void allTo(int slot) { cur = slot; want = -1; load(); }  // entree PATTERN, suivi de start() ou reset()
+	void rewindNow() { rewind = true; }
+
 	void reset() {
 		started = false; wait = -1.f; slideArm = false; sounding = false; gateLeft = 0.f; acc = 0.f;
 	}
@@ -392,14 +444,23 @@ struct Engine {
 	const Output& process(const Input& in) {
 		out.eoc = false;
 		if (in.external != ext) { ext = in.external; acc = 0.f; since = 1e9f; if (!ext) idle = false; }
-		if (in.reset) {
+		if (in.clock) age = 0.f;
+		else age += 1.f;
+		if (in.reset || rewind) {
+			rewind = false;
 			reset();
-			if (!ext || (since < ms && !in.clock)) { started = false; tick(); }  // horloge arrivee juste avant le reset
+			if (running && ext && age < 2 * ms && !in.clock) tick();  // horloge arrivee juste avant le depart
+		}
+		if (!running) {
+			if (in.clock) skipped = true;
+			out.gate = false;
+			return out;
 		}
 		since += 1.f;
 		if (ext) {
 			if (in.clock) {
-				if (since < sr * 2.f && since > ms) period = since;
+				if (since < sr * 2.f && since > ms && !skipped) period = since;
+				skipped = false;
 				since = 0.f; idle = false;
 				tick();
 			}
@@ -424,12 +485,17 @@ struct Engine {
 	}
 
 private:
-	struct Undo { int slot, style, line; bool edited; Step steps[STEPS]; };
+	struct Undo { int slot, style, line, slotStyle, slotLine, length; bool edited, whole; Step steps[STEPS]; };
+	Step gesture[STEPS];
+	float age = 1e9f;                      // depuis la derniere impulsion, meme en pause
+	bool rewind = false, skipped = false;  // skipped : impulsion recue pendant la pause
 	float sr, period = 6000.f, acc = 0.f, since = 1e9f, wait = -1.f, gateLeft = 0.f, glideK = 1.f;
 	float pitch = 0.f, trans = 0.f;
 	int ms = 48, low = 0;
 	bool ext = false, idle = false, started = false, sounding = false, slideArm = false, justStarted = false;
-	int cur = 0, want = -1, pos = 0, barIdx = 0, played = 0, lastOther = 0;
+	int cur = 0, want = -1;
+	int pos = 0;      // pas de la boucle
+	int barPos = 0;   // pas de la mesure : une boucle de 7 pas tourne contre elle, le swing et les changements la suivent
 	uint32_t loaded = 0, rng = 0x5EED1234u;
 	Step play[STEPS], shown[STEPS];
 	int playGate = 60;
@@ -459,75 +525,41 @@ private:
 		shownLen = 0;
 	}
 	void render() {
-		int n = length() * 16;
+		int n = length();
 		if (shownLen == n && shownVar == set.var) return;
 		vary(play, n, set.var, shown);
 		shownLen = n; shownVar = set.var;
 	}
 
-	bool on(int s) const { return set.bars[s] > 0; }
-	int nextInChain() {
-		int n = 0;
-		for (int i = 0; i < SLOTS; i++) n += on(i);
-		if (!n) return cur;
-		if (set.order == ORDER_RANDOM && n > 1) {
-			int k = n - (on(cur) ? 1 : 0);
-			rng = rng * 1664525u + 1013904223u;
-			int pick = (int)((rng >> 16) % (uint32_t)k);
-			for (int i = 0; i < SLOTS; i++) if (on(i) && i != cur && pick-- == 0) return i;
-		}
-		if (set.order == ORDER_ABACAD && on(0)) {
-			if (cur != 0) return 0;
-			for (int k = 1; k <= SLOTS; k++) { int i = (lastOther + k) % SLOTS; if (i && on(i)) return i; }
-			return 0;
-		}
-		for (int k = 1; k <= SLOTS; k++) { int i = (cur + k) % SLOTS; if (on(i)) return i; }
-		return cur;
-	}
-	bool loopEnds() const { return barIdx + 1 >= length(); }
-	bool chainMoves() const {
-		if (!set.chain) return false;
-		bool any = false;
-		for (int i = 0; i < SLOTS; i++) any = any || on(i);
-		return any && played + 1 >= (on(cur) ? set.bars[cur] : length());
-	}
-	bool changeAllowed() const { return set.changeAt != AT_LOOP || loopEnds(); }
-	// La fin de cette mesure coupe-t-elle la ligne ? Alors rien n'est lie par-dessus
-	bool leaving() const { return pos == 15 && (((want >= 0 || lineWaiting()) && changeAllowed()) || chainMoves()); }
+	bool loopEnds() const { return pos + 1 >= length(); }
+	// La fin de ce pas coupe-t-elle la ligne ? Alors rien n'est lie par-dessus
+	bool leaving() const { return (want >= 0 || lineWaiting()) && (set.changeAt == AT_LOOP ? loopEnds() : barPos == 15); }
 
 	void go(int s) {
-		cur = s; want = -1; barIdx = 0; played = 0;
-		if (s) lastOther = s;
+		cur = s; want = -1; pos = 0;
 		load();
 	}
 	void tick() {
 		if (wait >= 0.f) { wait = -1.f; startStep(); }  // horloge plus rapide que prevu : ne perd pas le pas retarde
 		if (!started) {
-			started = true; pos = 0;
-			int s = want >= 0 ? want : cur;
-			if (want < 0 && set.chain) {
-				lastOther = 0;
-				for (int i = SLOTS - 1; i >= 0; i--) if (on(i)) s = i;
-			}
-			go(s);
-		}
-		else if (pos == 15) {
-			out.eoc = loopEnds();
-			bool chg = changeAllowed();
-			pos = 0;
-			if (want >= 0 && (chg || chainMoves())) go(want);
-			else if (chainMoves()) go(nextInChain());
-			else {
-				played++;
-				if (lineWaiting() && chg) { barIdx = 0; load(); }
-				else if (++barIdx >= length()) barIdx = 0;
-			}
+			started = true; barPos = 0;
+			go(want >= 0 ? want : cur);
 		}
 		else {
-			pos++;
-			if (set.changeAt == AT_STEP && (want >= 0 || lineWaiting())) go(want >= 0 ? want : cur);
+			pos %= length();  // boucle raccourcie entre-temps
+			const bool bar = barPos == 15, loop = loopEnds();
+			out.eoc = loop;
+			barPos = (barPos + 1) % 16;
+			if ((want >= 0 || lineWaiting()) && (set.changeAt == AT_STEP || (set.changeAt == AT_LOOP ? loop : bar))) {
+				if (set.changeAt == AT_LOOP) barPos = 0;
+				go(want >= 0 ? want : cur);
+				pos = barPos % length();
+			}
+			else pos = loop ? 0 : pos + 1;
+			// Retour a des mesures entieres apres une boucle impaire : le pas 1 retombe sur le temps
+			if (length() % 16 == 0 && pos % 16 != barPos) pos = (pos / 16 * 16 + barPos) % length();
 		}
-		float d = pos & 1 ? late() : 0.f;
+		float d = barPos & 1 ? late() : 0.f;
 		if (d >= 1.f) wait = d;
 		else startStep();
 	}
@@ -535,11 +567,11 @@ private:
 
 	void startStep() {
 		render();
-		const int n = length() * 16, i = barIdx % length() * 16 + pos;
+		const int n = length(), i = pos % n;
 		const Step& s = shown[i];
 		const Step& nx = shown[(i + 1) % n];
 		const bool leave = leaving();
-		const float dur = period + (pos & 1 ? -late() : late());
+		const float dur = period + (barPos & 1 ? -late() : late());
 		if (s.type == REST || (s.type == TIE && !sounding)) {
 			sounding = false; slideArm = false; gateLeft = 0.f; out.slide = false;
 			return;
@@ -560,6 +592,30 @@ private:
 		float g = playGate * .01f, k = std::max(-1.f, std::min(1.f, set.gate));
 		g += k < 0.f ? (g - .1f) * k : (.97f - g) * k;
 		gateLeft = hold ? 1e9f : std::max((float)(low + 2 * ms), std::min(g * dur, dur - ms));
+	}
+};
+
+// Relie les entrees du module (regles de SeqClock.hpp) au moteur. ticks() : impulsions converties en doubles croches.
+struct Player {
+	Engine& e;
+	seqclock::Transport transport;
+	bool pulse = false, rewound = false;
+	bool& running;
+	bool& paused;
+	explicit Player(Engine& en) : e(en), running(en.running), paused(en.paused) {}
+	void setExternal(bool) {}
+	void start() { e.start(); }
+	void stop() { e.stop(); }
+	void pause() { e.pause(); }
+	void resume() { e.resume(); }
+	void reset() { e.rewindNow(); }
+	void allTo(int p) { e.allTo(p); }
+	void clockIn() { pulse = true; }
+	// Un appel par echantillon, avant Engine::process(). RUN debranche : le module joue toujours.
+	void process(bool runOn, float run, bool rstOn, float rst, bool clkOn, float clk, bool patOn, float pat) {
+		pulse = false;
+		rewound = transport.process(*this, false, runOn, run, rstOn, rst, clkOn, clk, patOn, pat);
+		if (!runOn && !running) { if (paused) resume(); else { start(); rewound = true; } }
 	}
 };
 

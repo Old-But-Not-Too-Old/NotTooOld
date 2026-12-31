@@ -1,4 +1,4 @@
-// Test hors Rack du module BassLines : banque, variations, lecture, chaine, edition.
+// Test hors Rack du module BassLines : banque, variations, lecture, transport, edition.
 // g++ -std=c++11 -O2 -I src tests/BassLines_test.cpp -o basslines_test && ./basslines_test   (-v : lignes et variations)
 #include "BassLinesEngine.hpp"
 #include "BassLinesMidi.hpp"
@@ -38,7 +38,7 @@ struct Rig {
 	}
 	void run(double bars) { long n = (long)(bars * 16 * 48000 * 15 / e->set.tempo); while (n-- > 0) step(); }
 	void clocks(int n, int per) { in.external = true; for (int i = 0; i < n; i++) { step(true); for (int k = 1; k < per; k++) step(); } }
-	std::string bars() const { std::string s; for (int b : barSlots) s += "ABCD"[b]; return s; }
+	std::string bars() const { std::string s; for (int b : barSlots) s += (char)('1' + b); return s; }
 };
 
 static void bankAndText() {
@@ -76,6 +76,10 @@ static void variations() {
 		e->select(0, st, l);
 		Step s[STEPS], o[STEPS], p[STEPS];
 		e->source(0, s);
+		for (int n = 1; n <= 64; n++) {  // toutes les longueurs
+			Variation z; vary(s, n, z, o); Step c[STEPS]; std::copy(s, s + n, c); sanitize(c, n); CHECK(std::equal(o, o + n, c), "ligne d'origine en %d pas", n);
+			for (int k = 0; k < 6; k++) { Variation v; v.density = rnd() * 2 - 1; v.variation = rnd(); v.slide = rnd() * 2 - 1; v.rotate = (int)(rnd() * 17) - 8; v.seed = 1 + (uint32_t)(rnd() * 1e6f); vary(s, n, v, o); CHECK(sane(o, n), "variation incoherente en %d pas", n); if (notes(c, n)) CHECK(notes(o, n) > 0, "ligne videe en %d pas", n); }
+		}
 		for (int n : {16, 32, 64}) {
 			for (int k = 0; k < 60; k++) {
 				Variation v; v.density = rnd() * 2 - 1; v.variation = rnd(); v.accent = rnd() * 2 - 1; v.slide = rnd() * 2 - 1; v.rotate = (int)(rnd() * 17) - 8; v.seed = 1 + (uint32_t)(rnd() * 1e6f);
@@ -115,7 +119,7 @@ static void playback() {
 	for (int st = 0; st < USER; st++) for (int l = 0; l < Engine::count(st); l++) for (int len : {1, 2, 4}) {
 		Rig r; Engine& e = *r.e;
 		e.setSampleRate(12000); e.set.tempo = 240;  // 750 echantillons par pas
-		e.select(0, st, l); e.set.length[0] = len;
+		e.select(0, st, l); e.set.length[0] = len * 16;
 		Step s[STEPS]; e.source(0, s);
 		int n = len * 16; size_t k = 0; bool snd = false;
 		for (int i = 0; i < n; i++) {
@@ -134,7 +138,7 @@ static void playback() {
 		}
 	}
 	// Fin de boucle, transposition, tonique
-	Rig r; r.e->set.length[0] = 2; r.run(8.01);
+	Rig r; r.e->set.length[0] = 32; r.run(8.01);
 	CHECK(r.eoc.size() == 4, "EOC toutes les 2 mesures (%d)", (int)r.eoc.size());
 	Rig a; a.e->set.root = 0; a.e->set.octave = 1; a.in.transpose = .25f; a.run(.05);
 	CHECK(std::fabs(a.ev[0].voct - (-2.f + .25f)) < 1e-5f, "C, octave +1, transposition : %.3f", a.ev[0].voct);
@@ -178,29 +182,54 @@ static void clocking() {
 	for (float sr : {8000.f, 44100.f, 192000.f}) { Rig z; z.e->setSampleRate(sr); z.e->select(0, TECHNO, 2); for (long i = 0; i < (long)(sr * 15 / 126 * 16) - 2; i++) z.step(); CHECK(z.ev.size() == 16, "%.0f Hz : %d notes", sr, (int)z.ev.size()); }
 }
 
-static void chaining() {
-	auto play = [](int a, int b, int c, int d, int order, double bars) { Rig r; Engine& e = *r.e; e.set.tempo = 240; e.set.chain = true; e.set.order = order; int x[4] = {a, b, c, d}; for (int i = 0; i < 4; i++) { e.set.bars[i] = x[i]; e.set.length[i] = 1 << (i % 3); } r.run(bars - .1); return r.bars(); };
-	std::string s;
-	CHECK((s = play(8, 4, 0, 4, 0, 20)) == "AAAAAAAABBBBDDDDAAAA", "chaine 8 4 OFF 4 : %s", s.c_str());
-	CHECK((s = play(1, 1, 1, 1, 1, 12)) == "ABACADABACAD", "A B A C A D : %s", s.c_str());
-	CHECK((s = play(2, 1, 0, 1, 1, 12)) == "AABAADAABAAD", "A revient, C OFF : %s", s.c_str());
-	CHECK((s = play(0, 2, 1, 0, 1, 6)) == "BBCBBC", "A OFF : comme A B C D : %s", s.c_str());
-	CHECK((s = play(0, 0, 1, 0, 2, 4)) == "CCCC", "un seul actif : %s", s.c_str());
-	CHECK((s = play(0, 0, 0, 0, 0, 4)) == "AAAA", "tout OFF : %s", s.c_str());
-	s = play(1, 1, 1, 1, 2, 400); int cnt[4] = {}, rep = 0; for (size_t i = 0; i < s.size(); i++) { cnt[s[i] - 'A']++; rep += i && s[i] == s[i - 1]; }
-	CHECK(!rep, "RANDOM : jamais deux fois le meme"); for (int c : cnt) CHECK(c > 70 && c < 130, "RANDOM equilibre (%d)", c);
-	// BARS plus court que LENGTH : la ligne est coupee et repart de sa premiere mesure
-	{ Rig r; Engine& e = *r.e; e.set.tempo = 240; e.set.chain = true; e.set.bars[0] = 2; e.set.bars[1] = 1; e.set.bars[2] = e.set.bars[3] = 0; r.run(4.02); CHECK(r.bars() == "AABAA" && e.position() / 16 == 1, "coupee : %s, pas %d", r.bars().c_str(), e.position()); }
-	// Appui pendant la chaine, y compris sur un emplacement OFF
-	{ Rig r; Engine& e = *r.e; e.set.tempo = 240; e.set.chain = true; int b[4] = {4, 2, 0, 1}; for (int i = 0; i < 4; i++) { e.set.bars[i] = b[i]; e.set.length[i] = 2; } r.run(.5); e.request(2); CHECK(e.pending() == 2, "en attente"); r.run(8.4); CHECK(r.bars() == "ACCDAAAAB", "saut vers C (OFF) puis suite : %s", r.bars().c_str()); }
-	// RESET reprend au premier actif
-	{ Rig r; Engine& e = *r.e; e.set.tempo = 240; e.set.chain = true; e.set.bars[0] = e.set.bars[2] = 0; e.set.bars[1] = 1; e.set.bars[3] = 1; r.run(1.5); CHECK(e.current() == 3, "D"); r.step(false, true); CHECK(e.current() == 1 && e.position() == 0, "reset : B"); }
-	// Hors chaine : au pas, a la mesure, a la boucle
-	for (int m = 0; m < 3; m++) { Rig r; Engine& e = *r.e; e.set.tempo = 240; e.set.changeAt = m; e.set.length[0] = 2; r.run(.5); e.request(1); r.run(.1);
+static void switching() {
+	// Changement de pattern : au pas, a la mesure, a la boucle
+	for (int m = 0; m < 3; m++) { Rig r; Engine& e = *r.e; e.set.tempo = 240; e.set.changeAt = m; e.set.length[0] = 32; r.run(.5); e.request(1); r.run(.1);
 		CHECK((e.current() == 1) == (m == AT_STEP), "changement, mode %d", m); if (m == AT_STEP) CHECK(e.position() % 16 > 7, "place dans la mesure gardee");
 		r.run(.5); CHECK((e.current() == 1) == (m != AT_LOOP), "mesure suivante, mode %d", m); r.run(1); CHECK(e.current() == 1, "fin de boucle, mode %d", m); }
+	// Boucle de n pas : le pas joue tourne sur n, les changements suivent la mesure, le swing aussi
+	for (int n : {1, 3, 7, 13, 20, 33, 63}) { Rig r; Engine& e = *r.e; e.set.length[0] = n; for (int i = 0; i < 200; i++) { r.clocks(1, 1000); CHECK(e.position() == i % n, "boucle de %d : pas %d au lieu de %d", n, e.position(), i % n); } CHECK((int)r.eoc.size() == 199 / n, "EOC en %d pas : %d", n, (int)r.eoc.size());
+		e.request(1); r.clocks(7, 1000); CHECK(e.current() == 0, "attend la mesure"); CHECK(e.pending() == 1, "en attente"); r.clocks(2, 1000); CHECK(e.current() == 1 && e.position() == 0, "change sur la mesure (%d, P%d, %d)", n, e.current() + 1, e.position()); }
+	{ Rig r; Engine& e = *r.e; e.set.length[0] = 7; r.clocks(26, 1000); e.set.length[0] = 32; r.clocks(1, 1000); CHECK(e.position() % 16 == 26 % 16, "retour a 2 mesures : recale (%d)", e.position()); r.clocks(60, 1000); CHECK(e.position() % 16 == 86 % 16, "et le reste");
+		e.set.length[0] = 5; r.clocks(1, 1000); CHECK(e.position() < 5, "raccourcie en jouant"); }
+	{ Rig r; Engine& e = *r.e; e.select(0, TECHNO, 2); e.set.length[0] = 7; e.set.swing = .625f; r.clocks(70, 6000); for (const Ev& v : r.ev) { long q = v.t % 12000; if (v.t >= 12000) CHECK(q <= 60 || std::labs(q - 7500) <= 60, "swing sur la mesure, boucle de 7 : %ld", q); } }
 	// Changer de ligne attend la mesure
 	{ Rig r; Engine& e = *r.e; e.set.tempo = 240; r.run(1.5); Step a[STEPS]; std::copy(e.playing(), e.playing() + 64, a); e.select(0, TECHNO, 3); r.run(.2); CHECK(std::equal(a, a + 64, e.playing()), "ligne en attente"); CHECK(e.lineWaiting(), "signalee"); r.run(.4); Step b[STEPS]; e.source(0, b); CHECK(std::equal(b, b + 64, e.playing()) && e.position() < 16, "nouvelle ligne depuis son debut"); }
+}
+
+// Avec les entrees du module : CLOCK, RESET, RUN, PATTERN, comme les envoie Tape 8
+struct Deck {
+	Rig r; Engine& e; Player p; bool runOn = true, rstOn = true, clkOn = true; float run = 0, pat = 0; long clk = 1 << 30, rst = 1 << 30; int per = 5000;
+	Deck() : e(*r.e), p(e) {}
+	void step() { r.in.external = clkOn; p.process(runOn, run, rstOn, rst++ < 48 ? 10.f : 0.f, clkOn, clk++ < 48 ? 10.f : 0.f, true, pat); r.step(p.pulse); }
+	void go(long n) { while (n-- > 0) step(); }
+	void clocks(int n) { while (n-- > 0) { clk = 0; go(per); } }
+	void startUp() { run = 10; rst = 0; go(96); }   // RST 2 ms avant la premiere horloge
+};
+static void transport() {
+	{ Deck d; d.go(100); CHECK(!d.e.running && d.r.ev.empty(), "RUN bas au branchement : arrete");
+		d.startUp(); CHECK(d.r.ev.empty(), "attend la premiere horloge"); d.clocks(21); CHECK(d.e.position() == 20, "pas 21 (%d)", d.e.position());
+		// Pause n'importe ou dans un pas : la suite est la meme que sans pause
+		for (int at : {10, 700, 2600, 4900}) { d.clk = 0; d.go(at); int p = d.e.position(); d.run = 0; d.go(60000); CHECK(!d.r.g && d.e.position() == p && d.e.paused, "pause : silence, place gardee"); d.run = 10; d.go(d.per - at); d.clocks(1); CHECK(d.e.position() == (p + 1) % 64, "reprise au pas suivant (%d, %d)", p, d.e.position()); }
+		d.run = 0; d.go(3000); d.startUp(); d.clocks(1); CHECK(d.e.position() == 0, "nouveau depart : pas 1"); }
+	// Pause pendant une tenue : la note reprend
+	{ Deck d; d.e.select(0, HOUSE, 10); d.startUp(); d.clocks(1); d.clk = 0; d.go(100); CHECK(d.r.g, "tenue"); d.run = 0; d.go(9000); CHECK(!d.r.g, "coupee"); d.run = 10; d.go(100); CHECK(d.r.g, "tenue reprise"); }
+	// Notes avec et sans pause identiques
+	{ std::vector<float> o[2]; for (int k = 0; k < 2; k++) { Deck d; d.e.set.swing = .6f; d.startUp(); for (int i = 0; i < 130; i++) { d.clk = 0; d.go(500 + i * 30); if (k && i % 3) { d.run = 0; d.go(12345); d.run = 10; } for (int j : {200, 100 }) { d.go(j); o[k].insert(o[k].end(), {(float)d.e.position(), d.r.v, (float)d.r.g}); } d.go(4200 - i * 30); } }
+		CHECK(o[0] == o[1], "meme lecture avec et sans pauses"); }
+	// PATTERN : tout de suite, au pas 1, sur l'horloge du marqueur ; hors 1-8 V : rien
+	{ Deck d; d.pat = 2; d.startUp(); d.clocks(5); CHECK(d.e.current() == 1 && d.e.position() == 4, "depart sur P2");
+		d.pat = 7; d.clocks(1); CHECK(d.e.current() == 6 && d.e.position() == 0, "P7 au pas 1 (P%d, %d)", d.e.current() + 1, d.e.position());
+		d.clocks(3); d.pat = 7.1f; d.clocks(1); CHECK(d.e.position() == 4, "meme pattern : ne relance rien");
+		d.pat = 0; d.clocks(1); CHECK(d.e.current() == 6 && d.e.position() == 5, "0 V : rien"); d.pat = 9; d.clocks(1); CHECK(d.e.current() == 6, "9 V : rien");
+		d.pat = 3; d.clocks(2); d.e.request(4); d.clocks(16); CHECK(d.e.current() == 4, "a la main entre deux marqueurs"); d.run = 0; d.go(2000); d.startUp(); d.clocks(1); CHECK(d.e.current() == 2 && d.e.position() == 0, "le depart reprend P3");
+		// Pattern vu juste apres l'horloge (cables) : joue tout de suite
+		d.clk = 0; d.go(3); d.pat = 8; d.go(20); CHECK(d.e.current() == 7 && d.e.position() == 0, "PATTERN 3 echantillons apres l'horloge"); }
+	// RUN seul : chaque depart au pas 1 ; RUN debranche : joue toujours, horloge interne comprise
+	{ Deck d; d.rstOn = false; d.run = 10; d.clocks(6); d.run = 0; d.go(500); CHECK(!d.e.running && !d.e.paused, "arret"); d.run = 10; d.go(10); d.clocks(1); CHECK(d.e.position() == 0, "RUN seul : pas 1 (%d)", d.e.position()); }
+	{ Deck d; d.runOn = d.clkOn = false; d.go(48000); CHECK(d.e.running && d.r.ev.size() > 3, "RUN debranche : joue"); d.runOn = true; d.go(10); CHECK(!d.e.running, "RUN branche, bas"); int p = d.e.position(); d.go(48000); CHECK(d.e.position() == p, "arrete"); d.runOn = false; d.go(2); CHECK(d.e.running, "RUN retire : repart"); }
+	// Horloge qui continue pendant la pause : ignoree
+	{ Deck d; d.startUp(); d.clocks(4); d.run = 0; d.clocks(9); CHECK(d.e.position() == 3, "pause avec horloge"); d.run = 10; d.clocks(2); CHECK(d.e.position() == 5, "puis suite (%d)", d.e.position()); }
 }
 
 static void editing() {
@@ -216,12 +245,21 @@ static void editing() {
 	for (int i = 0; i < 20; i++) { e.begin(0); e.setStep(0, i, makeNote(i)); }
 	int u = 0; while (e.undo()) u++; CHECK(u == UNDO_LEVELS, "%d annulations", u); CHECK(e.getStep(0, 3) == makeNote(3) && e.getStep(0, 4) == orig[4], "les 4 premieres restent");
 	// KEEP
-	Rig k; Engine& f = *k.e; k.run(.1); f.set.var.variation = .8f; f.set.var.density = .3f; f.set.var.rotate = 2; f.set.length[0] = 2;
+	Rig k; Engine& f = *k.e; k.run(.1); f.set.var.variation = .8f; f.set.var.density = .3f; f.set.var.rotate = 2; f.set.length[0] = 32;
 	Step heard[STEPS], full[STEPS]; f.source(0, full); std::copy(f.playing(), f.playing() + 32, heard);
 	f.keep(); f.set.var = Variation(); CHECK(std::equal(heard, heard + 32, f.playing()), "KEEP : identique a ce qu'on entendait");
-	CHECK(f.getStep(0, 40) == full[40], "mesures 3 et 4 intactes"); for (int n : {1, 2, 4}) { f.set.length[0] = n; CHECK(sane(f.playing(), n * 16), "KEEP puis %d mesures", n); }
+	CHECK(f.getStep(0, 40) == full[40], "mesures 3 et 4 intactes"); for (int n : {1, 2, 4}) { f.set.length[0] = n * 16; CHECK(sane(f.playing(), n * 16), "KEEP puis %d mesures", n); }
 	f.undo(); f.source(0, s); CHECK(std::equal(s, s + STEPS, full), "KEEP annule");
 	uint32_t sd = f.set.var.seed; f.newVariation(); CHECK(f.set.var.seed != sd, "NEW");
+	// Duree d'une note : allonger recouvre, raccourcir pendant le meme geste rend ce qui etait recouvert
+	{ Engine& q = f; q.select(4, ACID, 0); Step o[STEPS], x[STEPS]; q.source(4, o); int i = 0; while (o[i].type != NOTE || o[i + 1].type != NOTE) i++;
+		q.begin(4); q.setNote(4, i, makeNote(3), 5); q.source(4, x); CHECK(x[i] == makeNote(3) && x[i + 1].type == TIE && x[i + 4].type == TIE && x[i + 5].type != TIE, "note de 5 pas"); CHECK(Engine::headOf(x, i + 4) == i, "debut de la note");
+		q.setNote(4, i, makeNote(3), 1); q.source(4, x); CHECK(x[i + 1] == o[i + 1] && x[i + 4] == o[i + 4], "raccourcie : les notes recouvertes reviennent");
+		q.setNote(4, i, makeNote(3), 5); q.erase(4, i + 2); q.source(4, x); for (int k = i; k < i + 5; k++) CHECK(x[k].type == REST, "effacee avec ses tenues"); q.undo(); q.source(4, x); CHECK(std::equal(x, x + STEPS, o), "un seul UNDO par geste");
+		q.begin(4); q.setNote(4, 63, makeNote(1), 9); CHECK(q.getStep(4, 63) == makeNote(1), "dernier pas"); q.undo(); }
+	// Copie d'un pattern
+	{ Engine& q = f; q.select(5, TECHNO, 4); q.set.length[5] = 16; q.begin(5); q.setStep(5, 0, makeNote(9)); q.select(6, HOUSE, 1); q.set.length[6] = 32; q.copy(5, 6);
+		CHECK(q.slots[6].style == TECHNO && q.slots[6].line == 4 && q.set.length[6] == 16 && q.getStep(6, 0) == makeNote(9), "copie"); CHECK(q.undo() && q.undone == 6 && q.slots[6].style == HOUSE && q.slots[6].line == 1 && q.set.length[6] == 32 && !q.slots[6].usesEdit(), "copie annulee"); q.undo(); }
 	// USER
 	f.begin(0); f.setStep(0, 0, makeNote(5)); f.saveUser(0, 63, "A name that is far too long"); f.select(2, USER, 63);
 	CHECK(f.getStep(2, 0) == makeNote(5) && std::strlen(f.lineName(USER, 63)) == 19 && f.lineGate(USER, 63) == 55, "ligne USER"); f.select(3, USER, 5); CHECK(!std::strcmp(f.lineName(USER, 5), "(empty)"), "vide");
@@ -266,17 +304,18 @@ static void robust() {
 	Rig r; Engine& e = *r.e; e.setSampleRate(8000); long lows = 0;
 	for (int i = 0; i < 3000000; i++) {
 		if (rnd(200) == 0) switch (rnd(14)) {
-			case 0: e.select(rnd(4), rnd(5) - 1 + 1, rnd(90)); break; case 1: e.request(rnd(4)); break; case 2: e.set.length[rnd(4)] = 1 << rnd(3); break;
-			case 3: e.set.bars[rnd(4)] = rnd(5); break; case 4: e.set.chain = rnd(2); break; case 5: e.set.order = rnd(3); break; case 6: e.set.changeAt = rnd(3); break;
+			case 0: e.select(rnd(8), rnd(5), rnd(90)); break; case 1: e.request(rnd(8)); break; case 2: e.set.length[rnd(8)] = rnd(3) ? 1 + rnd(64) : 16 << rnd(3); break;
+			case 3: e.copy(rnd(8), rnd(8)); break; case 4: { int q = rnd(8); e.begin(q); e.setNote(q, rnd(64), makeNote(rnd(40) - 20), 1 + rnd(20)); e.erase(q, rnd(64)); } break;
+			case 5: if (rnd(3)) e.resume(); else if (rnd(2)) e.pause(); else if (rnd(2)) e.stop(); else { e.allTo(rnd(8)); e.start(); } break; case 6: e.set.changeAt = rnd(3); break;
 			case 7: e.set.var.density = rnd(21) * .1f - 1; e.set.var.variation = rnd(11) * .1f; e.set.var.slide = rnd(21) * .1f - 1; e.set.var.rotate = rnd(17) - 8; break;
-			case 8: e.begin(rnd(4)); e.setStep(rnd(4), rnd(70) - 3, rnd(3) ? makeNote(rnd(60) - 30, rnd(2), rnd(2)) : rnd(2) ? makeTie() : makeRest()); break;
+			case 8: e.begin(rnd(8)); e.setStep(rnd(8), rnd(70) - 3, rnd(3) ? makeNote(rnd(60) - 30, rnd(2), rnd(2)) : rnd(2) ? makeTie() : makeRest()); break;
 			case 9: e.undo(); break; case 10: e.keep(); break; case 11: e.set.swing = .5f + rnd(26) * .01f; e.set.gate = rnd(21) * .1f - 1; break;
-			case 12: r.in.external = rnd(2); break; case 13: e.saveUser(rnd(4), rnd(64), "x"); e.newVariation(); break; }
+			case 12: r.in.external = rnd(2); break; case 13: e.saveUser(rnd(8), rnd(64), "x"); e.newVariation(); break; }
 		r.step(rnd(300) == 0, rnd(5000) == 0);
 		if (!(r.v > -8 && r.v < 8)) lows++;
 		if (r.ev.size() > 1000) { r.ev.clear(); r.barSlots.clear(); r.eoc.clear(); }
 	}
-	CHECK(!lows, "tension hors plage"); CHECK(sane(e.playing(), e.length() * 16), "etat final coherent");
+	CHECK(!lows, "tension hors plage"); CHECK(sane(e.playing(), e.length()), "etat final coherent");
 }
 
 int main(int c, char** a) {
@@ -284,7 +323,7 @@ int main(int c, char** a) {
 		std::unique_ptr<Engine> e(new Engine);
 		for (int st = 0; st < USER; st++) for (int l = 0; l < Engine::count(st); l++) { Step s[STEPS], o[STEPS]; e->select(0, st, l); e->source(0, s); Variation v; v.variation = .4f; vary(s, 16, v, o); std::printf("%-16s %s\n%-16s %s\n", e->lineName(st, l), encode(s, 16).c_str(), "  variation 40%", encode(o, 16).c_str()); }
 	}
-	bankAndText(); variations(); playback(); clocking(); chaining(); editing(); midi(); robust();
+	bankAndText(); variations(); playback(); clocking(); switching(); transport(); editing(); midi(); robust();
 	Rig r; r.e->set.var.variation = .5f; auto t0 = std::chrono::steady_clock::now(); for (int i = 0; i < 48000 * 20; i++) r.e->process(r.in);
 	double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); std::printf("CPU PC : %.3f %% d'un coeur, moteur %d octets\n", s / 20 * 100, (int)sizeof(Engine));
 	std::printf("%d controles, %d echecs\n", checks, fails);
