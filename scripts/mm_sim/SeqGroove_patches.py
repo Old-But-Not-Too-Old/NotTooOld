@@ -7,7 +7,7 @@ Writes one MetaModule patch (.yml) per screen into <patch dir>: a demo song of 8
 factory sounds (read from the module's factory pool by scripts/mm_sim/seqgroove_dump.cpp), with the
 knob page and the selected track of that screen; PLAY is mapped to the MetaModule knob A, turned
 up by the capture to start the song. With --shots, captures each screen with
-scripts/mm_screenshot.py (the simulator must contain the plugin: ./build.sh dev sim) and writes
+scripts/mm_screenshot.py (the simulator must contain the plugin: ./build.sh release sim) and writes
 docs/img/<Module>_screen_<name>.png (the module's display only, 2x); --only: these screens only.
 """
 import json
@@ -117,7 +117,7 @@ def patch(mod, name, data):
   description: ''
   module_slugs:
     0: '4msCompany:HubMedium'
-    1: 'NotTooOld_dev:{mod}'
+    1: 'NotTooOld:{mod}'
   int_cables: []
   mapped_ins: []
   mapped_outs: []

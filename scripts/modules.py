@@ -5,7 +5,7 @@
 
 Variante (plugin) :
     release -> plugin NotTooOld     : modules au statut "release"
-    dev     -> plugin NotTooOld_dev : tous les modules
+    dev     -> plugin NotTooOld_dev : modules au statut "dev" (un module n'est que dans un plugin)
 
 Fichiers écrits pour la variante choisie :
     plugin.json, plugin-mm.json   manifestes Rack et MetaModule
@@ -303,7 +303,7 @@ def main():
         if m["doc"].get("guide") and not os.path.exists(path("docs", m["slug"] + ".md")):
             sys.exit("guide introuvable : docs/%s.md" % m["slug"])
 
-    mods = [m for m in cfg["modules"] if variant == "dev" or m["status"] == "release"]
+    mods = [m for m in cfg["modules"] if m["status"] == variant]
     print("Variante %s : %d modules" % (variant, len(mods)))
     gen_plugin(cfg, variant, mods)
     gen_presets(cfg, variant, mods)

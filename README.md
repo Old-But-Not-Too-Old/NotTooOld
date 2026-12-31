@@ -32,7 +32,7 @@ Publishing a module means changing its status to `release`, then running `python
 
 ```
 ./build.sh release [rack|install|mm]   # NotTooOld: published modules
-./build.sh dev     [rack|install|mm]   # NotTooOld_dev: all modules
+./build.sh dev     [rack|install|mm]   # NotTooOld_dev: modules in development
 ```
 
 The packages are written to `dist/`. `install` copies the VCV Rack package into the Rack user folder. The two plugins can be installed side by side.

@@ -2,7 +2,7 @@
 # Construit l'un des deux plugins à partir du même arbre de sources.
 #
 #   ./build.sh release [cibles...]   plugin NotTooOld     : modules publiés (statut release)
-#   ./build.sh dev     [cibles...]   plugin NotTooOld_dev : tous les modules
+#   ./build.sh dev     [cibles...]   plugin NotTooOld_dev : modules en développement (statut dev)
 #
 # Cibles (défaut : rack mm) :
 #   rack      plugin VCV Rack  -> dist/<slug>-<version>-<arch>.vcvplugin

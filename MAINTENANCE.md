@@ -22,9 +22,9 @@ Un seul dépôt, un seul arbre de sources, et **deux plugins** construits à par
 | Plugin | Variante | Contenu | Pour qui |
 |---|---|---|---|
 | **NotTooOld** | `release` | les modules publiés | les utilisateurs (releases GitHub, site de doc) |
-| **NotTooOld_dev** | `dev` | tous les modules, publiés ou non | toi, pour tester |
+| **NotTooOld_dev** | `dev` | seulement les modules en développement | toi, pour tester |
 
-Les deux plugins s'installent côte à côte dans VCV Rack. Sur le MetaModule, ils apparaissent comme deux marques différentes.
+Un module n'est que dans l'un des deux. Les deux plugins s'installent côte à côte dans VCV Rack. Sur le MetaModule, ils apparaissent comme deux marques différentes.
 
 Le statut de chaque module (`release` ou `dev`) est écrit dans **`modules.json`**. C'est le seul endroit à modifier pour changer la liste des modules : un script régénère tout le reste.
 
@@ -68,7 +68,7 @@ La **variante** dit quel plugin construire :
 | Variante | Plugin | Contenu |
 |---|---|---|
 | `release` | NotTooOld | les modules publiés (statut `release` dans `modules.json`) |
-| `dev` | NotTooOld_dev | tous les modules, y compris ceux en développement |
+| `dev` | NotTooOld_dev | les modules en développement (statut `dev`) |
 
 Les **cibles** disent quoi construire (sans cible : `rack mm`) :
 
@@ -84,10 +84,11 @@ On peut combiner plusieurs cibles, dans l'ordre voulu. Exemples :
 | Commande | Effet |
 |---|---|
 | `./build.sh dev` | NotTooOld_dev pour VCV Rack et MetaModule |
-| `./build.sh dev install` | NotTooOld_dev pour VCV Rack, installé dans Rack : le cas courant pendant le développement |
+| `./build.sh dev install` | NotTooOld_dev pour VCV Rack, installé dans Rack : le cas courant pour un module en développement |
+| `./build.sh release install` | NotTooOld pour VCV Rack, installé dans Rack : pour retoucher un module déjà publié |
 | `./build.sh dev mm` | NotTooOld_dev pour le MetaModule seulement |
 | `./build.sh dev install mm` | les deux, avec installation dans Rack |
-| `./build.sh dev sim` | le simulateur avec NotTooOld_dev (modules en dev compris) |
+| `./build.sh dev sim` | le simulateur avec NotTooOld_dev |
 | `./build.sh release install mm` | NotTooOld complet : c'est la commande d'une release (voir [6.](#6-sortir-une-release)) |
 
 Après un build `dev`, les fichiers générés (`plugin.json`, etc.) reviennent automatiquement en variante release, celle qui est enregistrée dans Git.
@@ -158,7 +159,7 @@ Quand un module est prêt :
    ./build.sh dev install
    ./build.sh release install
    ```
-   Le module doit maintenant apparaître dans *NotTooOld* (et toujours dans *NotTooOld_dev*).
+   Le module doit maintenant apparaître dans *NotTooOld* et ne plus être dans *NotTooOld_dev*.
 6. **Vérifie le site en local** (facultatif, voir [7.](#7-la-documentation)) : le guide est dans le menu et le module est sur l'accueil.
 7. **Enregistre et pousse** :
    ```
@@ -168,7 +169,7 @@ Quand un module est prêt :
    ```
    Le site se met à jour tout seul, en une minute environ. Le module sera livré aux utilisateurs à la **prochaine release** (section 6).
 
-> **À savoir :** pour VCV Rack, un module est identifié par `plugin:module`. Un patch qui utilisait `NotTooOld_dev:MonModule` ne retrouvera pas `NotTooOld:MonModule` : dans tes patchs de test, il faudra replacer le module. Évite donc de repasser un module publié en dev : les patchs des utilisateurs le perdraient.
+> **À savoir :** pour VCV Rack, un module est identifié par `plugin:module`. Un patch qui utilisait `NotTooOld_dev:MonModule` ne retrouvera pas `NotTooOld:MonModule` : après la publication, tes patchs de test sont à convertir. `python3 scripts/convert_patches.py <dossier>` liste ceux qui changeraient ; avec `--write`, il les convertit et garde chaque original en `.bak` (ferme d'abord le patch dans Rack). Évite donc de repasser un module publié en dev : les patchs des utilisateurs le perdraient.
 
 ## 6. Sortir une release
 
@@ -227,16 +228,16 @@ Pour vérifier comme le fait GitHub (liens et ancres cassés = erreur) :
 
 ### Faire la capture d'une façade
 
-Rack sait photographier tous les modules d'un plugin. Installe d'abord le plugin à jour (`./build.sh dev install`), puis :
+Rack sait photographier tous les modules d'un plugin. Installe d'abord les plugins à jour (`./build.sh dev install` ou `./build.sh release install`, selon le module), ferme Rack, puis :
 
 ```
 S=/c/Users/cybet/AppData/Local/Temp/captures
 rm -rf $S && mkdir -p $S/plugins-win-x64
-cp /c/Users/cybet/AppData/Local/Rack2/plugins-win-x64/NotTooOld_dev-*.vcvplugin $S/plugins-win-x64/
+cp /c/Users/cybet/AppData/Local/Rack2/plugins-win-x64/NotTooOld*.vcvplugin $S/plugins-win-x64/
 "/c/Program Files/VCV/Rack2Free/Rack.exe" -u $S -t 2
 ```
 
-Les images arrivent dans `$S/screenshots/NotTooOld_dev/<Module>.png`. Copie celle du module en `docs/img/<Module>_panel.png`. Dans le guide, la largeur d'affichage de l'image vaut 0,6 × sa largeur en pixels.
+Les images arrivent dans `$S/screenshots/<plugin>/<Module>.png`. Copie celle du module en `docs/img/<Module>_panel.png`. Dans le guide, la largeur d'affichage de l'image vaut 0,6 × sa largeur en pixels.
 
 ### Faire des captures de l'écran du MetaModule
 
@@ -267,7 +268,7 @@ Le simulateur est alors dans `C:/DevModulaire/metamodule/simulator` (environ 1 G
 
 ```
 ./build.sh dev sim        # avec NotTooOld_dev (pour un module en dev)
-./build.sh release sim    # avec NotTooOld
+./build.sh release sim    # avec NotTooOld (pour un module publié)
 ```
 
 La première compilation prend une vingtaine de minutes ; ensuite, seul ce qui a changé est recompilé. **Recompile après chaque modification d'un module**, sinon le simulateur montre l'ancienne version.

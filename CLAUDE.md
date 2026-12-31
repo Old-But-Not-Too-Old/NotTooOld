@@ -8,7 +8,7 @@ Le guide de maintenance destiné à l'utilisateur est `MAINTENANCE.md` (compiler
 
 Dépôt unique de modules audio qui produit **deux plugins** à partir du même arbre de sources :
 - **NotTooOld** (variante `release`) : les modules publiés, livrés aux utilisateurs (releases GitHub, site de doc) ;
-- **NotTooOld_dev** (variante `dev`) : tous les modules, y compris ceux en développement, pour les tests. Les deux s'installent côte à côte dans Rack.
+- **NotTooOld_dev** (variante `dev`) : seulement les modules en développement, pour les tests. Un module n'est que dans l'un des deux plugins, qui s'installent côte à côte dans Rack.
 
 Chaque plugin cible **deux plateformes avec le même code source** :
 - **VCV Rack 2** (Makefile du SDK Rack) → `dist/<slug>-<version>-win-x64.vcvplugin`
@@ -28,10 +28,10 @@ Ne jamais éditer ces fichiers ou blocs à la main. **L'état enregistré dans G
 1. guide FR **et** EN à jour s'il en a un (`"guide": true`) ;
 2. capture `docs/img/<Slug>_panel.png` présente : c'est la vignette de l'accueil, obligatoire même sans guide (`scripts/modules.py` ne la vérifie pas) ;
 3. `status` → `release`, puis `python3 scripts/modules.py` ;
-4. `./build.sh dev install` puis `./build.sh release install` ; vérifier que le module est dans les deux plugins (log Rack ou captures `-t`) ; `mkdocs build --strict` ;
+4. `./build.sh dev install` puis `./build.sh release install` ; vérifier que le module est dans NotTooOld et plus dans NotTooOld_dev (log Rack ou captures `-t`) ; convertir les patchs de l'utilisateur, avec son accord : `python3 scripts/convert_patches.py [--write] <dossier>` ; `mkdocs build --strict` ;
 5. commit des sources **et** des fichiers générés (seulement si l'utilisateur le demande).
 
-Un module qui passe d'un plugin à l'autre change d'identifiant pour Rack (`plugin:module`) : les patchs qui l'utilisaient doivent le replacer. Ne pas repasser un module publié en dev sans l'accord explicite de l'utilisateur (les patchs des utilisateurs le perdraient).
+Un module qui passe d'un plugin à l'autre change d'identifiant pour Rack (`plugin:module`) : les patchs qui l'utilisaient sont à convertir (`scripts/convert_patches.py`). Ne pas repasser un module publié en dev sans l'accord explicite de l'utilisateur (les patchs des utilisateurs le perdraient).
 
 Champs d'une entrée : `keywords` (facultatif) = mots de recherche pour Rack et la VCV Library, non affichés ; `tags` = uniquement des tags reconnus par Rack ; `doc.category` ∈ ids de `"categories"` (`sources`, `drums`, `modulation`, `effects`, `mixing`, `tools`) ; `model` si la variable n'est pas `model<Slug>` ; `vcv_only` ; `res` si les fichiers de façade ne sont pas `res/<slug>.*` ; `mm` pour surcharger description/tags côté MetaModule. Les pages hors module (BankComposer) sont dans `"pages"`.
 
@@ -51,7 +51,7 @@ Notes de release en anglais, sur le modèle de v2.4.1 : versions des SDK (Rack, 
 
 ```
 ./build.sh release [rack|install|mm]    # NotTooOld (défaut : rack mm)
-./build.sh dev     [rack|install|mm]    # NotTooOld_dev
+./build.sh dev     [rack|install|mm]    # NotTooOld_dev (modules en dev ; un module publié se teste avec release)
 ./build.sh dev sim                     # simulateur MetaModule avec le plugin intégré
 ```
 `build.sh` règle PATH, TMP/TEMP et LOCALAPPDATA (voir ci-dessous pourquoi), lance `make` / `make dist` (Rack, objets dans `build/`) et CMake + Ninja (MetaModule, dans `build-mm/`), et copie les paquets dans `dist/`. `install` copie le `.vcvplugin` dans `%LOCALAPPDATA%/Rack2/plugins-win-x64` (pas `make install`, qui relance `make dist` et vide `dist/`).
@@ -144,7 +144,7 @@ Quand des potards MIDI absolus servent à plusieurs pages ou pistes, reprendre l
 - Captures des façades : générées par Rack lui-même, dans un dossier utilisateur temporaire ne contenant que ce plugin (installer le plugin à jour d'abord) :
 ```
 S=<dossier temporaire>; mkdir -p $S/plugins-win-x64 && cp C:/Users/cybet/AppData/Local/Rack2/plugins-win-x64/NotTooOld*.vcvplugin $S/plugins-win-x64/
-"/c/Program Files/VCV/Rack2Free/Rack.exe" -u $S -t 2      # → $S/screenshots/NotTooOld_dev/<Slug>.png (tous les modules), à copier en docs/img/<Slug>_panel.png
+"/c/Program Files/VCV/Rack2Free/Rack.exe" -u $S -t 2      # → $S/screenshots/<plugin>/<Slug>.png (NotTooOld ou NotTooOld_dev), à copier en docs/img/<Slug>_panel.png
 ```
 
 ### Twine (`twine/`)

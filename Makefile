@@ -1,7 +1,7 @@
 # If RACK_DIR is not defined when calling the Makefile, default to two directories above
 RACK_DIR ?= ../..
 
-# Plugin NotTooOld (modules publiés) ou NotTooOld_dev (tous les modules) : la
+# Plugin NotTooOld (modules publiés) ou NotTooOld_dev (modules en dev) : la
 # variante est fixée par plugin.json et modules.mk, générés par scripts/modules.py.
 # Utiliser ./build.sh release|dev plutôt que make directement.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Screens of SeqTracker taken with the MetaModule simulator (./build.sh dev sim first).
+"""Screens of SeqTracker taken with the MetaModule simulator (./build.sh release sim first).
 
     python3 scripts/mm_sim/SeqTracker_patches.py <folder> [--shots]
 
