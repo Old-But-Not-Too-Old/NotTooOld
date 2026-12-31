@@ -69,7 +69,11 @@ Un geste = un seul Ctrl+Z.
 - **Solo dans un groupe** : il ne coupe que les autres pistes de ce groupe. Le S de la ligne met en solo le groupe entier.
 - **TRACKS (POLY)** : 8 canaux comme aujourd'hui. Le canal d'un groupe est le mix de ses 8 pistes, avant les réglages de la ligne.
 
-**Contrôleur MIDI** : chaque piste d'un groupe a ses propres paramètres Rack, séparés de ceux des lignes. Un potard associé avec MIDI-Map garde donc la même cible, que le groupe soit ouvert ou fermé.
+**Contrôleur MIDI** : les potards et boutons associés aux lignes 1 à 8 avec MIDI-Map **suivent la vue ouverte**. Groupe ouvert, ils règlent ses pistes A à H ; groupe fermé, les 8 lignes.
+
+- Changer de vue ne change aucune valeur. Le potard agit dès le premier mouvement, sans saut, avec le rattrapage des modules Seq* : la valeur et le potard arrivent en butée ensemble.
+- Boutons R, M, S : chaque appui inverse l'état affiché.
+- Un potard associé alors que le groupe est ouvert vise cette piste-là : il ne suit pas la vue.
 
 # Automation
 
@@ -100,7 +104,7 @@ Plus de 3 groupes, groupes de pistes normales, groupe dans un groupe, sorties s�
 # Technique
 
 - 8 lignes + 3 × 8 pistes = 32 pistes dans le moteur ; les masques actuels (32 bits) suffisent. Tampons réservés à la création du groupe, hors du thread audio.
-- Paramètres Rack ajoutés à la fin de la liste : 3 × 8 pistes × 7 (R, M, S, AUX 1, AUX 2, PAN, VOL) = 168. La façade montre ceux de la vue.
+- Paramètres Rack ajoutés à la fin de la liste : 3 × 8 pistes × 7 (R, M, S, AUX 1, AUX 2, PAN, VOL) = 168. La façade montre ceux de la vue. MIDI-Map réécrit sans arrêt ses paramètres : ceux des lignes ne sont donc que la position du potard ; seul leur mouvement compte, et la valeur de la ligne est gardée à part dès qu'elle en diffère.
 - Les blocs sont calculés à partir des clips (tolérance 1 ms).
 
 **Tests** : reconnaissance du câble, 24 pistes de groupe et 5 normales enregistrées puis relues à l'échantillon près, piste silencieuse, armement partiel, blocs (tous les gestes et leur annulation), mixage du groupe, départs AUX, solo, automation, anciens patchs, passage long de 10 minutes avec 3 groupes.
@@ -117,6 +121,6 @@ Plus de 3 groupes, groupes de pistes normales, groupe dans un groupe, sorties s�
 
 - Le fichier d'une piste restée silencieuse est supprimé : seul cas où Tape 8 supprime une prise.
 - Solo dans un groupe : local au groupe.
-- Potards MIDI : cible fixe, quelle que soit la vue.
+- Potards MIDI : ils suivent la vue ouverte.
 - Export : 8 fichiers par groupe.
 - *Group* des clips devient *Join clips*, *Ungroup* devient *Split back*.
