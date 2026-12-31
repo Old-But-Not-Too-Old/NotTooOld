@@ -26,7 +26,7 @@ What it offers:
 - **20 commands**, two per line, 8 of which read the CV inputs;
 - **GEN**, a generator you hear while you set it, and **MAGIC**, which fills a track at random;
 - **PERF**, effects played on the pads, which never change the patterns;
-- a keyboard in the scale, step or live recording, a metronome;
+- a keyboard in the scale, step or live recording;
 - chains of patterns, a **song** of 64 steps, **64 presets** in the patch, 16 levels of undo.
 
 ## Contents
@@ -46,7 +46,7 @@ What it offers:
 13. [The song: the SONG view](#13-the-song-the-song-view)
 14. [Presets](#14-presets)
 15. [Undo, clear, copy, mute](#15-undo-clear-copy-mute)
-16. [Inputs, outputs and metronome](#16-inputs-outputs-and-metronome)
+16. [Inputs and outputs](#16-inputs-and-outputs)
 17. [Menu and saving](#17-menu-and-saving)
 18. [Cheat sheet and common questions](#18-cheat-sheet-and-common-questions)
 19. [Appendix: 4ms MetaModule](#appendix-4ms-metamodule)
@@ -67,7 +67,6 @@ What it offers:
 | **X1–X8**, **Y1–Y8** | two outputs per track; their role depends on the type of the track (§ 4.2) |
 | LEDs above the outputs | type of the track: green NOTE, red DRUM, orange MOD |
 | **CLK**, **RST**, **RUN** (on the right) | clock, back to the start and playback outputs (§ 16.2) |
-| **CLICK** | audio output of the metronome (§ 16.3) |
 
 The controllers are optional: everything also works with the mouse (§ 3.4).
 
@@ -124,7 +123,7 @@ click, *hold* or *keep pressed* = right click, *turn a knob* = drag its cell on 
 | Pad 1 **LINE** | the line held, or the values of the new lines (§ 6.4) |
 | Pad 2 **TRCK** | the settings of the track (§ 8.1) |
 | Pad 3 **ROW** | a row of lines on the 8 tracks (§ 8.2) |
-| Pad 4 **SETUP** | tempo, scale, clock, recording, metronome (§ 8.3) |
+| Pad 4 **SETUP** | tempo, scale, clock, recording (§ 8.3) |
 | Pad 5 | free |
 | Pad 6 **SONG** | the song; again: ON / OFF (§ 13) |
 | Pad 7 **FILL** | held: Fill (§ 7.3) |
@@ -491,8 +490,6 @@ write a chord or set a downbeat. Without a pad held, these knobs set the values 
 | 5 | **CLKI** | CLK input: `LINE` = a pulse per line, `24PQ` = 24 pulses per quarter note |
 | 6 | **STEP** | step recording: lines to move after each note, 0 to 16 (§ 10.2) |
 | 7 | **QUAN** | live recording: `ON` = on the nearest line, `OFF` = the offset is kept (§ 10.3) |
-| 9 | **METR** | metronome: `OFF`, `REC` (while recording), `PLAY` (while only playing), `BOTH` (§ 16.3) |
-| 10 | **MVOL** | volume of the metronome, 0 to 100 % |
 
 | Scales | |
 |---|---|
@@ -562,7 +559,7 @@ The same gestures, with the playback running: button D blinks. The time you hold
 - **QUAN ON**: the note goes to the nearest line.
 - **QUAN OFF**: the offset is kept in a `DLY` command, if one of the two FX columns is free.
 
-A whole recording is undone with a single press on **G**. The metronome helps to come in on time (§ 16.3).
+A whole recording is undone with a single press on **G**.
 
 ## 11. The generator: the GEN view
 
@@ -779,8 +776,8 @@ of times: `2x3` = patterns 2, three times.
 <p align="center"><img src="img/SeqTracker_en_view_presets.svg" alt="PRESETS view on the grid" width="700"></p>
 
 **Pad 8** shows 64 presets. A preset holds almost everything: patterns, settings of the tracks, values of the new
-lines, mutes, chains, song, tempo, scale and root. It does not hold the clock input, FOLW, the settings of GEN, the
-metronome or the MIDI ports.
+lines, mutes, chains, song, tempo, scale and root. It does not hold the clock input, FOLW, the settings of GEN or the
+MIDI ports.
 
 | Gesture | Action |
 |---|---|
@@ -819,7 +816,7 @@ The source of a copy blinks in red; as long as H is held, you can copy to severa
 
 **Mute**: **F held + 1–8**, from any view. The button of a muted track is red. The track keeps moving in silence.
 
-## 16. Inputs, outputs and metronome
+## 16. Inputs and outputs
 
 ### 16.1 Inputs
 
@@ -852,28 +849,12 @@ See § 4.2 for X and Y depending on the type. The three outputs on the right dri
 **CLK** (rate in the *Clock output* menu), **RST** (a pulse at each return to line 1) and **RUN** (high during
 playback). A MOD track can also send these signals: SRCX or SRCY to `CLK`, `RST` or `RUN`.
 
-### 16.3 Metronome
-
-The **CLICK** output gives a click on each beat (4 lines), higher on each bar (16 lines). Patch it into your mixer: it
-is separate from the tracks.
-
-| METR | The metronome sounds |
-|---|---|
-| `OFF` | never |
-| `REC` (at first) | while playing, when the recording is on |
-| `PLAY` | while playing, when not recording |
-| `BOTH` | always while playing |
-
-The volume is set with MVOL (SETUP page) or in the menu. When stopped, so during step recording, it is silent.
-
 ## 17. Menu and saving
 
 | Option (right click) | Role |
 |---|---|
 | *Clock input* | a pulse per line, or 24 PPQN |
 | *Clock output* | CLK output rate: 1/16 (one pulse per line), 1/8, 1/4, 24 PPQN, 48 PPQN |
-| *Metronome (CLICK output)* | off, while recording, while playing, both |
-| *Metronome volume* | 10 to 100 % |
 | *Page follows the playback* | FOLW |
 | *Clear track n (patterns and settings)* | clears the selected track: 8 patterns and settings |
 | *Clear everything but the presets* | start afresh (§ 14) |
@@ -894,7 +875,7 @@ controllers keeps playing; the pads it was holding are released. The screen show
 nothing for the grid, but the knobs no longer act. *Select knob template* gives the controllers to the
 module from its menu.
 
-**The patch saves** the patterns, settings, chains, song, presets, settings of GEN and of the metronome, MIDI ports.
+**The patch saves** the patterns, settings, chains, song, presets, settings of GEN, MIDI ports.
 It does not save the undo history.
 
 ## 18. Cheat sheet and common questions

@@ -69,10 +69,7 @@ void releaseControllers() {
         for (int t = 0; t < kTracks; t++) marked[t] = false;
         markOwner = -1;
     }
-    copyHeld = 0;
-    for (int t = 0; t < kTracks; t++) if (mode == GM_PATTERN && ms.pad[t * 8 + kCopyCol]) copyHeld++;
-    if (!copyHeld) copySrc = -1;
-    if (!ms.top[TB_FILL]) tempFill = 0;
+    if (!ms.top[TB_FILL]) { tempFill = 0; copySrc = -1; }
     updateFill();
     for (int b = 0; b < 8; b++) topHeld[b] = ms.top[b];
     for (int p = 0; p < kPads; p++) pagePad[p] = ms.page[p];
@@ -97,13 +94,7 @@ bool holdable(int what, int i) const {
 
 void mousePress(int what, int i) {
     switch (what) {
-        case MW_PAD: {
-            const bool copying = copyHeld > 0 && copySrc >= 0;
-            padIn(i, true);
-            if (copying && copySrc < 0)                     // copy done: column 8 released
-                for (int t = 0; t < kTracks; t++) if (ms.pad[t * 8 + kCopyCol]) mouseRelease(MW_PAD, t * 8 + kCopyCol, false);
-            break;
-        }
+        case MW_PAD: padIn(i, true); break;
         case MW_LETTER: letterIn(i, true); break;
         case MW_TOP:
             // steps held by the mouse: 1 resets them, any other button lets them go
@@ -179,13 +170,11 @@ void mouse(const MouseEvent& e) {
             }
             if (!f) break;
             if (*f) { mouseRelease(e.what, e.i, false); break; }
-            // column 8 of PATTERN (copy) is held by a simple click too: it does nothing by itself
-            const bool copy = e.what == MW_PAD && gridView() == GM_PATTERN && !patternsShown() && e.i % 8 == kCopyCol;
             const bool once = e.act == MA_HOLD && !holdable(e.what, e.i);
             *f = true;
             mousePress(e.what, e.i);
             if (once) { mouseRelease(e.what, e.i, true); break; }
-            if (e.act == MA_DOWN && !copy) { ms.downWhat = e.what; ms.downI = e.i; }
+            if (e.act == MA_DOWN) { ms.downWhat = e.what; ms.downI = e.i; }
             break;
         }
         case MA_UP:

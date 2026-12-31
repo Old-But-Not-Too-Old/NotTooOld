@@ -143,7 +143,7 @@ struct Tape8 : Module {
 	std::atomic<float> retLevel[2][2];  // after RET 1 and RET 2
 	dsp::BooleanTrigger buttons[4];
 	dsp::SchmittTrigger playTrig, recTrig;
-	std::atomic<bool> spaceKey{false};
+	std::atomic<bool> spaceKey{false}, recKey{false};
 	int control = 0;
 	float blink = 0.f;
 
@@ -409,6 +409,8 @@ struct Tape8 : Module {
 		control = 32;
 		if (spaceKey.exchange(false))
 			engine.press(tape8::CMD_PLAY);
+		if (recKey.exchange(false))
+			engine.press(tape8::CMD_REC);
 		uint32_t arm = 0;
 		for (int t = 0; t < tape8::TRACKS; ++t) {
 			const bool on = params[ARM_PARAM + t].getValue() > 0.5f;
@@ -3014,6 +3016,19 @@ struct Tape8Timeline : widget::OpaqueWidget {
 					module->showAuto(p);
 				return true;
 			}
+		// REC, AUTO and LOOP, like clicks on their buttons
+		if (!m && (key == GLFW_KEY_KP_7 || key == GLFW_KEY_KP_8)) {
+			if (action == GLFW_PRESS && key == GLFW_KEY_KP_7)
+				module->recKey.store(true);
+			else if (action == GLFW_PRESS)
+				module->toggle(Tape8::AUTO_PARAM, "write automation");
+			return true;
+		}
+		if (m == RACK_MOD_CTRL && name == "l") {
+			if (action == GLFW_PRESS)
+				module->toggle(Tape8::LOOP_PARAM, "loop");
+			return true;
+		}
 		if (m || (name != "s" && name != "m" && name != "r" && name != "z"))
 			return false;
 		if (name == "z" && zoom() >= 0) {  // back to the eight tracks, from anywhere

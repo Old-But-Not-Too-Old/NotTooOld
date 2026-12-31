@@ -73,7 +73,7 @@ struct SeqMouseLayer : SeqMouseBase {
             "Keyboard. Again: record", "Generator. Again: another draw. Held + track: magic",
             "Effects. Again: all off. Held + track: mute", "Undo. Held: clear a line, pattern, track", "Redo. Held: copy, then where"};
         static const char* page[8] = {"Knobs: line held, or the new lines", "Knobs: settings of the track",
-            "Knobs: note and velocity of 8 tracks", "Knobs: tempo, scale, metronome", "", "Song. Again: on / off",
+            "Knobs: note and velocity of 8 tracks", "Knobs: tempo, scale, clock", "", "Song. Again: on / off",
             "Fill, while held", "Presets. H held: save. G held: delete"};
         const C& c = module->ctrl;
         const int i = h.i;

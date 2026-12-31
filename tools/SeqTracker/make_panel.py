@@ -2,7 +2,7 @@
 """SeqTracker panel generator: res/SeqTracker.svg + res/SeqTracker.png (MetaModule) + src/SeqTrackerLayout.hpp.
 
 Same style and screen as the other Seq* (docs/Specs/SeqTracker_Specs.md section 9): screen, PLAY button,
-BPM knob, 12 inputs (CLOCK, RESET, RUN, FILL, CV 1-8), two outputs and a type LED per track, CLICK (metronome),
+BPM knob, 12 inputs (CLOCK, RESET, RUN, FILL, CV 1-8), two outputs and a type LED per track,
 MIDI LEDs (top right). Text is converted to outlines by Inkscape.
 
 Requirements: Python 3 (standard library only) + Inkscape 1.x
@@ -112,7 +112,7 @@ for i, (lab, ident) in enumerate([("CLK", "CLOCK_IN"), ("RST", "RESET_IN"), ("RU
 
 # rows X and Y: the two outputs of each track, in a column
 OX = [22.4 + 11.2 * i for i in range(8)]
-SX = [117.8, 133.6]    # clock outputs and metronome
+SX = [117.8, 133.6]    # clock outputs
 rect(3.0, ROW_X - 9.6, W - 6.0, ROW_Y - ROW_X + 14.6, OUTBOX, stroke=ORANGE)
 for row, name, sub in ((ROW_X, "X", ("V/OCT", "TRIG", "CV")), (ROW_Y, "Y", ("GATE", "VEL", "CV"))):
     text(name, 6.6, row + 1.2, size=3.4, color=ORANGE, weight="bold")
@@ -125,7 +125,7 @@ for i, x in enumerate(OX):
     comp("jack", "Y%d" % (i + 1), x, ROW_Y, 4.2)
 rect(107.0, ROW_X - 7.0, 0.3, ROW_Y - ROW_X + 9.4, GREY, rx=0)
 for lab, ident, x, y in (("CLK", "CLOCK_OUT", SX[0], ROW_X), ("RST", "RESET_OUT", SX[1], ROW_X),
-                         ("RUN", "RUN_OUT", SX[0], ROW_Y), ("CLICK", "CLICK", SX[1], ROW_Y)):
+                         ("RUN", "RUN_OUT", SX[0], ROW_Y)):
     text(lab, x - 4.9, y + 0.8, size=2.1, color=ORANGE, weight="bold", anchor="end", spacing=0.0)
     comp("jack", ident, x, y, 4.2)
 

@@ -999,7 +999,6 @@ struct Control {
         focus.poll();
         focusMoved(was);
         now += dt;
-        seq->recording = rec;
         if (seq->pendDone) { seq->pendDone = false; recalled(); }
         msgAge += dt;
         lastKnobAge += dt;

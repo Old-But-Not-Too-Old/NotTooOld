@@ -172,6 +172,8 @@ D'autres touches agissent sur **toute la façade**. Chacune allume ou éteint, c
 | S, M, R | solo, mute ou armement de la piste sous le pointeur : son nom, ses clips, ses boutons ou ses potards |
 | Z | [agrandit](#agrandir-une-piste) la piste sous le pointeur, ou revient aux huit pistes |
 | 1, 2, 3, 0, 4 | montre l'[automation](#automatiser-le-mixage) de AUX 1, AUX 2, PAN, VOL ou Mute ; aussi sur le pavé numérique |
+| 7, 8 (pavé numérique) | REC, AUTO |
+| Ctrl+L | LOOP |
 
 **Ctrl+S** enregistre le patch, comme partout dans Rack.
 

@@ -43,10 +43,6 @@ Sur le MetaModule, CLOCK et RESET peuvent aller sur les deux Gate In, ce qui lai
 - NOTE, option **VGAT** (désactivée par défaut) : hauteur du gate de 5 à 10 V selon la vélocité.
 - Changer le type d'une piste ne détruit pas ses lignes : seule leur lecture change.
 
-## 2.3 Métronome
-
-Sortie audio **CLICK**, à part des 16 sorties des pistes : un clic toutes les 4 lignes de base (×1), plus aigu toutes les 16, calé sur la mesure (redémarre avec les étapes du morceau et les presets). **METR** : OFF, REC (défaut : seulement en enregistrement), PLAY (seulement hors enregistrement), BOTH. **MVOL** : 0–100 % (5 V crête à 100 %, défaut 60). Réglages sur la page SETUP et dans le menu ; dans le patch, pas dans les presets. Muet à l'arrêt, donc en saisie pas à pas.
-
 # 3. Structure
 
 - **8 pistes × 8 patterns × 64 lignes**. À 9 octets par ligne : environ 37 Ko, en mémoire fixe.
@@ -156,7 +152,7 @@ Messages, canaux, branchement H4MIDI et rattrapage des potards : `SeqSampler_Spe
 | Pad 1 **LINE** | haut : NOTE VEL LEN PROB, FX1 VAL1 FX2 VAL2, de la ligne tenue ; sans pad tenu : valeurs des nouvelles lignes, comme les Seq*. Bas : libre |
 | Pad 2 **TRCK** | haut : TYPE RATE SWNG LAST DIR TRSP GLID VGAT ; bas : SRCX SRCY RNGX RNGY TRIG (durée), puis 3 potards libres |
 | Pad 3 **ROW** | la rangée du pad tenu, sur les 8 pistes : haut = NOTE, bas = VEL |
-| Pad 4 **SETUP** | BPM SCAL ROOT FOLW CLKI (horloge : 1 par ligne ou 24 PPQN) STEP QUAN (ces deux derniers pour KEYS) ; bas : METR MVOL (métronome, § 2.3) |
+| Pad 4 **SETUP** | BPM SCAL ROOT FOLW CLKI (horloge : 1 par ligne ou 24 PPQN) STEP QUAN (ces deux derniers pour KEYS) |
 | Pad 6 **SONG** | vue du morceau ; nouvel appui = ON / OFF. Clignote dans toutes les vues tant que le morceau est ON (l'en-tête de l'écran affiche alors « SONG ») |
 | Pad 8 **PRESETS** | vue des 64 presets. **G tenu + pad 8, deux fois** : tout remettre à zéro sauf les presets |
 | Pad 7 **FILL** | tenu : Fill actif, comme l'entrée FILL (orange) |
@@ -258,7 +254,7 @@ Vérifié dans le simulateur MetaModule (`scripts/mm_sim/SeqTracker_patches.py`)
 
 # 9. Façade
 
-28 HP comme les autres Seq*, écran 120 × 70 mm. PLAY, BPM, 12 entrées, 16 sorties groupées par piste (X au-dessus de Y), sortie CLICK à droite. Une LED par piste donne son type (NOTE vert, DRUM rouge, MOD orange).
+28 HP comme les autres Seq*, écran 120 × 70 mm. PLAY, BPM, 12 entrées, 16 sorties groupées par piste (X au-dessus de Y). Une LED par piste donne son type (NOTE vert, DRUM rouge, MOD orange).
 
 # 10. Réalisation
 

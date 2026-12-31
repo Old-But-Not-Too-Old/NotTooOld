@@ -169,6 +169,8 @@ Other keys work over **the whole panel**. Each one turns something on or off, li
 | S, M, R | solo, mute or arm the track under the pointer: its name, clips, buttons or knobs |
 | Z | [enlarges](#enlarging-a-track) the track under the pointer, or goes back to the eight tracks |
 | 1, 2, 3, 0, 4 | shows the [automation](#automating-the-mix) of AUX 1, AUX 2, PAN, VOL or Mute; also on the numeric keypad |
+| 7, 8 (numeric keypad) | REC, AUTO |
+| Ctrl+L | LOOP |
 
 **Ctrl+S** saves the patch, as everywhere in Rack.
 

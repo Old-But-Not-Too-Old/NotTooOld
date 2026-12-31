@@ -69,6 +69,7 @@ Toutes les valeurs sont des entiers 0–127 (sauf mention), verrouillables par p
   - avec un pad de page maintenu en plus : sur toutes les pistes ; les autres paramètres (SPD, DIR, ARP, MIX, SETUP…) se règlent normalement. « ALL STEPS: <param> ».
 - **DIR** (sens de lecture, page TRIG, potard 16, réglage de piste) : FWD, REV, PEND (aller-retour sans répéter les extrémités), RND (pas de la plage au hasard), DRNK (+1 une fois sur deux, −1 ou sur place une fois sur quatre chacun, la plage boucle). Une boucle = autant de pas évalués que la plage en compte (FWD / REV : fin sur le dernier pas de la plage) ; conditions, changement de pattern et chaînes se règlent sur elle. Départ de boucle : premier pas (FWD, PEND, DRNK), dernier (REV), au hasard (RND).
 - **Condition 1ST** (11ᵉ valeur de COND) : le pas ne joue qu'à la première boucle depuis le départ ou le dernier changement de pattern de la piste.
+- **8 patterns** par piste ; en mode PATTERN, **2 tenu** + pad source puis pad destination = copie (`copying()`), **1 tenu** + pad = pattern effacé (`clearing()`).
 - **Chaînes de patterns** (mode PATTERN) : un pad tenu + un autre pad de la même ligne = chaîne de la piste lo..hi (une boucle par pattern, en montant, puis retour à lo) ; le premier pad tenu est demandé comme d'habitude. Un appui simple sur la ligne, 3 + colonne ou l'effacement de la piste annulent la chaîne ; le départ de la lecture repart de lo. LED : patterns de la chaîne en vert faible ; écran TRIG : « CHAIN lo-hi ». Enregistrée dans le patch et la sauvegarde temporaire.
 - **Arpégiateur** (page ARP, réglages de piste, non verrouillables) : MODE (OFF, UP, DOWN, CYCL, SHUF, RND), SPD (1/4 à 8 pas de la piste par note), RNGE (1 à 4 octaves), NLEN (5 à 100 % ; 100 % = gate tenue jusqu'à la note suivante, +5 %), LEN (1 à 8 décalages), OFS1–8 (±12 degrés). Notes de départ triées et sans doublon, reprises sur RNGE octaves (octave = taille de la gamme en degrés), ordre de MODE ; décalage OFS[(n° de note) mod LEN] ajouté. Moteur dans `Seq` (temps en pas de base, à l'échantillon, en lecture ou à l'arrêt) :
   - un pas qui joue (Fill, condition, probabilité passés) lance l'arpège de sa note (ACCU, MUTA compris) pour sa longueur LEN (INF : jusqu'au pas suivant) ; un retrig le relance ; la dernière note est raccourcie à la fin du pas ; mute : les notes ne sont pas émises ;
@@ -105,7 +106,7 @@ Toile 240 × 140, règles de SeqSampler § 6. Zone graphique selon la page :
 
 # 6. Sauvegarde
 
-JSON du patch : par piste les valeurs de trig par défaut, les 52 paramètres, SPD, swing, TRSP, DIR, ARP (13 valeurs), chaîne (si elle existe), MIX, mute / solo, pattern et 7 patterns (pas, verrous) ; le pool ; la qualité (seulement si elle diffère du défaut de la plateforme) ; CLIK ; dernier dossier.
+JSON du patch : par piste les valeurs de trig par défaut, les 52 paramètres, SPD, swing, TRSP, DIR, ARP (13 valeurs), chaîne (si elle existe), MIX, mute / solo, pattern et 8 patterns (pas, verrous) ; le pool ; la qualité (seulement si elle diffère du défaut de la plateforme) ; CLIK ; dernier dossier.
 
 # 7. CPU (mesures PC, tests hors Rack)
 

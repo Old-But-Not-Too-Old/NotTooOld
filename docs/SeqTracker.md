@@ -28,7 +28,7 @@ Au programme :
 - **20 commandes**, deux par ligne, dont 8 qui lisent les entrées CV ;
 - **GEN**, un générateur qu'on écoute pendant qu'on le règle, et **MAGIC**, qui remplit une piste au hasard ;
 - **PERF**, des effets joués avec les pads, qui ne modifient jamais les patterns ;
-- clavier dans la gamme, enregistrement pas à pas ou en direct, métronome ;
+- clavier dans la gamme, enregistrement pas à pas ou en direct ;
 - chaînes de patterns, **morceau** de 64 étapes, **64 presets** dans le patch, 16 niveaux d'annulation.
 
 ## Sommaire
@@ -48,7 +48,7 @@ Au programme :
 13. [Le morceau : la vue SONG](#13-le-morceau--la-vue-song)
 14. [Les presets](#14-les-presets)
 15. [Annuler, effacer, copier, muter](#15-annuler-effacer-copier-muter)
-16. [Entrées, sorties et métronome](#16-entrées-sorties-et-métronome)
+16. [Entrées et sorties](#16-entrées-et-sorties)
 17. [Menu et sauvegarde](#17-menu-et-sauvegarde)
 18. [Aide-mémoire et questions courantes](#18-aide-mémoire-et-questions-courantes)
 19. [Annexe : 4ms MetaModule](#annexe--4ms-metamodule)
@@ -69,7 +69,6 @@ Au programme :
 | **X1–X8**, **Y1–Y8** | deux sorties par piste ; leur rôle dépend du type de la piste (§ 4.2) |
 | LED au-dessus des sorties | type de la piste : verte NOTE, rouge DRUM, orange MOD |
 | **CLK**, **RST**, **RUN** (à droite) | sorties d'horloge, de retour au début et de lecture (§ 16.2) |
-| **CLICK** | sortie audio du métronome (§ 16.3) |
 
 Les contrôleurs ne sont pas obligatoires : tout se fait aussi à la souris (§ 3.4).
 
@@ -130,7 +129,7 @@ l'écran (§ 3.4).
 | Pad 1 **LINE** | la ligne tenue, ou les valeurs des nouvelles lignes (§ 6.4) |
 | Pad 2 **TRCK** | les réglages de la piste (§ 8.1) |
 | Pad 3 **ROW** | une rangée de lignes sur les 8 pistes (§ 8.2) |
-| Pad 4 **SETUP** | tempo, gamme, horloge, enregistrement, métronome (§ 8.3) |
+| Pad 4 **SETUP** | tempo, gamme, horloge, enregistrement (§ 8.3) |
 | Pad 5 | libre |
 | Pad 6 **SONG** | le morceau ; encore : ON / OFF (§ 13) |
 | Pad 7 **FILL** | tenu : Fill (§ 7.3) |
@@ -504,8 +503,6 @@ lignes de chaque piste.
 | 5 | **CLKI** | entrée CLK : `LINE` = une impulsion par ligne, `24PQ` = 24 impulsions par noire |
 | 6 | **STEP** | enregistrement pas à pas : lignes à avancer après chaque note, 0 à 16 (§ 10.2) |
 | 7 | **QUAN** | enregistrement en direct : `ON` = sur la ligne la plus proche, `OFF` = l'écart est gardé (§ 10.3) |
-| 9 | **METR** | métronome : `OFF`, `REC` (en enregistrement), `PLAY` (en lecture simple), `BOTH` (§ 16.3) |
-| 10 | **MVOL** | volume du métronome, 0 à 100 % |
 
 | Gammes | |
 |---|---|
@@ -576,7 +573,7 @@ Mêmes gestes, lecture lancée : le bouton D clignote. La durée d'appui devient
 - **QUAN ON** : la note va sur la ligne la plus proche.
 - **QUAN OFF** : l'écart est gardé dans une commande `DLY`, si l'une des deux colonnes FX est libre.
 
-Un enregistrement entier s'annule d'un seul appui sur **G**. Le métronome aide à partir en place (§ 16.3).
+Un enregistrement entier s'annule d'un seul appui sur **G**.
 
 ## 11. Le générateur : la vue GEN
 
@@ -799,7 +796,7 @@ Un morceau est une suite de **64 étapes**. Chaque étape joue **une rangée de 
 
 Le **pad 8** affiche 64 presets. Un preset contient presque tout : patterns, réglages des pistes, valeurs des
 nouvelles lignes, mutes, chaînes, morceau, tempo, gamme et fondamentale. Il ne contient pas l'entrée d'horloge,
-FOLW, les réglages de GEN, le métronome ni les ports MIDI.
+FOLW, les réglages de GEN ni les ports MIDI.
 
 | Geste | Action |
 |---|---|
@@ -839,7 +836,7 @@ La source d'une copie clignote en rouge ; tant que H est tenu, on peut copier ve
 **Muter** : **F tenu + 1–8**, depuis n'importe quelle vue. Le bouton d'une piste mutée est rouge. La piste
 continue d'avancer en silence.
 
-## 16. Entrées, sorties et métronome
+## 16. Entrées et sorties
 
 ### 16.1 Entrées
 
@@ -872,28 +869,12 @@ Voir le § 4.2 pour X et Y selon le type. Les trois sorties de droite pilotent d
 modules : **CLK** (cadence au menu *Clock output*), **RST** (une impulsion à chaque retour à la ligne 1) et **RUN**
 (haute pendant la lecture). Une piste MOD peut aussi sortir ces signaux : SRCX ou SRCY sur `CLK`, `RST` ou `RUN`.
 
-### 16.3 Métronome
-
-La sortie **CLICK** donne un clic à chaque temps (4 lignes), plus aigu à chaque mesure (16 lignes). Branchez-la dans
-votre mélangeur : elle est séparée des pistes.
-
-| METR | Le métronome sonne |
-|---|---|
-| `OFF` | jamais |
-| `REC` (au départ) | en lecture, quand l'enregistrement est en marche |
-| `PLAY` | en lecture, hors enregistrement |
-| `BOTH` | toujours en lecture |
-
-Le volume se règle avec MVOL (page SETUP) ou au menu. À l'arrêt, donc en saisie pas à pas, il se tait.
-
 ## 17. Menu et sauvegarde
 
 | Option (clic droit) | Rôle |
 |---|---|
 | *Clock input* | une impulsion par ligne, ou 24 PPQN |
 | *Clock output* | cadence de la sortie CLK : 1/16 (une impulsion par ligne), 1/8, 1/4, 24 PPQN, 48 PPQN |
-| *Metronome (CLICK output)* | éteint, en enregistrement, en lecture, les deux |
-| *Metronome volume* | 10 à 100 % |
 | *Page follows the playback* | FOLW |
 | *Clear track n (patterns and settings)* | efface la piste sélectionnée : 8 patterns et réglages |
 | *Clear everything but the presets* | repartir de zéro (§ 14) |
@@ -914,7 +895,7 @@ qui perd les contrôleurs continue de jouer ; les pads qu'il tenait sont relâch
 ne change rien à la grille, mais les potards n'agissent plus. *Select knob template* donne les contrôleurs
 au module depuis son menu.
 
-**Le patch enregistre** les patterns, réglages, chaînes, morceau, presets, réglages de GEN et du métronome, ports
+**Le patch enregistre** les patterns, réglages, chaînes, morceau, presets, réglages de GEN, ports
 MIDI. Il n'enregistre pas l'historique d'annulation.
 
 ## 18. Aide-mémoire et questions courantes

@@ -1,4 +1,4 @@
-// SeqTwine sequencer (copied from SeqFM): 8 tracks x 7 patterns x 64 steps, step states with a Fill layer, parameter locks, internal tempo.
+// SeqTwine sequencer (copied from SeqFM): 8 tracks x 8 patterns x 64 steps, step states with a Fill layer, parameter locks, internal tempo.
 // Time is counted in base steps (sixteenth notes at the tempo) and scheduled to the sample:
 // each step is evaluated half a step ahead, then fired at its exact time (swing, micro timing,
 // retrigs). No Rack dependency (tests/SeqTwine_test.cpp). Spec: docs/Specs/SeqTwine_Specs.md
@@ -14,7 +14,7 @@ namespace stw {
 
 constexpr int kTracks = 8;
 constexpr int kSteps = 64;
-constexpr int kPatterns = 7;
+constexpr int kPatterns = 8;
 constexpr int kQueue = 32;       // pending triggers per track (retrigs of two steps at most)
 constexpr int kMaxTrigs = 64;    // triggers per process() call
 constexpr double kEps = 1e-7;    // base steps: time accumulated sample by sample is not exact

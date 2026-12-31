@@ -447,7 +447,7 @@ static void testControl() {
     CHECK(c.wantGrid[56 + 5] == L_AMBER && c.wantGrid[48 + 2] == L_AMBER);          // degree -2 + 2: sample pitch
     s.track[3].trsp = 24;
     s.scale = 0;
-    // PATTERN: pad (track, pattern 5); copy with column 8 held
+    // PATTERN: pad (track, pattern 5); copy with 2 held
     top(c, 2, true); top(c, 2, false);
     CHECK(c.mode == GM_PATTERN);
     gridPad(c, 8 * 5 + 4, true); gridPad(c, 8 * 5 + 4, false);
@@ -461,10 +461,11 @@ static void testControl() {
     s.track[1].pat[0].clear();
     s.track[1].pat[0].step[7].on = ST_STEP;
     s.track[1].pat[0].last = 30;
-    gridPad(c, 8 * 0 + 7, true);
+    top(c, 1, true);
     gridPad(c, 8 * 1 + 0, true); gridPad(c, 8 * 1 + 0, false);     // source B1
     gridPad(c, 8 * 6 + 2, true); gridPad(c, 8 * 6 + 2, false);     // destination G3
-    gridPad(c, 8 * 0 + 7, false);
+    top(c, 1, false);
+    CHECK(c.mode == GM_PATTERN);
     CHECK(s.track[6].pat[2].step[7].on == ST_STEP && s.track[6].pat[2].last == 30 && s.track[6].cur == 0);
     // 3 held + pad of column 4 (any row): all tracks to pattern 4; 3 held shows the patterns
     top(c, 0, true); top(c, 0, false);

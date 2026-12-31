@@ -180,12 +180,6 @@ struct Seq {
     double pendAt = 0.0;
     bool pendDone = false;
 
-    // ---- metronome: a click every 4 base steps, accent every 16
-    int metro = MT_REC, metroVol = 60;
-    bool recording = false;             // set by the controller layer
-    long clickBeat = -1;
-    float clickAge = 1.f, clickHz = 1000.f, outClick = 0.f;
-
     // ---- external clock
     seqclock::Follower ck;              // CLK input
     long beat = -1;                     // last base step sent by CLK
@@ -220,8 +214,6 @@ struct Seq {
             case P_FOLW: return follow;
             case P_CLKI: return ck.res;
             case P_PTHIN: return perf.thin[tr];
-            case P_METR: return metro;
-            case P_MVOL: return metroVol;
             case P_PTRSP: return perf.trsp[tr] - def(p).offset;
             default: return p >= P_TYPE && p < P_BPM ? T.set[p] : 0;
         }
@@ -257,8 +249,6 @@ struct Seq {
             case P_FOLW: follow = v; break;
             case P_CLKI: ck.setRes(v, t); break;
             case P_PTHIN: perf.thin[tr] = v; break;
-            case P_METR: metro = v; break;
-            case P_MVOL: metroVol = v; break;
             case P_PTRSP: perf.trsp[tr] = v + def(p).offset; break;
             case P_TYPE:
                 T.set[P_TYPE] = v;
@@ -333,7 +323,6 @@ struct Seq {
     // all the tracks from their first line at `at`; what was ready for later is dropped
     void restartTracks(double at) {
         barT0 = at;
-        clickBeat = -1;
         for (int i = 0; i < kTracks; i++) {
             Track& T = track[i];
             T.anchor = at; T.k = 0; T.count = 0; T.pos = -1; T.qn = 0;
@@ -428,7 +417,6 @@ struct Seq {
         paused = false;
         beat = -1;
         barT0 = 0.0;
-        clickBeat = -1;
         for (int i = 0; i < kTracks; i++) {
             Track& T = track[i];
             T.anchor = 0.0; T.k = 0; T.count = 0; T.pos = T.played = -1; T.qn = 0;
@@ -864,11 +852,6 @@ struct Seq {
             }
             const long b = (long)std::floor(t + kEps);
             if (b != beat) { beat = b; clkPulse = kPulse; }
-            const long c = (long)std::floor((t - barT0) / 4.0 + kEps);
-            if (c != clickBeat) {
-                clickBeat = c;
-                if (metro == MT_BOTH || metro == (recording ? MT_REC : MT_PLAY)) { clickAge = 0.f; clickHz = c % 4 == 0 ? 1600.f : 1000.f; }
-            }
         }
         outputs((float)dt);
         if (playing()) {
@@ -883,11 +866,6 @@ struct Seq {
         return running ? 10.f : 0.f;
     }
     void outputs(float dt) {
-        outClick = 0.f;
-        if (clickAge < 0.1f) {
-            outClick = 5.f * metroVol / 100.f * std::sin(6.2831853f * clickHz * clickAge) * std::exp(-clickAge / 0.012f);
-            clickAge += dt;
-        }
         for (int i = 0; i < kTracks; i++) {
             Track& T = track[i];
             Voice& v = T.v;

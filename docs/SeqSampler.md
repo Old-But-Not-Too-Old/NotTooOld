@@ -21,7 +21,7 @@ L'écran du module montre ce que règlent les potards : valeurs, forme d'onde, e
 
 Au programme :
 
-- 8 pistes, **7 patterns** par piste, 64 pas, plage et **sens de lecture**, vitesse et swing
+- 8 pistes, **8 patterns** par piste, 64 pas, plage et **sens de lecture**, vitesse et swing
   par piste, **chaînes de patterns** ;
 - par pas : note, vélocité, longueur, probabilité, condition, retrigs, micro-timing, mutation ;
 - **verrous de paramètres** (*parameter locks*) sur les paramètres du sample, du filtre, de l'enveloppe
@@ -154,7 +154,8 @@ jusqu'au clic suivant dessus. **Échap** lâche tout. Lâcher un pas tenu ne l'e
 | enregistrer un sample (vue SAMPLING, § 11) | clic droit sur **5**, clic sur **6** ; clic droit sur PLAY = lecture en boucle |
 | tenir une note (KEYS) | clic droit sur le pad |
 | enchaîner des patterns (PATTERN) | clic droit sur le premier, clic sur le dernier |
-| copier un pattern | clic sur la colonne 8, clic sur la source, puis sur la destination |
+| copier un pattern | mode PATTERN : clic droit sur **2**, clic sur la source, puis sur la destination ; clic sur **2** pour finir |
+| effacer un pattern | mode PATTERN : clic droit sur **1**, clic sur le pattern ; clic sur **1** pour finir |
 
 - **Volet fermé**, on garde les pistes et leurs mutes, les pages et les cases des potards ; sur la page TRIG, le
   petit plan des 64 pas se clique aussi.
@@ -174,7 +175,7 @@ quand les contrôleurs partent.
 - **8 pistes** A à H. Chaque piste joue un sample du pool, avec ses propres réglages (sample, enveloppe,
   LFO, volume, panoramique). Une piste est **monophonique** : un nouveau déclenchement coupe le son
   précédent (fondu très court).
-- **7 patterns** par piste. Chaque piste choisit son pattern indépendamment ; un changement de pattern
+- **8 patterns** par piste. Chaque piste choisit son pattern indépendamment ; un changement de pattern
   attend la fin de la boucle (immédiat à l'arrêt).
 - Une piste peut **enchaîner plusieurs patterns** (chaîne, § 5.3), une boucle chacun, et parcourir
   ses pas dans un autre **sens** : à l'envers, en aller-retour, au hasard (DIR, § 8.1).
@@ -241,13 +242,15 @@ joue.
 
 <p align="center"><img src="img/SeqSampler_fr_view_pattern.svg" alt="Mode PATTERN" width="700"></p>
 
-Chaque **ligne est une piste** (A en haut), les **colonnes 1 à 7 sont ses patterns**.
+Chaque **ligne est une piste** (A en haut), les **colonnes 1 à 8 sont ses patterns**.
 
 - **Appui sur un pad** : la piste de cette ligne passera à ce pattern à la fin de sa boucle (tout de suite
   à l'arrêt). Le pattern demandé clignote en orange.
-- **Copie** : maintenez un pad de la **colonne 8**, appuyez sur le pattern source (il clignote en rouge),
-  puis sur le pattern destination, d'une piste ou d'une autre. Pas, verrous et plage sont copiés, pas les
-  réglages de la piste. On peut enchaîner plusieurs copies sans lâcher la colonne 8.
+- **Copie** : maintenez **2**, appuyez sur le pattern source (il clignote en rouge), puis sur le pattern
+  destination, d'une piste ou d'une autre. Pas, verrous et plage sont copiés, pas les réglages de la piste. On peut
+  enchaîner plusieurs copies sans lâcher 2.
+- **Effacement** : maintenez **1** et appuyez sur un pattern : il redevient vide. Il n'y a pas d'annulation, sauf si
+  vous aviez fait une sauvegarde temporaire de ce pattern (3 + 1, § 6).
 - **Chaîne** : maintenez un pad, puis appuyez sur un autre pad **de la même ligne** : la piste enchaîne
   les patterns compris entre les deux, une boucle chacun (« TRACK A: CHAIN 1-3 »). Elle commence par le
   pad tenu, puis monte et revient au plus petit. Les patterns de la chaîne sont en vert faible, et l'écran
@@ -326,13 +329,15 @@ bouton qui a servi de modificateur ne change pas de mode au relâchement.
 | **1 + pads suivants** | pas de fin, compté par rapport au premier pad |
 | **pas tenu + autres pas** | **copie du pas tenu** sur les pas tapés : état, valeurs TRIG (note comprise) et verrous ; leurs réglages sont écrasés (§ 5.1) |
 | **pads de pas + 1** | **ces pas reprennent les réglages de la piste** : verrous effacés, valeurs TRIG = celles de la piste, **sauf NOTE** (« STEP RESET ») |
-| **1 + A–H** | **efface la piste** : 7 patterns, réglages de la piste, mute et solo |
+| **1 + A–H** | **efface la piste** : 8 patterns, réglages de la piste, mute et solo |
 | **A–H + 1** | **tous les pas** du pattern joué reprennent les réglages de la piste, comme ci-dessus ; les pas restent posés (« STEPS RESET: A ») |
 | **A–H + 2** | **efface les trigs** du pattern joué de cette piste (pas, valeurs, verrous) ; plage et réglages gardés |
 | **1 + 2** | **Fill continu** marche / arrêt, toutes les pistes |
 | **2 + pad n** | **euclidien** : n pas répartis régulièrement sur la plage, à partir du pas de début (en mode FILL : dans la couche Fill) |
 | **2 + 1 / 2 + 3** | **rotation** d'un pas vers la gauche / la droite, avec valeurs et verrous |
 | **2 + A–H** | **Fill temporaire** de ces pistes, jusqu'au relâchement de 2 |
+| **2 + pads** (mode PATTERN) | **copie** : pattern source, puis destination (§ 5.3) |
+| **1 + pad** (mode PATTERN) | **efface** ce pattern (§ 5.3) |
 | **3 + pad de la colonne c** | **les 8 pistes** passent au pattern c (fin de boucle) |
 | **3 + 1** | **sauvegarde temporaire** des 8 pistes (pattern joué, réglages des pistes) |
 | **3 + 2** | **rappel** de la sauvegarde temporaire (« NOTHING SAVED » s'il n'y en a pas) |

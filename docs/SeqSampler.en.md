@@ -21,7 +21,7 @@ The module's screen shows what the knobs set: values, waveform, envelope, LFOs, 
 
 What it offers:
 
-- 8 tracks, **7 patterns** per track, 64 steps, playback range and **play direction**, speed and
+- 8 tracks, **8 patterns** per track, 64 steps, playback range and **play direction**, speed and
   swing per track, **pattern chains**;
 - per step: note, velocity, length, probability, condition, retrigs, micro timing, mutation;
 - **parameter locks** on the sample, filter, envelope and LFO parameters, including the sample itself
@@ -151,7 +151,8 @@ again. **Esc** releases everything. Releasing a held step does not erase it.
 | record a sample (SAMPLING view, § 11) | right click **5**, click **6**; right click PLAY = looped playback |
 | hold a note (KEYS) | right click the pad |
 | chain patterns (PATTERN) | right click the first one, click the last one |
-| copy a pattern | click column 8, click the source, then the destination |
+| copy a pattern | PATTERN mode: right click **2**, click the source, then the destination; click **2** to finish |
+| clear a pattern | PATTERN mode: right click **1**, click the pattern; click **1** to finish |
 
 - **With the grid closed**, you keep the tracks and their mutes, the pages and the knob cells; on the TRIG
   page, the small map of the 64 steps can be clicked too.
@@ -170,7 +171,7 @@ stays held when the controllers leave.
 
 - **8 tracks** A to H. Each track plays a sample from the pool, with its own settings (sample, envelope,
   LFOs, volume, pan). A track is **monophonic**: a new trigger cuts the previous sound (very short fade).
-- **7 patterns** per track. Each track chooses its pattern on its own; a pattern change waits for the end
+- **8 patterns** per track. Each track chooses its pattern on its own; a pattern change waits for the end
   of the loop (immediate when stopped).
 - A track can **chain several patterns** (§ 5.3), one loop each, and go through its steps in another
   **direction**: backwards, back and forth, at random (DIR, § 8.1).
@@ -235,13 +236,15 @@ Button 2 blinks amber while a track is in Fill. Fill is checked when the step pl
 
 <p align="center"><img src="img/SeqSampler_en_view_pattern.svg" alt="PATTERN mode" width="700"></p>
 
-Each **row is a track** (A at the top), **columns 1 to 7 are its patterns**.
+Each **row is a track** (A at the top), **columns 1 to 8 are its patterns**.
 
 - **Press on a pad**: the track of that row will switch to that pattern at the end of its loop (at once
   when stopped). The queued pattern blinks amber.
-- **Copy**: hold a pad of **column 8**, press the source pattern (it blinks red), then the destination
-  pattern, on the same track or another one. Steps, locks and range are copied, not the track's settings.
-  Several copies can follow one another without letting go of column 8.
+- **Copy**: hold **2**, press the source pattern (it blinks red), then the destination pattern, on the same
+  track or another. Steps, locks and range are copied, not the track's settings. You can chain several copies
+  without releasing 2.
+- **Clear**: hold **1** and press a pattern: it becomes empty. There is no undo, unless you made a temporary
+  save of that pattern before (3 + 1, § 6).
 - **Chain**: hold a pad, then press another pad **of the same row**: the track plays the patterns from
   one to the other in turn, one loop each ("TRACK A: CHAIN 1-3"). It starts with the held pad, goes up,
   then back to the lowest one. The patterns of the chain are faint green, and the TRIG screen shows
@@ -316,13 +319,15 @@ does not change the mode when released.
 | **1 + next pads** | last step, counted from the first pad |
 | **step held + other steps** | **copy of the held step** onto the tapped steps: state, TRIG values (note included) and locks; their settings are overwritten (§ 5.1) |
 | **step pads + 1** | **these steps go back to the track's settings**: locks cleared, TRIG values = the track's, **except NOTE** ("STEP RESET") |
-| **1 + A–H** | **clears the track**: 7 patterns, track settings, mute and solo |
+| **1 + A–H** | **clears the track**: 8 patterns, track settings, mute and solo |
 | **A–H + 1** | **all steps** of the playing pattern go back to the track's settings, as above; the steps stay in place ("STEPS RESET: A") |
 | **A–H + 2** | **clears the trigs** of this track's playing pattern (steps, values, locks); range and settings kept |
 | **1 + 2** | **continuous Fill** on / off, all tracks |
 | **2 + pad n** | **Euclidean**: n steps spread evenly over the range, from the first step (in FILL mode: in the Fill layer) |
 | **2 + 1 / 2 + 3** | **rotate** by one step to the left / right, with values and locks |
 | **2 + A–H** | **temporary Fill** of these tracks, until 2 is released |
+| **2 + pads** (PATTERN mode) | **copy**: source pattern, then destination (§ 5.3) |
+| **1 + pad** (PATTERN mode) | **clears** that pattern (§ 5.3) |
 | **3 + pad of column c** | **all 8 tracks** switch to pattern c (end of loop) |
 | **3 + 1** | **temporary save** of the 8 tracks (playing pattern, track settings) |
 | **3 + 2** | **recall** the temporary save ("NOTHING SAVED" if there is none) |

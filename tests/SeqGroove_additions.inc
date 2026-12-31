@@ -253,6 +253,38 @@ static void testSeqAdditions2() {
         gridPad(c, 0, true); tap(c, 16 + 2); gridPad(c, 0, false);
         CHECK(!r.seq.track[0].chained() && !r.seq.track[2].chained() && r.seq.track[2].target == 2);
     }
+    // ---- PATTERN mode: 8 patterns, 2 held = copy, 1 held = clear
+    {
+        Rig r;
+        Control& c = r.ctrl;
+        Seq& s = r.seq;
+        CHECK(kPatterns == 8);
+        topTap(c, TB_PATTERN);
+        tap(c, 7); CHECK(s.track[0].target == 7);                         // column 8 = pattern 8
+        gridPad(c, 8 + 6, true); tap(c, 8 + 7); gridPad(c, 8 + 6, false);
+        CHECK(s.track[1].chainLo == 6 && s.track[1].chainHi == 7);
+        top(c, TB_PATTERN, true); tap(c, 7); top(c, TB_PATTERN, false);
+        for (int t = 0; t < kTracks; t++) CHECK(s.track[t].target == 7 && !s.track[t].chained());
+        for (int t = 0; t < kTracks; t++) s.setTarget(t, 0);
+        s.track[1].pat[0].clear();
+        s.track[1].pat[0].step[9].on = ST_STEP;
+        s.track[1].pat[0].last = 30;
+        top(c, TB_FILL, true);
+        tap(c, 8); CHECK(c.copySrc == 8);
+        tap(c, 16 + 7); CHECK(c.copySrc < 0);
+        tap(c, 8); tap(c, 24 + 3);                                        // a second copy, 2 still held
+        tap(c, 8);                                                        // a source alone: forgotten on release
+        top(c, TB_FILL, false);
+        CHECK(c.copySrc < 0 && c.mode == GM_PATTERN);
+        CHECK(s.track[2].pat[7].step[9].on == ST_STEP && s.track[2].pat[7].last == 30 && s.track[3].pat[3].step[9].on == ST_STEP);
+        for (int t = 0; t < kTracks; t++) CHECK(s.track[t].target == 0);  // no pattern asked for
+        top(c, TB_RANGE, true); tap(c, 16 + 7); top(c, TB_RANGE, false);
+        CHECK(s.track[2].pat[7].empty() && s.track[2].target == 0 && c.mode == GM_PATTERN);
+        CHECK(!s.track[3].pat[3].empty() && !s.track[1].pat[0].empty());
+        top(c, TB_PATTERN, true); top(c, TB_RANGE, true); tap(c, 8); top(c, TB_RANGE, false); top(c, TB_PATTERN, false);
+        CHECK(!s.track[1].pat[0].empty());                                // 3 + 1 saves: the pads do not clear
+        topTap(c, TB_FILL); CHECK(c.mode == GM_FILL);                     // alone: still the FILL mode
+    }
     // ---- arpeggiator, from the steps
     {
         Seq s;

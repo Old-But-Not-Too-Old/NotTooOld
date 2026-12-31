@@ -1,4 +1,4 @@
-# SeqSampler — Spécifications (v0.6 : V1 + retours d'essai — gestes de GridTrig, 7 patterns, potards à rattrapage, gammes, MUTA, TRSP, SOLO / MUTE de GridTrig, sauvegarde temporaire, mode REC, potards sur toutes les pistes, LFO ; V3 : pool mono, sampling ; ajouts de SeqFM / SeqTwine : ACCU, retour des pas aux réglages de la piste, ▼ + potard, DIR, condition 1ST, chaînes, arpégiateur, copie de pas, réinitialisation / hasard d'une page ; v0.7 : page FLTR, pages dans l'ordre de SeqFM / SeqTwine (pad 3 = FX, vide) ; conforme au code)
+# SeqSampler — Spécifications (v0.6 : V1 + retours d'essai — gestes de GridTrig, 8 patterns, potards à rattrapage, gammes, MUTA, TRSP, SOLO / MUTE de GridTrig, sauvegarde temporaire, mode REC, potards sur toutes les pistes, LFO ; V3 : pool mono, sampling ; ajouts de SeqFM / SeqTwine : ACCU, retour des pas aux réglages de la piste, ▼ + potard, DIR, condition 1ST, chaînes, arpégiateur, copie de pas, réinitialisation / hasard d'une page ; v0.7 : page FLTR, pages dans l'ordre de SeqFM / SeqTwine (pad 3 = FX, vide) ; conforme au code)
 
 # Contexte
 
@@ -89,7 +89,7 @@ Les potards du LaunchControl sont des **potentiomètres à butées**, partagés 
 
 ## 2.3 Pistes, patterns, pas
 
-- 8 pistes A–H, **7 patterns** (1–7) par piste (changement à la fin de la boucle, immédiat à l'arrêt), plage de pas STRT–END par pattern (défaut 1–16), solo et mute exclusifs sur une piste.
+- 8 pistes A–H, **8 patterns** (1–8) par piste (changement à la fin de la boucle, immédiat à l'arrêt), plage de pas STRT–END par pattern (défaut 1–16), solo et mute exclusifs sur une piste.
 - **Gamme** (SCAL, page SETUP, globale) : les 27 gammes de SequencerLab (Chromatic, Major, Minor, Harmonic minor, Melodic minor, Dorian, Phrygian, Lydian, Mixolydian, Locrian, Major / Minor pentatonic, Blues, Whole tone, Hirajoshi, In-sen, Iwato, Kumoi, Yo, Pelog (approx.), Chinese, Hungarian minor / major, Ukrainian dorian, Phrygian dominant, Double harmonic, Neapolitan minor). Degré 0 = hauteur d'origine du sample (corrigée par TUNE / FINE). NOTE, TRSP, le mode CLAVIER, les notes aléatoires et MUTA comptent en **degrés de la gamme** (comme SequencerLab) : changer de gamme réharmonise la mélodie (Major → Minor : la tierce devient mineure). En Chromatic, degré = demi-ton (patchs antérieurs inchangés).
 - Hauteur d'un déclenchement : `degré = NOTE + TRSP (+ mutation)`, converti en demi-tons dans la gamme, limité à ±60.
 - **État** d'un pas, comme GridTrig : éteint, PAS (joue toujours), FILL (joue seulement en Fill), SANS FILL (joue seulement hors Fill) ; deux bits N (hors Fill) et F (en Fill). Un pas est **actif** (vue PAS) s'il joue hors Fill.
@@ -116,7 +116,7 @@ Tests : `tests/SeqGroove_additions.inc`, inclus aussi par `tests/SeqSampler_test
 - **Effacer** : pad maintenu + ◄ = verrous de la page affichée pour ce pas ; pad maintenu + ► = tous les verrous du pas.
 - Paramètres verrouillables (V1) : les 16 des pages SRC et AMP, dont **SMPL** (verrou de sample = *sound lock*). Ensuite : LFO (§ 4.1) et FLTR (§ 4.2), 39 en tout. Les paramètres de la page TRIG sont des paramètres **du pas** lui-même. Les pages FX, MIX et SETUP ne sont pas verrouillables ; sur TRIG, la rangée basse (piste) ignore les pads tenus.
 - Appui bref sur un pas éteint : il s'allume à l'appui ; sur un pas allumé : il s'éteint au relâchement, sauf si un potard l'a modifié pendant le maintien.
-- Stockage sans allocation : table fixe `pattern × pas × paramètre` d'octets par piste, 255 = pas de verrou (8 × 7 × 64 × 16 = 56 Ko).
+- Stockage sans allocation : table fixe `pattern × pas × paramètre` d'octets par piste, 255 = pas de verrou (8 × 8 × 64 × 16 = 64 Ko).
 - La rotation (§ 5) déplace les verrous avec les pas ; la copie de pattern les copie.
 - Au déclenchement d'un pas, la voix prend les valeurs de la piste remplacées par les verrous du pas ; elles restent jusqu'au déclenchement suivant.
 
@@ -164,7 +164,7 @@ Deux LFO **par piste**, lents, pour moduler les paramètres de la piste. Page LF
 - **Modulation croisée** (destinations LxSP / LxDP, communes à SeqSampler, SeqFM et SeqTwine) : même loi, en crans de SPD ou DEPT (± 127 à DEPT ±64), ajoutée au réglage du LFO visé puis bornée à 0–127. Un LFO ne se vise pas lui-même (sa destination serait prise) : chaque LFO propose les autres LFO de la piste, dans l'ordre (`lfoDestParam(k, d)`). Calculée avec les valeurs du LFO au tick de contrôle précédent (≈ 0,7 ms) : l'ordre des LFO est indifférent et les boucles (LFO 1 ↔ LFO 2) restent stables. SPD modulé est fractionnaire : la vitesse en Hz vient d'une table de 128 valeurs (`lfoHz`), interpolée linéairement, sans `pow` à la cadence de contrôle ; en SYNC = BPM, la durée de cycle la plus proche. Pas une destination de la voix (ne rend pas la modulation « continue »).
 - **Destinations continues** (suivies pendant le son, recalculées à la cadence de contrôle pour la voix en cours) : TUNE, FINE (rapport de lecture), BITS, SRR, LEV, OVER, PAN, VOL, et FREQ / RESO du filtre. **Destinations prises au déclenchement** (comme sur le Digitakt) : STRT, LEN, LOOP — la valeur du LFO au moment du déclenchement ; les modifier en cours de lecture ferait sauter la tête de lecture.
 - Hasard (RND, SRND) : un générateur par LFO, graine tirée au démarrage du module.
-- **Verrous** : les 16 paramètres LFO sont verrouillables, pris au déclenchement comme les autres (ex. : DEPT ou DEST différents sur un pas). La table de verrous passe de 16 à 32 paramètres par pas, puis 39 avec FLTR : 8 × 7 × 64 × 39 octets ≈ 140 Ko.
+- **Verrous** : les 16 paramètres LFO sont verrouillables, pris au déclenchement comme les autres (ex. : DEPT ou DEST différents sur un pas). La table de verrous passe de 16 à 32 paramètres par pas, puis 39 avec FLTR : 8 × 8 × 64 × 39 octets ≈ 160 Ko.
 - Sauvegarde temporaire (3 + 1) et effacement de piste (1 + A–H) incluent les réglages LFO. Pad de page maintenu + potard : même réglage LFO sur toutes les pistes (§ 4).
 - **Écran** (zone graphique de la page LFO) : les deux formes d'onde l'une sous l'autre, largeur = un cycle, amplitude proportionnelle à DEPT (inversée si négative), point sur la phase courante (voix en cours), destination et vitesse en clair à droite (`LFO1 TUNE 0.50Hz`). Cases : valeurs sur 4 caractères (`0.50`, `1B`, `SRND`, `TUNE`, `-32`) ; nom long en pied.
 - Une destination de page affichée (SRC, AMP) modulée par un LFO : la case du paramètre montre la valeur réglée, et un trait sous la case, du bord gauche jusqu'à la valeur modulée, la suit en direct.
@@ -208,7 +208,7 @@ Couche contrôleur écrite pour SeqSampler (`SeqSamplerControl.hpp`), avec les g
 |---|---|---|---|
 | 1 | **PAS** | 64 pas de la piste ; appui = allume (un pas FILL devient PAS), relâchement = éteint un pas actif ; maintien = verrous | sélection |
 | 2 | **FILL** | couche Fill : appui = met le bit F, relâchement = l'enlève ; maintien = verrous (un pas éteint devient FILL) | Fill de la piste **tant que le bouton est tenu** ; appui bref = sélection aussi |
-| 3 | **PATTERN** | ligne t = piste t, colonnes 1–7 = patterns 1–7 ; colonne 8 tenue = copie (§ 5.4) | sélection |
+| 3 | **PATTERN** | ligne t = piste t, colonnes 1–8 = patterns 1–8 ; 2 tenu = copie, 1 tenu = effacement (§ 5.4) | sélection |
 | 4 | **CLAVIER** | **seulement les notes de la gamme** : colonne +1 degré, ligne ≈ une quarte (`round(5n/12)` degrés pour une gamme de n notes : 5 en Chromatic, 3 pour 7 notes, 2 ou 3 pour 5–6 notes), pad en bas à gauche une octave sous la hauteur du sample ; **pad(s) de la hauteur d'origine du sample** (avec TUNE = 0, TRSP comprise) orange plein, autres toniques orange faible ; HOLD = NOTE : le son ne dure que pendant l'appui (puis DEC ; DEC = INF : il continue, comme avec LEN) ; joue la piste sélectionnée (avec sa TRSP, vélocité = VEL par défaut de la piste) | sélection |
 | 5 | **SAMPLES** (5 + 6 : vue SAMPLING, § 7.3) | 64 cases du pool (nouvel appui sur 5 : cases 65–128, bouton rouge) ; case chargée vert faible, sample de la piste orange ; appui = choisit le sample de la piste et le pré-écoute ; appui sur une case **vide** = **case cible** (clignote orange ; nouvel appui = annulée) du prochain fichier chargé par le menu ou du prochain SAVE ; **1 maintenu + pad** = retire le sample du pool (le fichier reste sur le disque ; les autres cases ne bougent pas, les pistes qui l'utilisaient deviennent muettes) | sélection |
 | 6 | **REC** (§ 5.6) | clavier de la piste sélectionnée, comme CLAVIER ; joué en lecture = enregistré | **pads de batterie** : chaque bouton joue sa piste (note TRIG par défaut) et l'enregistre ; la piste se choisit par ◄ ► |
@@ -221,7 +221,7 @@ Couche contrôleur écrite pour SeqSampler (`SeqSamplerControl.hpp`), avec les g
 |---|---|
 | 1 maintenu + 1er pad | pas de début du pattern joué de la piste sélectionnée ; le pas de fin suit s'il était avant |
 | 1 maintenu + pads suivants | pas de fin, compté par rapport au 1er pad (inversés si besoin : début = le plus petit) |
-| 1 maintenu + A–H | **efface la piste** : 7 patterns, réglages de la piste et des pas par défaut, mute / solo désactivés. En mode REC : efface les pas de la piste au passage de la tête de lecture tant que A–H est tenu (§ 5.6) |
+| 1 maintenu + A–H | **efface la piste** : 8 patterns, réglages de la piste et des pas par défaut, mute / solo désactivés. En mode REC : efface les pas de la piste au passage de la tête de lecture tant que A–H est tenu (§ 5.6) |
 | pads de pas maintenus + 1 | ces pas **reprennent les réglages de la piste** (verrous effacés, valeurs TRIG de la piste sauf NOTE), « STEP RESET » (§ 2.4) |
 | A–H maintenu + 1 | la même chose sur **tous les pas** du pattern joué de ces pistes (les pas restent posés), « STEPS RESET: A » |
 | A–H maintenu + 2 | **efface les trigs** du pattern joué de ces pistes (pas, valeurs, verrous) ; plage et réglages gardés. L'ordre compte : 1 puis A–H efface toute la piste, 2 puis A–H = Fill temporaire |
@@ -229,7 +229,7 @@ Couche contrôleur écrite pour SeqSampler (`SeqSamplerControl.hpp`), avec les g
 | 2 maintenu + pad n | **euclidien** : n pas répartis sur la plage, le 1er sur le pas de début ; dans la couche de la vue (mode FILL : couche Fill ; sinon couche principale). Couche principale : pas choisis → PAS, autres pas actifs → éteints, pas FILL gardés. Couche Fill : seulement sur les pas non actifs, choisis → FILL, autres → éteints |
 | 2 maintenu + 1 / 3 | **rotation** d'un pas vers la gauche / la droite des pas de la plage, avec leurs réglages et leurs verrous |
 | 2 maintenu + A–H | **Fill temporaire** de ces pistes jusqu'au relâchement de 2 |
-| 3 maintenu (grille : vue PATTERN) + pad de la colonne c ≤ 7 (n'importe quelle ligne) | **les 8 pistes** passent au pattern c (fin de boucle, immédiat à l'arrêt), dans tous les modes |
+| 3 maintenu (grille : vue PATTERN) + pad de la colonne c (n'importe quelle ligne) | **les 8 pistes** passent au pattern c (fin de boucle, immédiat à l'arrêt), dans tous les modes |
 | 3 maintenu + 1 | **sauvegarde temporaire** des 8 pistes : pattern joué de chaque piste (pas, verrous, plage) et réglages de la piste (valeurs TRIG par défaut, SPD, SWNG, TRSP, SRC, AMP, MIX) ; pas le tempo, la gamme, mute / solo ; non enregistrée dans le patch |
 | 3 maintenu + 2 | **rappel** : chaque piste retrouve son contenu sauvegardé et redemande le pattern sauvegardé (« NOTHING SAVED » sans sauvegarde). Comme le *temp save / reload* du Digitakt, pour toutes les pistes |
 | 5 maintenu + 6 | vue **SAMPLING** (entrée / sortie), § 7.3 (V3) |
@@ -241,17 +241,18 @@ Les gestes 1 / 2 + pads valent dans les vues de pas (PAS, FILL, SOLO, MUTE). Att
 
 ## 5.4 Patterns et copie
 
-- Mode PATTERN, pad (piste t, colonne c ≤ 7) : la piste t joue le pattern c à la fin de sa boucle (tout de suite à l'arrêt).
-- **Copie** : tenir un pad de la colonne 8, appuyer sur le pattern source puis sur le pattern destination (n'importe quelle piste : copie d'une piste à l'autre possible). Pas, verrous et plage sont copiés ; pas les réglages de la piste. Le pad source clignote en rouge en attendant la destination ; on peut enchaîner plusieurs copies sans lâcher la colonne 8.
+- Mode PATTERN, pad (piste t, colonne c) : la piste t joue le pattern c à la fin de sa boucle (tout de suite à l'arrêt).
+- **Copie** : tenir le bouton 2, appuyer sur le pattern source puis sur le pattern destination (n'importe quelle piste : copie d'une piste à l'autre possible). Pas, verrous et plage sont copiés ; pas les réglages de la piste. Le pad source clignote en rouge en attendant la destination ; on peut enchaîner plusieurs copies sans lâcher 2.
+- **Effacement** : tenir le bouton 1, appuyer sur un pattern.
 - **Chaîne** : un pad tenu + un autre pad de la même ligne (§ 2.4) ; patterns de la chaîne en vert faible.
-- LED : pattern joué vert (clignotant si un autre est demandé), pattern demandé orange clignotant, pattern non vide orange faible, vide éteint (« vide ? » recalculé pour 4 patterns par mise à jour des LED : le faire pour les 56 à chaque fois coûtait 1,2 % de CPU) ; colonne 8 rouge faible (rouge tenue).
+- LED : pattern joué vert (clignotant si un autre est demandé), pattern demandé orange clignotant, pattern non vide orange faible, vide éteint (« vide ? » recalculé pour 4 patterns par mise à jour des LED : le faire pour tous à chaque fois coûtait 1,2 % de CPU).
 
 ## 5.5 LED
 
 - Vue PAS : pas actif vert, **orange avec verrou(s)**, vert faible avec condition, probabilité < 100 % ou MUTA > 0 ; pas de début et de fin inactifs orange faible ; pas hors plage éteints ; tête de lecture rouge (rouge faible sur un pas qui ne joue pas) ; pad tenu rouge.
 - Vue FILL : PAS vert, FILL orange, SANS FILL rouge faible ; début / fin orange faible ; tête de lecture et pad tenu rouges.
 - A–H (couleurs de GridTrig) : piste en Fill orange clignotant ; **piste mutée rouge** (rouge faible si elle n'est pas sélectionnée) ; sinon piste choisie verte, solo vert faible, orange bref quand la piste joue. Vue SOLO (mode 7 ou 7 tenu) : solo vert, mutée rouge faible, marquée / appuyée orange. Vue MUTE (mode 8 ou 8 tenu) : mutée rouge, solo vert faible, marquée / appuyée orange.
-- 3 tenu : la grille montre la vue PATTERN (colonne 8 éteinte hors mode PATTERN).
+- 3 tenu : la grille montre la vue PATTERN.
 - Boutons 1–8 : mode actif orange (REC : rouge, clignotant pendant la lecture), autres modes vert faible, bouton tenu orange ; 2 clignote en orange dès qu'une piste est en Fill.
 
 ## 5.6 Mode REC (enregistrement en direct)
@@ -409,7 +410,7 @@ Protocole :
 2. Pages TRIG / SRC / AMP / MIX / SETUP (pads 1, 2, 5, 7, 8 du LaunchControl) : valeurs et dessins à l'écran.
 3. Pad tenu + potard → verrou (pas orange, case pleine) ; pad tenu + ◄ = efface les verrous de la page, ► = tous les verrous du pas.
 4. Gestes de GridTrig (§ 5.3) : plage (1 + pads), euclidien (2 + pad), rotation (2 + 1 / 3), Fill continu (1 + 2), Fill temporaire (2 + A–H), mode FILL (couche Fill, A–H tenus) ; effacer une piste (1 + A–H).
-5. PATTERN (3) : 7 patterns, copie par la colonne 8, 3 + pad = toutes les pistes ; 3 + 1 / 3 + 2 = sauvegarde / rappel temporaire ; CLAVIER (4) dans la gamme ; SOLO (7), MUTE (8), 7 / 8 + A–H depuis un autre mode ; sorties CLOCK / individuelles.
+5. PATTERN (3) : 8 patterns, copie avec 2 tenu, effacement avec 1 tenu, 3 + pad = toutes les pistes ; 3 + 1 / 3 + 2 = sauvegarde / rappel temporaire ; CLAVIER (4) dans la gamme ; SOLO (7), MUTE (8), 7 / 8 + A–H depuis un autre mode ; sorties CLOCK / individuelles.
 5b. SETUP : SCAL (nom complet en pied d'écran) ; TRIG : MUTA, TRSP ; 6 + A–H = notes aléatoires.
 5c. REC (6) : frappes A–H et clavier en lecture, QUAN ON / OFF, LEN = durée d'appui, automation SRC / AMP, 1 + A–H = effacement ; pad de page maintenu + potard = toutes les pistes ; A–H + 2 = trigs effacés (A–H + 1 depuis v0.6 : retour des pas aux réglages de la piste).
 5d. SAMPLING (5 + 6) : écoute de IN L / R, REC (manuel, puis au seuil), RLEN, rognage et zoom, PLAY bref / tenu, SAVE (case, piste, fichier SS_nnn dans le dossier), source MAIN pendant la lecture d'un pattern ; patch rouvert : le sample sauvé revient.

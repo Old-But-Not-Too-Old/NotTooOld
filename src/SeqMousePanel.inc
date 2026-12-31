@@ -37,6 +37,10 @@ struct SeqMouseLayer : SeqMouseBase {
     }
 
     // ---- texts
+    const char* hold(int b) const {                                 // what button b does while held
+        if (module && module->ctrl.mode == sq::GM_PATTERN && b < 2) return b ? "+ copy" : "+ clear";
+        return topHold(b);
+    }
     static const char* topHold(int b) {
 #ifdef SEQ_SAMPLING
         static const char* t[8] = {"+ range", "+ euclid", "+ all tracks", "", "+ 6: record", "+ random", "", ""};
@@ -79,9 +83,9 @@ struct SeqMouseLayer : SeqMouseBase {
         switch (h.what) {
             case C::MW_PAD:
                 if (v == sq::GM_PATTERN) {
-                    if (i % 8 == sq::kCopyCol) std::snprintf(b, n, "%s", c.patternsShown() ? "" : "Copy: click here, the source, the destination");
-                    else if (c.patternsShown()) std::snprintf(b, n, "All tracks to pattern %d", i % 8 + 1);
-                    else if (c.copyHeld > 0) std::snprintf(b, n, c.copySrc < 0 ? "Copy pattern %c%d" : "Copy to %c%d", L, i % 8 + 1);
+                    if (c.patternsShown()) std::snprintf(b, n, "All tracks to pattern %d", i % 8 + 1);
+                    else if (c.clearing()) std::snprintf(b, n, "Clear pattern %c%d", L, i % 8 + 1);
+                    else if (c.copying()) std::snprintf(b, n, c.copySrc < 0 ? "Copy pattern %c%d" : "Copy to %c%d", L, i % 8 + 1);
                     else if (c.patHeld[i / 8] >= 0 && c.patHeld[i / 8] != i % 8) std::snprintf(b, n, "Track %c: chain up to pattern %d", L, i % 8 + 1);
                     else std::snprintf(b, n, "Track %c: pattern %d. Right click = start of a chain", L, i % 8 + 1);
                 } else if (v == sq::GM_KEYS || v == sq::GM_REC) {
@@ -135,7 +139,7 @@ struct SeqMouseLayer : SeqMouseBase {
                 else if (i == 5 && c.topHeld[4]) std::snprintf(b, n, c.mode == sq::GM_SAMPLING ? "Leave the SAMPLING view" : "SAMPLING view: record a sample");
 #endif
                 else if (i < 2 && c.topHeld[2]) std::snprintf(b, n, i ? "Recall all the tracks" : "Save all the tracks (temporary)");
-                else std::snprintf(b, n, "%s.%s%s", sq::gridModeName(sq::buttonMode(i)), topHold(i)[0] ? " Right click = hold " : "", topHold(i));
+                else std::snprintf(b, n, "%s.%s%s", sq::gridModeName(sq::buttonMode(i)), hold(i)[0] ? " Right click = hold " : "", hold(i));
                 break;
             case C::MW_PAGE: std::snprintf(b, n, sq::pageAvailable(i) ? "Page %s. Right click = hold: all tracks" : "No page here", sq::pageName(i)); break;
             case C::MW_CELL:
@@ -192,7 +196,7 @@ struct SeqMouseLayer : SeqMouseBase {
             std::snprintf(b, sizeof(b), "%d", k + 1);
             text(x + PW / 2.f, 6.3f, ink(col), b, 2.9f);
             text(x + PW / 2.f, 9.3f, ink(col), sq::gridModeName(sq::buttonMode(k)), 2.65f);
-            text(x + PW / 2.f, 12.2f, ink(col), topHold(k), 2.1f);
+            text(x + PW / 2.f, 12.2f, ink(col), hold(k), 2.1f);
         }
         const int v = c->gridView();
         for (int i = 0; i < 64; i++) {
@@ -205,8 +209,7 @@ struct SeqMouseLayer : SeqMouseBase {
                 std::snprintf(a, sizeof(a), "%d", i + 1);
                 if (module->seq.state(c->selected, i)) noteName(stepNote(i), b, sizeof(b));
             } else if (v == sq::GM_PATTERN) {
-                if (i % 8 != sq::kCopyCol) std::snprintf(b, sizeof(b), "%c%d", 'A' + i / 8, i % 8 + 1);
-                else if (!c->patternsShown()) { std::snprintf(b, sizeof(b), "COPY"); size = 2.8f; }
+                std::snprintf(b, sizeof(b), "%c%d", 'A' + i / 8, i % 8 + 1);
 #ifdef SEQ_SAMPLING
             } else if (v == sq::GM_SAMPLING) {
                 std::snprintf(b, sizeof(b), "%s", i == sq::SP_REC ? "REC" : i == sq::SP_PLAY ? "PLAY" : i == sq::SP_CLEAR ? "CLEAR" : i == sq::SP_SAVE ? "SAVE" : "");

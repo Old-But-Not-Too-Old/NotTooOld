@@ -88,7 +88,8 @@ struct OutQueue {
 //   2 + pad n: Euclidean fill (n steps over the range); 2 + 1 / 2 + 3: rotation; 2 + A-H: Fill
 //   3 + pad of column c: all tracks to pattern c; 3 + 1: temporary save; 3 + 2: recall
 //   6 + A-H: random notes in the scale; 7 / 8 + A-H: solo / mute, applied when 7 / 8 is released
-// PATTERN: a pad held + another pad of the same row = chain of these patterns (one loop each);
+// PATTERN: 2 held + source pad, then destination pad: copy; 1 held + pad: clears the pattern;
+// a pad held + another pad of the same row = chain of these patterns (one loop each);
 // a single press cancels the chain of its track. KEYS with the arpeggiator on: the keys held are
 // arpeggiated. Knob controller: a second press on the TRIG pad shows the ARP page (and back).
 // REC: the grid is the keyboard of the selected track and A-H play their tracks; while playing,
@@ -116,7 +117,6 @@ constexpr int kGridLeds = 80, kKnobLeds = 12;
 constexpr float kShortPress = 0.4f;
 constexpr float kRefreshPeriod = 0.05f;   // background refresh: one LED of each controller
 constexpr int kMaxLedsPerTick = 6;
-constexpr int kCopyCol = 7;               // PATTERN mode: column 8 held = copy
 constexpr float kKnobMoving = 0.15f;      // REC: a knob moved less than this ago is still turning
 enum { TB_RANGE = 0, TB_FILL = 1, TB_PATTERN = 2, TB_SAMPLES = 4, TB_RANDOM = 5, TB_SOLO = 6, TB_MUTE = 7 };
 enum { SP_REC = 0, SP_PLAY = 1, SP_CLEAR = 5, SP_SAVE = 7 };   // SAMPLING view: pads of row 1 (CLEAR, SAVE apart)
@@ -184,9 +184,7 @@ struct Control {
     uint8_t waveCol[8] = {};
     int waveScan = 0;
 
-    // PATTERN mode: copy (column 8 held, then source pad, then destination pad)
-    int copyHeld = 0;
-    int copySrc = -1;            // track * 8 + pattern
+    int copySrc = -1;            // PATTERN mode, copy (2 held): source, track * 8 + pattern
     int patHeld[kTracks];        // PATTERN mode: column of the first pad held in each row, -1
 
     // knobs
@@ -276,7 +274,6 @@ struct Control {
         }
         for (int t = 0; t < kTracks; t++) patHeld[t] = -1;
         mode = m;
-        copyHeld = 0;
         copySrc = -1;
         for (int t = 0; t < kTracks; t++) group[t] = false;
     }
@@ -287,6 +284,9 @@ struct Control {
         return mode == GM_SOLO || mode == GM_MUTE ? mode : -1;
     }
     bool patternsShown() const { return topHeld[TB_PATTERN] && !topHeld[TB_RANGE] && !topHeld[TB_FILL]; }
+    // PATTERN mode with 2 or 1 held: the pads copy or clear
+    bool copying() const { return mode == GM_PATTERN && topHeld[TB_FILL] && !topHeld[TB_RANGE] && !topHeld[TB_PATTERN]; }
+    bool clearing() const { return mode == GM_PATTERN && topHeld[TB_RANGE] && !topHeld[TB_FILL] && !topHeld[TB_PATTERN]; }
     int gridView() const { return patternsShown() ? (int)GM_PATTERN : mode; }
     void mark(int owner, int t) {
         if (markOwner != owner) {
@@ -356,7 +356,6 @@ struct Control {
             marked[t] = group[t] = letterHeld[t] = false;
         }
         markOwner = copySrc = togglePad = -1;
-        copyHeld = 0;
         eraseMask = tempFill = heldFill = 0;
         updateFill();
         for (int b = 0; b < 8; b++) topHeld[b] = false;
@@ -473,14 +472,12 @@ struct Control {
         }
         if (mode == GM_PATTERN) {
             const int t = i / 8, c = i % 8;
-            if (c == kCopyCol) {
-                if (press) { copyHeld++; copySrc = -1; message("COPY: SOURCE PATTERN?"); }
-                else if (copyHeld > 0 && --copyHeld == 0) copySrc = -1;
-                return;
-            }
             if (!press) { if (patHeld[t] == c) patHeld[t] = -1; return; }
             char b[40];
-            if (copyHeld > 0) {
+            if (clearing()) {
+                seq->track[t].pat[c].clear();
+                std::snprintf(b, sizeof(b), "TRACK %c: PATTERN %d CLEARED", 'A' + t, c + 1);
+            } else if (copying()) {
                 if (copySrc < 0) {
                     copySrc = t * 8 + c;
                     std::snprintf(b, sizeof(b), "COPY %c%d TO?", 'A' + t, c + 1);
@@ -670,6 +667,7 @@ struct Control {
         }
         if (!topHeld[b]) return;
         topHeld[b] = false;
+        if (b == TB_FILL) copySrc = -1;
         if (b == 1 && tempFill) { tempFill = 0; updateFill(); }
         if (markOwner == b) {                              // 7 / 8 released: marked tracks toggled
             for (int t = 0; t < kTracks; t++)
@@ -1056,8 +1054,7 @@ struct Control {
             } else if (view == GM_PATTERN) {
                 const int t = i / 8, col = i % 8;
                 const Track& U = seq->track[t];
-                if (col == kCopyCol) c = mode != GM_PATTERN ? L_OFF : copyHeld > 0 ? L_RED : L_RED_LOW;
-                else if (copySrc == t * 8 + col) c = on ? L_RED : L_OFF;
+                if (copySrc == t * 8 + col) c = on ? L_RED : L_OFF;
                 else if (U.cur == col) c = U.target == col ? L_GREEN : (on ? L_GREEN : L_OFF);
                 else if (U.target == col) c = on ? L_AMBER : L_OFF;
                 else if (U.chained() && col >= U.chainLo && col <= U.chainHi) c = L_GREEN_LOW;

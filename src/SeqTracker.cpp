@@ -54,7 +54,8 @@ struct TrkOutRing {
 struct SeqTracker : Module {
     enum ParamId { PLAY_PARAM, BPM_PARAM, PARAMS_LEN };
     enum InputId { CLOCK_INPUT, RESET_INPUT, RUN_INPUT, FILL_INPUT, ENUMS(CV_INPUT, 8), INPUTS_LEN };
-    enum OutputId { ENUMS(X_OUTPUT, trk::kTracks), ENUMS(Y_OUTPUT, trk::kTracks), CLICK_OUTPUT,
+    enum OutputId { ENUMS(X_OUTPUT, trk::kTracks), ENUMS(Y_OUTPUT, trk::kTracks),
+                    UNUSED_OUTPUT,           // was the metronome: keeps the numbers of the next ones (patches)
                     CLOCK_OUTPUT, RESET_OUTPUT, RUN_OUTPUT, OUTPUTS_LEN };   // new ones at the end: patches
     enum LightId { PLAY_LIGHT, GRID_LIGHT, KNOBS_LIGHT, ENUMS(TYPE_LIGHT, trk::kTracks * 2), LIGHTS_LEN };
     enum Port { P_GRID, P_KNOBS };
@@ -105,7 +106,6 @@ struct SeqTracker : Module {
             configOutput(Y_OUTPUT + t, string::f("Track %d Y (NOTE: gate, DRUM: velocity, MOD: CV)", t + 1));
             configLight(TYPE_LIGHT + 2 * t, string::f("Track %d type (green: NOTE, red: DRUM, orange: MOD)", t + 1));
         }
-        configOutput(CLICK_OUTPUT, "Metronome (audio)");
         configOutput(CLOCK_OUTPUT, "Clock (resolution: menu)");
         configOutput(RESET_OUTPUT, "Reset (pulse at each return to line 1)");
         configOutput(RUN_OUTPUT, "Run (gate)");
@@ -261,8 +261,6 @@ struct SeqTracker : Module {
         for (int t = 0; t < trk::kTracks; t++) seq.track[t].init();
         seq.scale = seq.root = seq.follow = clkOut = 0;
         seq.ck.setRes(0, seq.t);
-        seq.metro = trk::def(trk::P_METR).def;
-        seq.metroVol = trk::def(trk::P_MVOL).def;
         ctrl.forget();
         ctrl.clearPresets();
         for (int i = 0; i < trk::kSong; i++) seq.song[i] = trk::SongStep();
@@ -335,7 +333,6 @@ struct SeqTracker : Module {
             outputs[X_OUTPUT + t].setVoltage(seq.outX[t]);
             outputs[Y_OUTPUT + t].setVoltage(seq.outY[t]);
         }
-        outputs[CLICK_OUTPUT].setVoltage(seq.outClick);
     }
     // panel BPM knob and SETUP page stay in step: the last one moved wins
     void syncPanel() {
@@ -514,8 +511,6 @@ struct SeqTracker : Module {
         json_object_set_new(root, "linePage", json_integer(ctrl.linePage));
         json_object_set_new(root, "step", json_integer(ctrl.step));
         json_object_set_new(root, "quantize", json_integer(ctrl.quan));
-        json_object_set_new(root, "metronome", json_integer(seq.metro));
-        json_object_set_new(root, "metronomeVolume", json_integer(seq.metroVol));
         json_object_set_new(root, "octave", json_integer(ctrl.octave));
         json_object_set_new(root, "song", songToJson(seq.song));
         json_object_set_new(root, "songOn", json_boolean(seq.songOn));
@@ -612,10 +607,6 @@ struct SeqTracker : Module {
         ctrl.linePage = num(root, "linePage", 0, trk::kPagesOfLines - 1);
         ctrl.genMask = (uint8_t)(1 << ctrl.selected);
         seq.perf.mask = json_object_get(root, "perfTracks") ? (uint8_t)num(root, "perfTracks", 0, 255) : 0xFF;
-        if (json_object_get(root, "metronome")) {
-            seq.metro = num(root, "metronome", 0, 3);
-            seq.metroVol = num(root, "metronomeVolume", 0, 100);
-        }
         if (json_object_get(root, "step")) {
             ctrl.step = num(root, "step", 0, trk::def(trk::P_STEP).count - 1);
             ctrl.quan = num(root, "quantize", 0, 1);
@@ -1143,7 +1134,6 @@ struct SeqTrackerWidget : ModuleWidget {
             addOutput(createOutputCentered<PJ301MPort>(mm(y[t]), module, SeqTracker::Y_OUTPUT + t));
             addChild(createLightCentered<SmallLight<GreenRedLight>>(mm(led[t]), module, SeqTracker::TYPE_LIGHT + 2 * t));
         }
-        addOutput(createOutputCentered<PJ301MPort>(mm(L::CLICK), module, SeqTracker::CLICK_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::CLOCK_OUT), module, SeqTracker::CLOCK_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::RESET_OUT), module, SeqTracker::RESET_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(mm(L::RUN_OUT), module, SeqTracker::RUN_OUTPUT));
@@ -1171,12 +1161,6 @@ struct SeqTrackerWidget : ModuleWidget {
         menu->addChild(createIndexSubmenuItem("Clock output", {"1/16 (one pulse per line)", "1/8", "1/4", "24 PPQN", "48 PPQN"},
             [=]() { return m->clkOut; },
             [=](int i) { m->clkOut = i; }));
-        menu->addChild(createIndexSubmenuItem("Metronome (CLICK output)", {"Off", "While recording", "While playing", "Both"},
-            [=]() { return m->seq.metro; },
-            [=](int i) { m->seq.metro = i; }));
-        menu->addChild(createIndexSubmenuItem("Metronome volume", {"10 %", "20 %", "30 %", "40 %", "50 %", "60 %", "70 %", "80 %", "90 %", "100 %"},
-            [=]() { return (m->seq.metroVol + 5) / 10 - 1; },
-            [=](int i) { m->seq.metroVol = (i + 1) * 10; }));
         menu->addChild(createBoolMenuItem("Page follows the playback", "",
             [=]() { return m->seq.follow != 0; },
             [=](bool v) { m->seq.follow = v; }));

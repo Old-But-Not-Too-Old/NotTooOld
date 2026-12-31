@@ -53,9 +53,12 @@ static void testMouse() {
         CHECK(s.track[2].chainLo == 1 && s.track[2].chainHi == 4);
         mhold(c, C::MW_PAD, 16 + 1);
         s.track[1].pat[3].step[7].on = ST_STEP;
-        mclick(c, C::MW_PAD, 7); CHECK(c.copyHeld == 1);                               // copy: a click holds it
-        mclick(c, C::MW_PAD, 8 + 3); mclick(c, C::MW_PAD, 24 + 5);
-        CHECK(s.track[3].pat[5].step[7].on == ST_STEP && c.copyHeld == 0 && !c.ms.any());
+        mhold(c, C::MW_TOP, 1); CHECK(c.copying());                                    // copy: 2 held
+        mclick(c, C::MW_PAD, 8 + 3); mclick(c, C::MW_PAD, 24 + 7);
+        CHECK(s.track[3].pat[7].step[7].on == ST_STEP && s.track[3].target == 0);
+        mhold(c, C::MW_TOP, 1); CHECK(!c.copying() && c.mode == GM_PATTERN && !c.ms.any());
+        mhold(c, C::MW_TOP, 0); mclick(c, C::MW_PAD, 24 + 7); mhold(c, C::MW_TOP, 0);  // 1 held: clear
+        CHECK(s.track[3].pat[7].empty() && s.track[3].target == 0 && c.mode == GM_PATTERN);
         mclick(c, C::MW_TOP, 2); CHECK(c.mode == GM_STEPS);
         mhold(c, C::MW_TOP, 1); mclick(c, C::MW_PAD, 3);                               // 2 + pad 4: Euclid
         int n = 0; for (int i = 0; i < 16; i++) n += s.active(0, i);
@@ -142,7 +145,7 @@ static void testMouse() {
             c.out.head = c.out.tail = 0;
             if (i % 1000 == 999) {
                 mev(c, 0, C::MA_RELEASE_ALL, 0);
-                bool any = c.nHeld || c.copyHeld || c.ms.any();
+                bool any = c.nHeld || c.copySrc >= 0 || c.ms.any();
                 for (int b = 0; b < 8; b++) any = any || c.topHeld[b] || c.letterHeld[b] || c.pagePad[b];
                 for (int k = 0; k < 64; k++) any = any || c.held[k] || c.keyHeld[k] || c.keyTrack[k] >= 0;
                 CHECK(!any);

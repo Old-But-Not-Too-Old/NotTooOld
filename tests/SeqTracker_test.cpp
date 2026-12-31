@@ -914,40 +914,11 @@ static void testPresets() {
     CHECK(r->c.preset[13].bpm == 90);
 }
 
-static void testMetro() {
+static void testSetupPads() {
     R r = rig();
-    std::vector<long> at;
-    std::vector<float> peak;
-    auto listen = [&](long n) {                                  // start and level of each click
-        at.clear(); peak.clear();
-        long quiet = 1000;
-        for (long i = 0; i < n; i++) {
-            const long s = r->n;
-            r->run(1);
-            const float a = std::fabs(r->seq.outClick);
-            if (a > 1e-3f) { if (quiet >= 500) { at.push_back(s); peak.push_back(0.f); } quiet = 0; if (a > peak.back()) peak.back() = a; }
-            else quiet++;
-        }
-    };
-    r->start();
-    listen(20 * STEP); CHECK(at.empty());                        // REC by default: silent while only playing
-    r->tapRight(B_KEYS); r->tapRight(B_KEYS); r->run(100); CHECK(r->c.rec);
-    r->start();
-    listen(20 * STEP - 100);
-    CHECK(at.size() == 5);
-    for (size_t i = 0; i < at.size(); i++) { NEAR(at[i], (long)i * 4 * STEP, 5); CHECK(peak[i] > 2.f && peak[i] <= 3.f); }   // 60 %
-    r->seq.metro = MT_PLAY; listen(8 * STEP); CHECK(at.empty());
-    r->seq.metro = MT_BOTH; listen(8 * STEP); CHECK(at.size() == 2);
-    r->tapRight(B_KEYS); r->run(STEP); CHECK(!r->c.rec);         // past the end of the last click
-    listen(8 * STEP); CHECK(at.size() == 2);
-    r->seq.metro = MT_PLAY; listen(8 * STEP); CHECK(at.size() == 2);
-    r->seq.metroVol = 0; listen(8 * STEP); CHECK(at.empty());
-    r->seq.metroVol = 100; r->seq.metro = MT_OFF; listen(8 * STEP); CHECK(at.empty());
-    r->seq.stop(); r->seq.metro = MT_BOTH; listen(8 * STEP); CHECK(at.empty());
-    // knobs of the SETUP page; FILL held on pad 7
+    // SETUP page: nothing on the lower knobs; FILL held on pad 7
     r->knobPage(PG_SETUP);
-    r->cc(9, 100); r->cc(9, 20); CHECK(r->seq.metroVol < 60);
-    r->cc(8, 100); r->cc(8, 0); CHECK(r->seq.metro == MT_OFF);
+    for (int k = 7; k < 16; k++) CHECK(knobParam(PG_SETUP, k) < 0);
     r->c.midiIn(0x98, 27, 127); CHECK(r->c.fillHeld);
     r->c.midiIn(0x88, 27, 0); CHECK(!r->c.fillHeld);
     r->c.midiIn(0x98, 27, 127); r->c.midiIn(0x98, 27, 0); CHECK(!r->c.fillHeld);
@@ -1398,7 +1369,7 @@ int main() {
     testPatterns();
     testSong();
     testPresets();
-    testMetro();
+    testSetupPads();
     testNames();
     testMouse();
     testMouseSlots();

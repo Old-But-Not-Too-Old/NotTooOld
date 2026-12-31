@@ -115,7 +115,7 @@ La souris agit dans l'écran central.
 - **Une piste n'a jamais deux clips superposés.** Un clip posé, collé ou enregistré remplace ce qu'il recouvre ; ce qui dépasse de part et d'autre reste.
 - Tout geste de montage s'annule, y compris une prise. L'historique est celui de Rack : Ctrl+Z et `UNDO` suivent donc l'ordre de toutes les actions du patch, réglages compris.
 - Pendant un enregistrement, les pistes qui enregistrent ne se modifient pas.
-- **Touches de toute la façade** (`panelKey`) : S, M, R (solo, mute, armement de la piste sous le pointeur), Z (zoom, ou retour aux 8 pistes), 1, 2, 3, 0, 4 (automation AUX 1, AUX 2, PAN, VOL, Mute ; par position sur le clavier, donc sans Maj en AZERTY). Ctrl+S reste à Rack, qui le prend avant les modules.
+- **Touches de toute la façade** (`panelKey`) : S, M, R (solo, mute, armement de la piste sous le pointeur), Z (zoom, ou retour aux 8 pistes), 1, 2, 3, 0, 4 (automation AUX 1, AUX 2, PAN, VOL, Mute ; par position sur le clavier, donc sans Maj en AZERTY), 7 et 8 du pavé numérique (REC, AUTO), Ctrl+L (LOOP). Ctrl+S reste à Rack, qui le prend avant les modules.
 - **Raccourcis de l'écran** : quand le pointeur est sur l'écran, Tape 8 garde ces touches pour lui. En particulier, Suppr sans clip sélectionné ne doit rien faire, au lieu de supprimer le module.
 
 # Entrées et sorties

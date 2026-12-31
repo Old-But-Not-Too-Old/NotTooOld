@@ -53,5 +53,4 @@ constexpr Pos Y8{100.800f, 120.300f};
 constexpr Pos CLOCK_OUT{117.800f, 109.900f};
 constexpr Pos RESET_OUT{133.600f, 109.900f};
 constexpr Pos RUN_OUT{117.800f, 120.300f};
-constexpr Pos CLICK{133.600f, 120.300f};
 }  // namespace seqtracker_layout

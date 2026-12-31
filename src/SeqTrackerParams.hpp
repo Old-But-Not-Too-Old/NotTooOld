@@ -230,7 +230,6 @@ enum ParamId {
     P_PTHIN, P_PTRSP,                               // performance: one per track, back to neutral afterwards
     P_REP, P_PLAST,                                 // PATT view: pattern held or played of each track
     P_SROW, P_SREP, P_SONG,                         // SONG view
-    P_METR, P_MVOL,                                 // metronome (CLICK output)
     P_COUNT
 };
 inline bool isLineParam(int p) { return p >= P_NOTE && p <= P_VAL2; }
@@ -286,8 +285,6 @@ inline const ParamDef& def(int p) {
         {"PATT", "Patterns of the step", kPatterns, 0, 1},
         {"REP", "Times the step is played", kReps, 0, 1},
         {"SONG", "Play the song", 2, 0, 0},
-        {"METR", "Metronome", 4, 1, 0},
-        {"MVOL", "Metronome volume (%)", 101, 60, 0},
     };
     return d[p < 0 || p >= P_COUNT ? P_VEL : p];
 }
@@ -302,15 +299,13 @@ inline const char* paramName(int p, int type, bool full = false) {
     return full ? def(p).longName : def(p).name;
 }
 
-enum { MT_OFF, MT_REC, MT_PLAY, MT_BOTH };          // metronome: while recording, while only playing, always
-
 enum KnobPage { PG_LINE, PG_TRCK, PG_ROW, PG_SETUP, kPages, PG_GEN = kPages, PG_PERF, PG_PATT, PG_SONG, kAllPages };   // after kPages: in their view
 inline int knobParam(int pg, int k) {               // -1 = nothing on this knob
     static const int8_t t[kAllPages][kKnobs] = {
         {P_NOTE, P_VEL, P_LEN, P_PROB, P_CMD1, P_VAL1, P_CMD2, P_VAL2, -1, -1, -1, -1, -1, -1, -1, -1},
         {P_TYPE, P_RATE, P_SWNG, P_LAST, P_DIR, P_TRSP, P_GLID, P_VGAT, P_SRCX, P_SRCY, P_RNGX, P_RNGY, P_TRIG, -1, -1, -1},
         {P_NOTE, P_NOTE, P_NOTE, P_NOTE, P_NOTE, P_NOTE, P_NOTE, P_NOTE, P_VEL, P_VEL, P_VEL, P_VEL, P_VEL, P_VEL, P_VEL, P_VEL},
-        {P_BPM, P_SCAL, P_ROOT, P_FOLW, P_CLKI, P_STEP, P_QUAN, -1, P_METR, P_MVOL, -1, -1, -1, -1, -1, -1},
+        {P_BPM, P_SCAL, P_ROOT, P_FOLW, P_CLKI, P_STEP, P_QUAN, -1, -1, -1, -1, -1, -1, -1, -1, -1},
         {P_GWHER, P_GDENS, P_GROT, P_GWHAT, P_GHOW, P_GLOW, P_GHIGH, P_GCMD, P_GSPAN, P_GREPL, -1, -1, -1, -1, -1, -1},
         {P_PTHIN, P_PTHIN, P_PTHIN, P_PTHIN, P_PTHIN, P_PTHIN, P_PTHIN, P_PTHIN, P_PTRSP, P_PTRSP, P_PTRSP, P_PTRSP, P_PTRSP, P_PTRSP, P_PTRSP, P_PTRSP},
         {P_REP, P_REP, P_REP, P_REP, P_REP, P_REP, P_REP, P_REP, P_PLAST, P_PLAST, P_PLAST, P_PLAST, P_PLAST, P_PLAST, P_PLAST, P_PLAST},
@@ -340,7 +335,6 @@ inline void formatParam(int p, int v, char* b, size_t n) {
     static const char* rates[] = {"/8", "/4", "/3", "/2", "2/3", "3/4", "x1", "4/3", "3/2", "x2", "x3", "x4"};
     static const char* lens[] = {"1/8", "1/4", "1/2", "3/4", "1", "1.5", "2", "3", "4", "6", "8", "12", "16", "32", "64", "INF"};
     static const char* ranges[] = {"0-5V", "0-10", "+-5V"};
-    static const char* metro[] = {"OFF", "REC", "PLAY", "BOTH"};
     static const char* roots[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
     switch (p) {
         case P_LEN: std::snprintf(b, n, "%s", lens[clampi(v, 0, kLens - 1)]); break;
@@ -358,7 +352,6 @@ inline void formatParam(int p, int v, char* b, size_t n) {
         case P_SCAL: std::snprintf(b, n, "%s", scaleDef(v).shortName); break;
         case P_ROOT: std::snprintf(b, n, "%s", roots[posMod(v, 12)]); break;
         case P_FOLW: case P_VGAT: case P_QUAN: case P_SONG: std::snprintf(b, n, "%s", v ? "ON" : "OFF"); break;
-        case P_METR: std::snprintf(b, n, "%s", metro[clampi(v, 0, 3)]); break;
         case P_REP: case P_SREP: std::snprintf(b, n, "x%d", v + 1); break;
         case P_CLKI: std::snprintf(b, n, "%s", v ? "24PQ" : "LINE"); break;
         default: std::snprintf(b, n, "%d", v + def(p).offset); break;
