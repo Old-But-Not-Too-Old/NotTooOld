@@ -16,6 +16,12 @@ SOURCES += \
 	src/HiHat.cpp \
 	src/AulaLive.cpp \
 	src/dsp/AulaEngine.cpp \
+	src/Tape8.cpp \
+	src/Tape8Disk.cpp \
+	src/SeqSampler.cpp \
+	src/SeqFM.cpp \
+	src/SeqTracker.cpp \
+	src/SeqTwine.cpp \
 	src/Recorder.cpp \
 	src/Dyad.cpp \
 	src/TriLogic.cpp \
@@ -50,24 +56,8 @@ NTO_RES_EXCLUDE := \
 	res/Rumble.svg \
 	res/Seq185.png \
 	res/Seq185.svg \
-	res/SeqFM.png \
-	res/SeqFM.svg \
-	res/SeqSampler.png \
-	res/SeqSampler.svg \
-	res/SeqTracker.png \
-	res/SeqTracker.svg \
-	res/SeqTwine.png \
-	res/SeqTwine.svg \
 	res/SequencerLab.png \
 	res/SequencerLab.svg \
-	res/Tape8.svg \
-	res/Tape8_jack.svg \
-	res/Tape8_knob_aux1.svg \
-	res/Tape8_knob_aux2.svg \
-	res/Tape8_knob_master.svg \
-	res/Tape8_knob_pan.svg \
-	res/Tape8_knob_tempo.svg \
-	res/Tape8_knob_vol.svg \
 	res/ZoneVCO.png \
 	res/ZoneVCO.svg \
 	res/components/ScopeJack.svg \

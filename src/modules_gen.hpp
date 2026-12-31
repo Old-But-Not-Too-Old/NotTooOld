@@ -16,6 +16,11 @@
 	X(modelClap) \
 	X(modelHiHat) \
 	X(modelAulaLive) \
+	VCV_X(modelTape8) \
+	X(modelSeqSampler) \
+	X(modelSeqFM) \
+	X(modelSeqTracker) \
+	X(modelSeqTwine) \
 	X(modelRecorder) \
 	X(modelDyad) \
 	X(modelTriLogic) \

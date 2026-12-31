@@ -2,7 +2,7 @@
 
 **Module: SeqFM** · 28 HP (53 with the grid open) · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · FM groovebox, played with the mouse or on two MIDI controllers
 
-<p align="center"><img src="img/SeqFM_panel.png" alt="SeqFM panel in VCV Rack" width="504"></p>
+<p align="center"><img src="img/SeqFM_panel.png" alt="SeqFM in VCV Rack, grid open" width="954"></p>
 
 SeqFM is an **eight-track FM groovebox**. Each track has a 64-step sequencer with *parameter locks*, a
 four-operator FM voice followed by an overdrive, a filter and an amp envelope, and two LFOs. The settings

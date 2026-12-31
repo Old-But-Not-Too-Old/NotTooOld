@@ -2,7 +2,7 @@
 
 **Module : SeqSampler** · 28 HP (53 grille ouverte) · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · groovebox à samples, jouée à la souris ou sur deux contrôleurs MIDI
 
-<p align="center"><img src="img/SeqSampler_panel.png" alt="Façade de SeqSampler dans VCV Rack" width="504"></p>
+<p align="center"><img src="img/SeqSampler_panel.png" alt="SeqSampler dans VCV Rack, grille ouverte" width="954"></p>
 
 SeqSampler est une **groovebox à 8 pistes de samples** : un séquenceur de 64 pas par piste avec
 *parameter locks*, un lecteur de samples par piste, deux LFO par piste, et un **sampler intégré** pour

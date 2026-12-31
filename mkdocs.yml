@@ -65,22 +65,6 @@ draft_docs: |
   img/BassLines_mm_play.png
   img/BassLines_panel.png
   img/BassLines_screen.png
-  Tape8.md
-  Tape8.en.md
-  img/Tape8_automation.png
-  img/Tape8_bands.png
-  img/Tape8_clip_menu.png
-  img/Tape8_group.png
-  img/Tape8_group_open.png
-  img/Tape8_loop.png
-  img/Tape8_menu.png
-  img/Tape8_panel.png
-  img/Tape8_patch.png
-  img/Tape8_patterns.png
-  img/Tape8_record_mix.png
-  img/Tape8_simplify.png
-  img/Tape8_zones.png
-  img/Tape8_zoom.png
   FMLab.md
   FMLab.en.md
   img/FMLab_algos.png
@@ -120,155 +104,6 @@ draft_docs: |
   img/GridTrig_fr_view_ratchet.svg
   img/GridTrig_fr_view_steps.svg
   img/GridTrig_panel.png
-  SeqSampler.md
-  SeqSampler.en.md
-  img/SeqSampler_en_controllers.svg
-  img/SeqSampler_en_gestures_held.svg
-  img/SeqSampler_en_gestures_held2.svg
-  img/SeqSampler_en_knob_gestures.svg
-  img/SeqSampler_en_launchcontrol.svg
-  img/SeqSampler_en_modes.svg
-  img/SeqSampler_en_screen_zones.svg
-  img/SeqSampler_en_view_fill.svg
-  img/SeqSampler_en_view_keys.svg
-  img/SeqSampler_en_view_pattern.svg
-  img/SeqSampler_en_view_rec.svg
-  img/SeqSampler_en_view_samples.svg
-  img/SeqSampler_en_view_sampling.svg
-  img/SeqSampler_en_view_steps.svg
-  img/SeqSampler_fr_controllers.svg
-  img/SeqSampler_fr_gestures_held.svg
-  img/SeqSampler_fr_gestures_held2.svg
-  img/SeqSampler_fr_knob_gestures.svg
-  img/SeqSampler_fr_launchcontrol.svg
-  img/SeqSampler_fr_modes.svg
-  img/SeqSampler_fr_screen_zones.svg
-  img/SeqSampler_fr_view_fill.svg
-  img/SeqSampler_fr_view_keys.svg
-  img/SeqSampler_fr_view_pattern.svg
-  img/SeqSampler_fr_view_rec.svg
-  img/SeqSampler_fr_view_samples.svg
-  img/SeqSampler_fr_view_sampling.svg
-  img/SeqSampler_fr_view_steps.svg
-  img/SeqSampler_panel.png
-  img/SeqSampler_screen_amp.svg
-  img/SeqSampler_screen_arp.svg
-  img/SeqSampler_screen_fltr.svg
-  img/SeqSampler_screen_lfo.svg
-  img/SeqSampler_screen_mix.svg
-  img/SeqSampler_screen_sampling.svg
-  img/SeqSampler_screen_setup.svg
-  img/SeqSampler_screen_src.svg
-  img/SeqSampler_screen_trig.svg
-  img/SeqSampler_unfolded.png
-  SeqFM.md
-  SeqFM.en.md
-  img/SeqFM_en_controllers.svg
-  img/SeqFM_en_gestures_held.svg
-  img/SeqFM_en_gestures_held2.svg
-  img/SeqFM_en_knob_gestures.svg
-  img/SeqFM_en_launchcontrol.svg
-  img/SeqFM_en_modes.svg
-  img/SeqFM_en_screen_zones.svg
-  img/SeqFM_en_view_fill.svg
-  img/SeqFM_en_view_keys.svg
-  img/SeqFM_en_view_pattern.svg
-  img/SeqFM_en_view_rec.svg
-  img/SeqFM_en_view_sounds.svg
-  img/SeqFM_en_view_steps.svg
-  img/SeqFM_fr_controllers.svg
-  img/SeqFM_fr_gestures_held.svg
-  img/SeqFM_fr_gestures_held2.svg
-  img/SeqFM_fr_knob_gestures.svg
-  img/SeqFM_fr_launchcontrol.svg
-  img/SeqFM_fr_modes.svg
-  img/SeqFM_fr_screen_zones.svg
-  img/SeqFM_fr_view_fill.svg
-  img/SeqFM_fr_view_keys.svg
-  img/SeqFM_fr_view_pattern.svg
-  img/SeqFM_fr_view_rec.svg
-  img/SeqFM_fr_view_sounds.svg
-  img/SeqFM_fr_view_steps.svg
-  img/SeqFM_panel.png
-  img/SeqFM_screen_amp.png
-  img/SeqFM_screen_arp.png
-  img/SeqFM_screen_fltr.png
-  img/SeqFM_screen_lfo.png
-  img/SeqFM_screen_mix.png
-  img/SeqFM_screen_setup.png
-  img/SeqFM_screen_syn1.png
-  img/SeqFM_screen_syn2.png
-  img/SeqFM_screen_trig.png
-  img/SeqFM_unfolded.png
-  SeqTracker.md
-  SeqTracker.en.md
-  img/SeqTracker_en_commands.svg
-  img/SeqTracker_en_controllers.svg
-  img/SeqTracker_en_gen_how.svg
-  img/SeqTracker_en_gen_where.svg
-  img/SeqTracker_en_gestures_lines.svg
-  img/SeqTracker_en_gestures_patterns.svg
-  img/SeqTracker_en_knob_gestures.svg
-  img/SeqTracker_en_launchcontrol.svg
-  img/SeqTracker_en_screen_zones.svg
-  img/SeqTracker_en_view_gen.svg
-  img/SeqTracker_en_view_keys.svg
-  img/SeqTracker_en_view_keys_drum.svg
-  img/SeqTracker_en_view_line.svg
-  img/SeqTracker_en_view_pattern.svg
-  img/SeqTracker_en_view_perf.svg
-  img/SeqTracker_en_view_plan.svg
-  img/SeqTracker_en_view_presets.svg
-  img/SeqTracker_en_view_song.svg
-  img/SeqTracker_en_view_track.svg
-  img/SeqTracker_fr_commands.svg
-  img/SeqTracker_fr_controllers.svg
-  img/SeqTracker_fr_gen_how.svg
-  img/SeqTracker_fr_gen_where.svg
-  img/SeqTracker_fr_gestures_lines.svg
-  img/SeqTracker_fr_gestures_patterns.svg
-  img/SeqTracker_fr_knob_gestures.svg
-  img/SeqTracker_fr_launchcontrol.svg
-  img/SeqTracker_fr_screen_zones.svg
-  img/SeqTracker_fr_view_gen.svg
-  img/SeqTracker_fr_view_keys.svg
-  img/SeqTracker_fr_view_keys_drum.svg
-  img/SeqTracker_fr_view_line.svg
-  img/SeqTracker_fr_view_pattern.svg
-  img/SeqTracker_fr_view_perf.svg
-  img/SeqTracker_fr_view_plan.svg
-  img/SeqTracker_fr_view_presets.svg
-  img/SeqTracker_fr_view_song.svg
-  img/SeqTracker_fr_view_track.svg
-  img/SeqTracker_panel.png
-  img/SeqTracker_screen_gen.png
-  img/SeqTracker_screen_gen_before.png
-  img/SeqTracker_screen_gen_fx.png
-  img/SeqTracker_screen_keys.png
-  img/SeqTracker_screen_keys_drum.png
-  img/SeqTracker_screen_last.png
-  img/SeqTracker_screen_line.png
-  img/SeqTracker_screen_line_held.png
-  img/SeqTracker_screen_line_new.png
-  img/SeqTracker_screen_magic.png
-  img/SeqTracker_screen_page_row.png
-  img/SeqTracker_screen_page_setup.png
-  img/SeqTracker_screen_page_trck.png
-  img/SeqTracker_screen_page_trck_mod.png
-  img/SeqTracker_screen_pattern.png
-  img/SeqTracker_screen_pattern_held.png
-  img/SeqTracker_screen_perf.png
-  img/SeqTracker_screen_plan.png
-  img/SeqTracker_screen_presets.png
-  img/SeqTracker_screen_presets_ask.png
-  img/SeqTracker_screen_rec_live.png
-  img/SeqTracker_screen_rec_step.png
-  img/SeqTracker_screen_song.png
-  img/SeqTracker_screen_song_line.png
-  img/SeqTracker_screen_track_drum.png
-  img/SeqTracker_screen_track_mod.png
-  img/SeqTracker_screen_track_note.png
-  img/SeqTracker_unfolded.png
   LiveDesk.md
   LiveDesk.en.md
   img/LiveDesk_en_controller.svg
@@ -296,46 +131,6 @@ draft_docs: |
   img/LiveDesk_screen_save.png
   img/LiveDesk_screen_send.png
   img/LiveDesk_screen_tracks.png
-  SeqTwine.md
-  SeqTwine.en.md
-  img/SeqTwine_en_controllers.svg
-  img/SeqTwine_en_gestures_held.svg
-  img/SeqTwine_en_gestures_held2.svg
-  img/SeqTwine_en_knob_gestures.svg
-  img/SeqTwine_en_launchcontrol.svg
-  img/SeqTwine_en_modes.svg
-  img/SeqTwine_en_screen_zones.svg
-  img/SeqTwine_en_view_fill.svg
-  img/SeqTwine_en_view_keys.svg
-  img/SeqTwine_en_view_pattern.svg
-  img/SeqTwine_en_view_rec.svg
-  img/SeqTwine_en_view_sounds.svg
-  img/SeqTwine_en_view_steps.svg
-  img/SeqTwine_fr_controllers.svg
-  img/SeqTwine_fr_gestures_held.svg
-  img/SeqTwine_fr_gestures_held2.svg
-  img/SeqTwine_fr_knob_gestures.svg
-  img/SeqTwine_fr_launchcontrol.svg
-  img/SeqTwine_fr_modes.svg
-  img/SeqTwine_fr_screen_zones.svg
-  img/SeqTwine_fr_view_fill.svg
-  img/SeqTwine_fr_view_keys.svg
-  img/SeqTwine_fr_view_pattern.svg
-  img/SeqTwine_fr_view_rec.svg
-  img/SeqTwine_fr_view_sounds.svg
-  img/SeqTwine_fr_view_steps.svg
-  img/SeqTwine_panel.png
-  img/SeqTwine_screen_amp.png
-  img/SeqTwine_screen_arp.png
-  img/SeqTwine_screen_fltr.png
-  img/SeqTwine_screen_lfo12.png
-  img/SeqTwine_screen_lfo34.png
-  img/SeqTwine_screen_mix.png
-  img/SeqTwine_screen_setup.png
-  img/SeqTwine_screen_trig.png
-  img/SeqTwine_screen_twin.png
-  img/SeqTwine_screen_twin_fm.png
-  img/SeqTwine_unfolded.png
   ZoneVCO.md
   ZoneVCO.en.md
   img/ZoneVCO_editb.png
@@ -447,6 +242,9 @@ nav:
   - Sources sonores:
       - Acid303: Acid303.md
       - Twine: Twine.md
+      - SeqSampler: SeqSampler.md
+      - SeqFM: SeqFM.md
+      - SeqTwine: SeqTwine.md
       - Dyad: Dyad.md
   - Batterie:
       - Groove Drums: GrooveDrums.md
@@ -456,6 +254,7 @@ nav:
   - Modulation et séquence:
       - 8 LFO Friends: LfoFriends.md
       - Phrase Lab: Phrase.md
+      - SeqTracker: SeqTracker.md
       - TriLogic: TriLogic.md
   - Effets:
       - GrainLite: GrainLite.md
@@ -466,6 +265,8 @@ nav:
       - OctoLooper ST: OctoLooper_ST.md
       - Recorder: Recorder.md
       - PAN: Pan.md
+  - Outils:
+      - Tape 8: Tape8.md
 # <<< nav
 
 markdown_extensions:

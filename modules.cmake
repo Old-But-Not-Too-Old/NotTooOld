@@ -1,7 +1,7 @@
 # Généré par scripts/modules.py depuis modules.json : ne pas éditer.
 set(NTO_VARIANT release)
 set(NTO_SLUG NotTooOld)
-set(NTO_VERSION 2.4.2)
+set(NTO_VERSION 2.4.3)
 set(NTO_WITH_TWINE ON)
 set(NTO_SOURCES
     src/plugin.cpp
@@ -18,6 +18,10 @@ set(NTO_SOURCES
     src/HiHat.cpp
     src/AulaLive.cpp
     src/dsp/AulaEngine.cpp
+    src/SeqSampler.cpp
+    src/SeqFM.cpp
+    src/SeqTracker.cpp
+    src/SeqTwine.cpp
     src/Recorder.cpp
     src/Dyad.cpp
     src/TriLogic.cpp
@@ -52,14 +56,6 @@ set(NTO_RES_EXCLUDE
     res/Rumble.svg
     res/Seq185.png
     res/Seq185.svg
-    res/SeqFM.png
-    res/SeqFM.svg
-    res/SeqSampler.png
-    res/SeqSampler.svg
-    res/SeqTracker.png
-    res/SeqTracker.svg
-    res/SeqTwine.png
-    res/SeqTwine.svg
     res/SequencerLab.png
     res/SequencerLab.svg
     res/Tape8.svg

@@ -11,6 +11,9 @@ Chaque guide décrit la façade, les réglages et les entrées/sorties du module
 |---|---|---|---|
 | <img src="img/Acid303_panel.png" alt="Acid303" height="90"> | [**Acid303**](Acid303.md) | Voix de basse acide | 12 HP |
 | <img src="img/Twine_panel.png" alt="Twine" height="90"> | [**Twine**](Twine.md) | Oscillateur macro : 95 moteurs classiques et un moteur FM 6 opérateurs avec 12 banques DX7 | 14 HP |
+| <img src="img/SeqSampler_panel.png" alt="SeqSampler" height="90"> | [**SeqSampler**](SeqSampler.md) | Groovebox à 8 pistes de samples avec parameter locks et sampling intégré, jouée à la souris ou avec des contrôleurs MIDI | 28 HP |
+| <img src="img/SeqFM_panel.png" alt="SeqFM" height="90"> | [**SeqFM**](SeqFM.md) | Groovebox FM à 8 pistes (une voix FM à quatre opérateurs par piste) avec parameter locks et 128 sons, jouée à la souris ou avec des contrôleurs MIDI | 28 HP |
+| <img src="img/SeqTwine_panel.png" alt="SeqTwine" height="90"> | [**SeqTwine**](SeqTwine.md) | Groovebox à 8 pistes sur les moteurs de Twine, avec filtre, 4 LFO par piste, parameter locks et 128 sons, jouée à la souris ou avec des contrôleurs MIDI | 28 HP |
 | <img src="img/Dyad_panel.png" alt="Dyad" height="90"> | [**Dyad**](Dyad.md) | Double oscillateur au caractère analogique, du sinus à la dent de scie ou au carré, FM exponentielle ou linéaire | 18 HP |
 
 ## Batterie
@@ -28,6 +31,7 @@ Chaque guide décrit la façade, les réglages et les entrées/sorties du module
 |---|---|---|---|
 | <img src="img/LfoFriends_panel.png" alt="8 LFO Friends" height="90"> | [**8 LFO Friends**](LfoFriends.md) | Huit LFO indépendants avec horloge, courbe et déphasage communs | 32 HP |
 | <img src="img/Phrase_panel.png" alt="Phrase Lab" height="90"> | [**Phrase Lab**](Phrase.md) | Générateur de phrases musicales : une mélodie et un rythme dans la gamme choisie, de 1 à 8 mesures | 28 HP |
+| <img src="img/SeqTracker_panel.png" alt="SeqTracker" height="90"> | [**SeqTracker**](SeqTracker.md) | Tracker CV / gate à 8 pistes : deux commandes par ligne, patterns indépendants, pistes de notes, de percussions ou de modulation, joué à la souris ou avec des contrôleurs MIDI | 28 HP |
 | <img src="img/TriLogic_panel.png" alt="TriLogic" height="90"> | [**TriLogic**](TriLogic.md) | Trois LFO à forme variable, du très lent à l'audio, et une section logique analogique | 18 HP |
 
 ## Effets
@@ -46,4 +50,10 @@ Chaque guide décrit la façade, les réglages et les entrées/sorties du module
 | <img src="img/OctoLooper_ST_panel.png" alt="OctoLooper ST" height="90"> | [**OctoLooper ST**](OctoLooper_ST.md) | Version stéréo d'OctoLooper : 4 pistes stéréo et 4 pistes mono | 32 HP |
 | <img src="img/Recorder_panel.png" alt="Recorder" height="90"> | [**Recorder**](Recorder.md) | Enregistreur stéréo au format WAV, avec limiteur et relecture | 10 HP |
 | <img src="img/Pan_panel.png" alt="PAN" height="90"> | [**PAN**](Pan.md) | Mélangeur stéréo à quatre voies, avec fondu A/B et panoramique modulables en CV | 16 HP |
+
+## Outils
+
+| | Module | Description | Largeur |
+|---|---|---|---|
+| <img src="img/Tape8_panel.png" alt="Tape 8" height="90"> | [**Tape 8**](Tape8.md) | Magnétophone multipiste avec timeline, pour enregistrer un morceau entier dans Rack : 8 pistes stéréo, jusqu'à 29 avec les groupes | 77 HP |
 <!-- /modules -->

@@ -2,7 +2,7 @@
 
 **Module : SeqTwine** · 28 HP (53 grille ouverte) · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · groovebox à 8 voix Twine, jouée à la souris ou sur deux contrôleurs MIDI
 
-<p align="center"><img src="img/SeqTwine_panel.png" alt="Façade de SeqTwine dans VCV Rack" width="504"></p>
+<p align="center"><img src="img/SeqTwine_panel.png" alt="SeqTwine dans VCV Rack, grille ouverte" width="954"></p>
 
 SeqTwine est une **groovebox à 8 pistes** dont chaque voix est un oscillateur [Twine](Twine.md) :
 les moteurs classiques (analogique virtuel, wavetables, accords, modèles physiques, percussions,

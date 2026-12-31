@@ -117,6 +117,46 @@
       ]
     },
     {
+      "slug": "SeqSampler",
+      "name": "SeqSampler",
+      "description": "8-track sample groovebox: built-in sampling, parameter locks, 64-step patterns; played with the mouse or MIDI controllers",
+      "tags": [
+        "Sampler",
+        "Sequencer",
+        "Drum",
+        "MIDI"
+      ]
+    },
+    {
+      "slug": "SeqFM",
+      "name": "SeqFM",
+      "description": "8-track FM groovebox: 4-operator voices, 64-step patterns, parameter locks, 128 sounds; played with the mouse or MIDI controllers",
+      "tags": [
+        "Synth voice",
+        "Sequencer",
+        "MIDI"
+      ]
+    },
+    {
+      "slug": "SeqTracker",
+      "name": "SeqTracker",
+      "description": "8-track CV / gate tracker: two commands per line, independent patterns, note, drum or modulation tracks; played with the mouse or MIDI controllers",
+      "tags": [
+        "Sequencer",
+        "MIDI"
+      ]
+    },
+    {
+      "slug": "SeqTwine",
+      "name": "SeqTwine",
+      "description": "8-track groovebox on the Twine engines: filter, 4 LFOs per track, parameter locks, 128 sounds; played with the mouse or MIDI controllers",
+      "tags": [
+        "Synth voice",
+        "Sequencer",
+        "MIDI"
+      ]
+    },
+    {
       "slug": "Recorder",
       "name": "Recorder",
       "description": "Stereo WAV recorder with limiter and level meter; plays back the last recording or any WAV file",

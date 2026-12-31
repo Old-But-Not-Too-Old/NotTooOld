@@ -2,7 +2,7 @@
 
 **Module: SeqTracker** · 28 HP (53 with the grid open) · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · eight-track CV / gate sequencer in the spirit of a tracker, played with the mouse or on two MIDI controllers
 
-<p align="center"><img src="img/SeqTracker_panel.png" alt="SeqTracker panel in VCV Rack" width="504"></p>
+<p align="center"><img src="img/SeqTracker_panel.png" alt="SeqTracker in VCV Rack, grid open" width="954"></p>
 
 SeqTracker is an **eight-track sequencer** that writes music line by line, as a tracker does: a note, a
 velocity, a length, a probability and two **commands** per line (repeats, glides, conditions, random notes,

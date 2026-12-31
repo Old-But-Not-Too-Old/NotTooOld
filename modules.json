@@ -1,7 +1,7 @@
 {
   "_comment": "Source unique de la liste des modules. Après modification : python3 scripts/modules.py (regénère plugin.json, plugin-mm.json, src/modules_gen.hpp, modules.mk, modules.cmake, la navigation du site et les pages d'accueil). status = release (livré dans NotTooOld) ou dev (seulement dans NotTooOld_dev). res = fichiers de res/ propres au module (défaut res/<slug>.*), retirés des paquets qui ne contiennent pas le module.",
 
-  "version": "2.4.2",
+  "version": "2.4.3",
   "author": "Cyrille",
   "license": "GPL-3.0-or-later",
   "repo": "https://github.com/Old-But-Not-Too-Old/NotTooOld",
@@ -206,7 +206,7 @@
              "fr": "Séquenceur de lignes de basse : 81 lignes acid, house et techno à choisir, varier, retoucher et enchaîner sur quatre emplacements",
              "en": "Bass line sequencer: 81 acid, house and techno lines to pick from, vary, edit and chain over four slots"}},
 
-    {"slug": "Tape8", "status": "dev", "name": "Tape 8", "vcv_only": true,
+    {"slug": "Tape8", "status": "release", "name": "Tape 8", "vcv_only": true,
      "res": ["res/Tape8.*", "res/Tape8_*"],
      "description": "Multitrack recorder with a timeline: 8 stereo tracks, or up to 29 with groups that record 8 tracks from one cable; mixer, automation, loop, master clock",
      "keywords": "multitrack multi-track DAW stems arranger tape looper timeline automation",
@@ -241,7 +241,7 @@
              "fr": "Séquenceur de déclenchements à 8 pistes de 64 pas, joué et affiché sur une grille MIDI 8×8",
              "en": "Eight-track trigger sequencer with 64 steps per track, played and displayed on an 8×8 MIDI grid"}},
 
-    {"slug": "SeqSampler", "status": "dev", "name": "SeqSampler",
+    {"slug": "SeqSampler", "status": "release", "name": "SeqSampler",
      "description": "8-track sample groovebox: built-in sampling, parameter locks, 64-step patterns; played with the mouse or MIDI controllers",
      "keywords": "groovebox sampler parameter locks p-locks step sequencer launchpad drum machine",
      "tags": ["Sampler", "Sequencer", "Drum", "MIDI"],
@@ -250,7 +250,7 @@
              "fr": "Groovebox à 8 pistes de samples avec parameter locks et sampling intégré, jouée à la souris ou avec des contrôleurs MIDI",
              "en": "8-track sample groovebox with parameter locks and built-in sampling, played with the mouse or MIDI controllers"}},
 
-    {"slug": "SeqFM", "status": "dev", "name": "SeqFM",
+    {"slug": "SeqFM", "status": "release", "name": "SeqFM",
      "description": "8-track FM groovebox: 4-operator voices, 64-step patterns, parameter locks, 128 sounds; played with the mouse or MIDI controllers",
      "keywords": "groovebox FM parameter locks p-locks step sequencer launchpad",
      "tags": ["Synth voice", "Sequencer", "MIDI"],
@@ -259,7 +259,7 @@
              "fr": "Groovebox FM à 8 pistes (une voix FM à quatre opérateurs par piste) avec parameter locks et 128 sons, jouée à la souris ou avec des contrôleurs MIDI",
              "en": "8-track FM groovebox (one four-operator voice per track) with parameter locks and 128 sounds, played with the mouse or MIDI controllers"}},
 
-    {"slug": "SeqTracker", "status": "dev", "name": "SeqTracker",
+    {"slug": "SeqTracker", "status": "release", "name": "SeqTracker",
      "description": "8-track CV / gate tracker: two commands per line, independent patterns, note, drum or modulation tracks; played with the mouse or MIDI controllers",
      "keywords": "tracker pattern sequencer CV gate launchpad",
      "tags": ["Sequencer", "MIDI"],
@@ -276,7 +276,7 @@
              "fr": "Console de set live : huit voies avec looper, filtre et EQ, trois départs, effets à tenir, 4 LFO et presets, jouée sur un contrôleur à 24 potards et 8 faders",
              "en": "Live desk: eight channels with looper, filter and EQ, three sends, hold-to-play effects, four LFOs and presets, played on a 24-knob, 8-fader controller"}},
 
-    {"slug": "SeqTwine", "status": "dev", "name": "SeqTwine", "twine": true,
+    {"slug": "SeqTwine", "status": "release", "name": "SeqTwine", "twine": true,
      "description": "8-track groovebox on the Twine engines: filter, 4 LFOs per track, parameter locks, 128 sounds; played with the mouse or MIDI controllers",
      "keywords": "groovebox macro oscillator parameter locks p-locks step sequencer launchpad",
      "tags": ["Synth voice", "Sequencer", "MIDI"],
