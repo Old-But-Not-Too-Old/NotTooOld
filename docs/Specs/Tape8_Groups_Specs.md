@@ -47,7 +47,7 @@ Un geste = un seul Ctrl+Z.
 - Chaque piste se monte comme une piste normale. Double-clic sur son nom, ou Z : elle prend tout l'écran ; Échap revient au groupe, puis à toutes les lignes.
 - Les prises **IN** restent celles des lignes 1 à 8 : elles sont grisées.
 - Transport, règle, boucle, marqueurs, CLK, RST, RUN et PATTERN ne changent pas. Ouvrir ou fermer pendant un enregistrement ne coupe rien.
-- Pour passer un clip d'un groupe à une piste normale : Ctrl+C dans le groupe ouvert, puis Ctrl+V sur la piste.
+- Pour passer un clip d'un groupe à une piste normale : Ctrl+C dans le groupe ouvert, puis Ctrl+V, souris sur la piste. De même dans l'autre sens : le clip va sur la piste du groupe ouvert qui est sous la souris.
 
 # Enregistrer
 

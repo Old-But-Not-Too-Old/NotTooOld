@@ -7,6 +7,7 @@
 #include "Tape8Engine.hpp"
 #include "Tape8File.hpp"
 #include "Tape8Mix.hpp"
+#include "Tape8View.hpp"
 #include <chrono>
 #include <cstdlib>
 #include <memory>
@@ -2401,6 +2402,89 @@ static void testBundles() {
 	}
 }
 
+// Knobs and buttons of the rows, that follow the open group
+static void testView() {
+	{
+		RowKnob k;
+		k.start(0.7f, 0);
+		CHECK(!k.step(0.3f, false, 0, false, nullptr) && !k.loose && k.value(0.3f) == 0.3f);  // a plain knob
+		// a group opens: nothing moves until the knob does, and the row keeps its value
+		float track = 0.8f;
+		for (int i = 0; i < 10; ++i)  // MIDI-Map writes the same value over and over
+			CHECK(!k.step(0.3f, false, 0, false, &track));
+		CHECK(track == 0.8f && !k.loose);
+		CHECK(k.step(0.4f, false, 0, false, &track));
+		CHECK(std::fabs(track - (0.8f + 0.1f * 0.2f / 0.7f)) < 1e-5f && k.loose && k.value(0.4f) == 0.3f);
+		float was = track;
+		for (float p = 0.41f; p < 1.f; p += 0.01f) {  // no jump, and both reach the end together
+			k.step(p, false, 0, false, &track);
+			CHECK(track >= was && track - was < 0.012f);
+			was = track;
+		}
+		k.step(1.f, false, 0, false, &track);
+		CHECK(track == 1.f && k.value(1.f) == 0.3f);
+		// another group: its track starts from where it is
+		float other = 0.5f;
+		CHECK(!k.step(1.f, false, 0, false, &other) && other == 0.5f);
+		k.step(0.5f, false, 0, false, &other);
+		CHECK(std::fabs(other - 0.25f) < 1e-5f && k.value(0.5f) == 0.3f);
+		// closed: same rule for the row, then the two are one again
+		CHECK(!k.step(0.5f, false, 0, false, nullptr) && k.value(0.5f) == 0.3f);
+		k.step(0.25f, false, 0, false, nullptr);
+		CHECK(std::fabs(k.value(0.25f) - 0.15f) < 1e-5f && k.loose);
+		k.step(0.f, false, 0, false, nullptr);
+		CHECK(!k.loose && k.value(0.f) == 0.f);
+	}
+	{  // the mouse on a row whose knob is elsewhere: put where the value is, dragged, put back
+		RowKnob k;
+		k.start(0.9f, 0);
+		k.keep(0.2f);
+		k.step(0.2f, false, 1, false, nullptr);  // moved by the GUI
+		CHECK(k.loose && k.kept == 0.2f);
+		for (float p = 0.21f; p < 0.6f; p += 0.01f) {
+			k.step(p, false, 1, true, nullptr);
+			CHECK(std::fabs(k.kept - p) < 1e-3f && k.loose);
+		}
+		const float end = k.kept;
+		k.step(0.9f, false, 2, false, nullptr);
+		CHECK(k.value(0.9f) == end);
+		k.step(0.9f, true, 2, false, nullptr);
+		CHECK(k.value(0.9f) == end);
+	}
+	{
+		RowButton b;
+		CHECK(!b.on(false) && b.step(true, false) && b.on(true));
+		CHECK(!b.step(true, true) && b.step(false, true) && b.on(false));  // pressed for a track: the row stays on
+		CHECK(b.step(true, false) && !b.on(true));                        // pressed for the row: off
+		b.set(true, true);
+		CHECK(b.on(true) && !b.flip);
+	}
+	{  // the player, with 32 tracks: a curve of the group and one of its track, a gesture on a track
+		AutoSet s;
+		std::unique_ptr<AutoPlayer> pl(new AutoPlayer);
+		s.c[2][AUTO_VOL] = Curve{{0, 0.2f}, {4, 0.2f}};
+		s.c[firstOf(1) + 5][AUTO_VOL] = Curve{{0, 0.6f}, {4, 0.6f}};
+		static AutoInput in[TRACKS][AUTOS];
+		static float out[TRACKS][AUTOS];
+		AutoPlayer::Clock k;
+		k.roll = k.write = true;
+		k.step = k.seconds = 0.001;
+		for (int i = 0; i < 100; ++i, k.beat += k.step)
+			pl->run(s, k, in, out);
+		CHECK(out[2][AUTO_VOL] == 0.2f && out[firstOf(1) + 5][AUTO_VOL] == 0.6f && out[firstOf(2) + 7][AUTO_VOL] == 0.f);
+		for (int i = 0; i < 100; ++i, k.beat += k.step) {
+			in[firstOf(2) + 7][AUTO_PAN].param = i * 0.005f;
+			pl->run(s, k, in, out);
+		}
+		CHECK(pl->writing(firstOf(2) + 7, AUTO_PAN) && !pl->writing(2, AUTO_PAN) && std::fabs(out[firstOf(2) + 7][AUTO_PAN] - 0.495f) < 1e-3f);
+		AutoEvent e;
+		bool ok = false;
+		while (pl->events.pop(e))
+			ok = e.track == firstOf(2) + 7;
+		CHECK(ok);
+	}
+}
+
 int main(int argc, char** argv) {
 	if (argc > 1 && std::string(argv[1]) == "soak") {
 		if (argc > 4)
@@ -2414,7 +2498,7 @@ int main(int argc, char** argv) {
 	    {"monitor", testMonitor}, {"edit", testEdit}, {"live", testLiveEdit}, {"loop", testLoop}, {"delay", testDelay},
 	    {"mix", testMix}, {"files", testFiles}, {"arm", testArm}, {"gain", testGainHome}, {"curves", testCurves}, {"auto", testAutomation}, {"pitch", testPitch},
 	    {"fine", testLoopFine}, {"group", testGroup}, {"loud", testLoudness}, {"channels", testChannels}, {"simplify", testSimplify}, {"bounce", testBounce},
-	    {"patterns", testPatterns}, {"bundles", testBundles}};
+	    {"patterns", testPatterns}, {"bundles", testBundles}, {"view", testView}};
 	int first = 1;
 	if (argc > 2 && std::string(argv[1]) == "-d") {
 		gFolder = argv[2];
