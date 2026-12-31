@@ -33,7 +33,7 @@ Ne jamais éditer ces fichiers ou blocs à la main. **L'état enregistré dans G
 
 Un module qui passe d'un plugin à l'autre change d'identifiant pour Rack (`plugin:module`) : les patchs qui l'utilisaient doivent le replacer. Ne pas repasser un module publié en dev sans l'accord explicite de l'utilisateur (les patchs des utilisateurs le perdraient).
 
-Champs d'une entrée : `tags` = uniquement des tags reconnus par Rack ; `doc.category` ∈ ids de `"categories"` (`sources`, `drums`, `modulation`, `effects`, `mixing`, `tools`) ; `model` si la variable n'est pas `model<Slug>` ; `vcv_only` ; `res` si les fichiers de façade ne sont pas `res/<slug>.*` ; `mm` pour surcharger description/tags côté MetaModule. Les pages hors module (BankComposer) sont dans `"pages"`.
+Champs d'une entrée : `keywords` (facultatif) = mots de recherche pour Rack et la VCV Library, non affichés ; `tags` = uniquement des tags reconnus par Rack ; `doc.category` ∈ ids de `"categories"` (`sources`, `drums`, `modulation`, `effects`, `mixing`, `tools`) ; `model` si la variable n'est pas `model<Slug>` ; `vcv_only` ; `res` si les fichiers de façade ne sont pas `res/<slug>.*` ; `mm` pour surcharger description/tags côté MetaModule. Les pages hors module (BankComposer) sont dans `"pages"`.
 
 ## Versions
 
@@ -122,6 +122,9 @@ Pour un écran dessiné par le module (`Widget::draw`, NanoVG), suivre `SeqSampl
 - **texte toujours au-dessus des formes** sur le MetaModule : ne rien compter cacher sous un aplat ;
 - **couleurs de texte franches sur le MetaModule** (`tcol()`) : un texte coloré y est affiché à pleine luminosité, donc orange atténué → orange pur, ambre → jaune, noir → noir pur ; les nuances sombres sont réservées aux formes ;
 - dessin en zones fixes (en-tête, zone graphique, cases des potards, pied), sans calcul lourd par image : les formes d'onde sont précalculées (crêtes par colonne ou par bloc), jamais lues échantillon par échantillon hors zoom.
+
+### Aperçu sans module (navigateur de Rack, captures de la VCV Library)
+La Library n'accepte ni image ni texte libre : la capture est l'aperçu dessiné quand `module == NULL` (celui de `Rack -t`), les textes viennent de `modules.json`. Un module à écran doit donc y montrer un état parlant. Modules Seq* : `newDemo()` (`src/SeqDemo.inc`, `src/SeqTrackerPanel.inc`) crée un vrai module hors moteur, le joue une fraction de seconde (environ 30 ms de calcul) et le montre volet ouvert ; il appartient au widget, sans fils ni MIDI. Tape8 : `demoSong()`. `Rack -t` donne donc les Seq* ouverts (53 HP) : ne pas en écraser les `docs/img/Seq*_panel.png`, qui montrent le volet fermé. Lancer `Rack.exe` depuis son dossier d'installation.
 
 ### Potards MIDI (référence : modules Seq*)
 Quand des potards MIDI absolus servent à plusieurs pages ou pistes, reprendre le rattrapage des Seq* (« value scaling » : `scaled()`, `knob()` et `knobsIn()` dans `src/SeqFMControl.hpp`), pas de saut direct ni de « pickup » (attendre que le potard recroise la valeur) :

@@ -20,7 +20,11 @@ struct SeqFold {
     void init(ModuleWidget* w, SEQ_MODULE* m) {                     // widget created: state of the patch
         mw = w;
         module = m;
-        if (!m) return;
+        if (!m) {                                                   // module browser: shown unfolded
+            open = true;
+            mw->box.size.x = FOLD_W1 * RACK_GRID_WIDTH;
+            return;
+        }
         open = m->fold.open;
         pushed = m->fold.pushed;
         if (m->fold.id != m->id) pushed.clear();                    // a copy: its neighbours are not those
@@ -55,6 +59,32 @@ struct SeqFold {
     }
 };
 
+// ---- module shown when there is none (browser): newDemo() of SeqDemo.inc / SeqTrackerPanel.inc
+void demoThreads(SEQ_MODULE* m) {                                  // outside the engine: no MIDI, no files
+    m->stopThreads = true;
+    if (m->midiThread.joinable()) m->midiThread.join();
+#ifdef SEQ_SAMPLING
+    if (m->loaderThread.joinable()) m->loaderThread.join();
+#endif
+}
+void demoMouse(sq::Control& c, int what, int act, int i) {
+    sq::Control::MouseEvent e;
+    e.what = (uint8_t)what;
+    e.act = (uint8_t)act;
+    e.i = (int16_t)i;
+    e.v = 0.f;
+    c.mouse(e);
+}
+void demoPlay(SEQ_MODULE* m, float seconds) {
+    demoMouse(m->ctrl, sq::Control::MW_ARROW, sq::Control::MA_DOWN, sq::AR_UP);
+    demoMouse(m->ctrl, sq::Control::MW_ARROW, sq::Control::MA_UP, sq::AR_UP);
+    Module::ProcessArgs a;
+    a.sampleRate = 48000.f;
+    a.sampleTime = 1.f / a.sampleRate;
+    for (a.frame = 0; a.frame < (int64_t)(seconds * a.sampleRate); a.frame++) m->process(a);
+    m->ctrl.msgAge = 1e9f;                                          // no message left on the screen
+}
+
 struct SeqMouseBase : Widget {
     typedef sq::Control C;
     struct Hit {
@@ -64,6 +94,7 @@ struct SeqMouseBase : Widget {
     enum { H_FOLD = 100, H_TAKE };
 
     SEQ_MODULE* module = nullptr;
+    std::unique_ptr<SEQ_MODULE> demo;                               // module browser: `module` is this one, only drawn
     SeqFold* fold = nullptr;
     NVGcontext* vg = nullptr;
     Vec screen;                                                     // top left corner of the screen (mm)
@@ -94,7 +125,7 @@ struct SeqMouseBase : Widget {
         module->mouseRing.push(e);
     }
     void onButton(const ButtonEvent& e) override {
-        if (!module || e.action != GLFW_PRESS) return;
+        if (!module || demo || e.action != GLFW_PRESS) return;
         const Hit h = hit(e.pos);
         const bool right = e.button == GLFW_MOUSE_BUTTON_RIGHT;
         if (!h.what || (!right && e.button != GLFW_MOUSE_BUTTON_LEFT)) return;
@@ -133,7 +164,7 @@ struct SeqMouseBase : Widget {
     struct Key { int key, what, i; };
     std::vector<Key> keys;                                          // held
     bool key(const HoverKeyEvent& e) {
-        if (!module || (e.mods & RACK_MOD_MASK)) return false;
+        if (!module || demo || (e.mods & RACK_MOD_MASK)) return false;
         if (e.key == GLFW_KEY_ESCAPE) {
             if (e.action != GLFW_PRESS || !module->ctrl.ms.any()) return false;
             send(0, C::MA_RELEASE_ALL, 0);
@@ -204,10 +235,10 @@ struct SeqMouseBase : Widget {
         nvgFontFaceId(vg, font->handle);
         return true;
     }
-    bool here() const { return module && hasController() && module->ctrl.focus.here(); }
+    bool here() const { return module && !demo && hasController() && module->ctrl.focus.here(); }
     void drawCommon() {                                             // controllers and fold buttons
         const float m = mm2px(1.f);
-        const bool open = fold && fold->open, dev = !module || hasController();
+        const bool open = fold && fold->open, dev = !module || demo || hasController();
         button(3.5f, 3.f, 31.f, 6.f, here() ? nvgRGB(0x2c, 0x8a, 0x44) : led(0), false);
         text(19.f, 6.1f, dev ? nvgRGB(0xff, 0xff, 0xff) : nvgRGB(0x8a, 0x8c, 0x92), here() ? "CONTROLLERS HERE" : dev ? "TAKE CONTROLLERS" : "NO CONTROLLER", 2.9f);
         const NVGcolor fc = open ? nvgRGB(0xff, 0x7a, 0x2f) : nvgRGB(0x33, 0x36, 0x3b);
@@ -232,7 +263,7 @@ struct SeqMouseBase : Widget {
         char b[64];
         button(GX, 115.f, w, 9.f, nvgRGB(0x0c, 0x0d, 0x0f), false);
         b[0] = 0;
-        if (parent && APP->event->getDraggedWidget() == nullptr) {
+        if (parent && !demo && APP->event->getDraggedWidget() == nullptr) {
             const Vec p = APP->scene->rack->getMousePos().minus(parent->box.pos);
             if (box.zeroPos().contains(p)) {
                 const Hit h = hit(p);
@@ -241,7 +272,7 @@ struct SeqMouseBase : Widget {
                 else help(h, b, sizeof(b));
             }
         }
-        if (!b[0]) std::snprintf(b, sizeof(b), "%s", module->ctrl.ms.any() ? "Esc = release what is held" : "Click = press. Right click = hold.");
+        if (!b[0]) std::snprintf(b, sizeof(b), "%s", !demo && module->ctrl.ms.any() ? "Esc = release what is held" : "Click = press. Right click = hold.");
         text(GX + 2.f, 119.6f, nvgRGB(0xff, 0xb0, 0x20), b, 3.f, NVG_ALIGN_LEFT);
     }
 };

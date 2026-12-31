@@ -1618,6 +1618,7 @@ static void sampleRootDialog(SeqSampler* m) {
 namespace sq = ss;
 #define SEQ_MODULE SeqSampler
 #define SEQ_DISPLAY SeqSamplerDisplay
+static const int kDemoPage = sq::PG_SRC;
 #include "SeqMousePanel.inc"
 #endif
 
@@ -1669,6 +1670,10 @@ struct SeqSamplerWidget : ModuleWidget {
         fold.init(this, module);
         layer = new SeqMouseLayer;
         layer->module = module;
+        if (!module) {                                // module browser
+            layer->demo.reset(newDemo());
+            disp->module = layer->module = layer->demo.get();
+        }
         layer->fold = &fold;
         layer->screen = Vec(L::DISPLAY.x, L::DISPLAY.y);
         layer->unit = L::DISPLAY_SIZE.x / 240.f;

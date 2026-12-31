@@ -94,6 +94,8 @@ def gen_plugin(cfg, variant, mods):
     }
     for m in mods:
         e = {"slug": m["slug"], "name": m["name"], "description": m["description"], "tags": m["tags"]}
+        if m.get("keywords"):  # recherche de Rack et de la VCV Library, non affichés
+            e["keywords"] = m["keywords"]
         # Seuls les guides des modules publiés sont en ligne.
         if m["doc"].get("guide") and m["status"] == "release":
             e["manualUrl"] = site + m["slug"] + "/"

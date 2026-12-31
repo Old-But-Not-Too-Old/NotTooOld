@@ -1567,6 +1567,8 @@ struct RenameField : ui::TextField {
 namespace sq = stw;
 #define SEQ_MODULE SeqTwine
 #define SEQ_DISPLAY SeqTwineDisplay
+static const int kDemoSounds[8] = {1, 13, 14, 15, 0, 3, 11, 12};   // shown in the module browser (SeqDemo.inc)
+static const int kDemoPage = sq::PG_TWIN;
 #include "SeqMousePanel.inc"
 #endif
 
@@ -1616,6 +1618,10 @@ struct SeqTwineWidget : ModuleWidget {
         fold.init(this, module);
         layer = new SeqMouseLayer;
         layer->module = module;
+        if (!module) {                                // module browser
+            layer->demo.reset(newDemo());
+            disp->module = layer->module = layer->demo.get();
+        }
         layer->fold = &fold;
         layer->screen = Vec(L::DISPLAY.x, L::DISPLAY.y);
         layer->unit = L::DISPLAY_SIZE.x / 240.f;

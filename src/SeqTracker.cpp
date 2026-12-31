@@ -1145,6 +1145,10 @@ struct SeqTrackerWidget : ModuleWidget {
         fold.init(this, module);
         layer = new SeqMouseLayer;
         layer->module = module;
+        if (!module) {                                // module browser
+            layer->demo.reset(newDemo());
+            disp->module = layer->module = layer->demo.get();
+        }
         layer->fold = &fold;
         layer->screen = Vec(L::DISPLAY.x, L::DISPLAY.y);
         layer->unit = L::DISPLAY_SIZE.x / 240.f;

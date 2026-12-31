@@ -250,3 +250,5 @@ struct SeqMouseLayer : SeqMouseBase {
 };
 
 }  // namespace
+
+#include "SeqDemo.inc"

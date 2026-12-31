@@ -1508,6 +1508,8 @@ struct RenameField : ui::TextField {
 namespace sq = sfm;
 #define SEQ_MODULE SeqFM
 #define SEQ_DISPLAY SeqFMDisplay
+static const int kDemoSounds[8] = {8, 32, 33, 35, 25, 5, 4, 3};   // shown in the module browser (SeqDemo.inc)
+static const int kDemoPage = sq::PG_SYN1;
 #include "SeqMousePanel.inc"
 #endif
 
@@ -1557,6 +1559,10 @@ struct SeqFMWidget : ModuleWidget {
         fold.init(this, module);
         layer = new SeqMouseLayer;
         layer->module = module;
+        if (!module) {                                // module browser
+            layer->demo.reset(newDemo());
+            disp->module = layer->module = layer->demo.get();
+        }
         layer->fold = &fold;
         layer->screen = Vec(L::DISPLAY.x, L::DISPLAY.y);
         layer->unit = L::DISPLAY_SIZE.x / 240.f;

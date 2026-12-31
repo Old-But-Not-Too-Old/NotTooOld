@@ -238,4 +238,33 @@ struct SeqMouseLayer : SeqMouseBase {
     }
 };
 
+// Song shown in the module browser of Rack and on the screenshots of the VCV Library
+SEQ_MODULE* newDemo() {
+    SEQ_MODULE* m = new SEQ_MODULE;
+    demoThreads(m);
+    sq::Seq& q = m->seq;
+    q.rng.seed(7);
+    q.scale = 2;                                                    // A minor
+    q.root = 9;
+    static const uint8_t types[sq::kTracks] = {sq::TT_NOTE, sq::TT_NOTE, sq::TT_DRUM, sq::TT_DRUM, sq::TT_DRUM, sq::TT_MOD, sq::TT_NOTE, sq::TT_NOTE};
+    for (int t = 0; t < sq::kTracks; t++) q.set(sq::P_TYPE, t, types[t]);
+    static const struct { uint8_t t, s; int8_t note; uint8_t vel, cmd; int8_t val; } lines[] = {
+        {0, 0, -7, 100, 0, 0}, {0, 3, -7, 80, 0, 0}, {0, 6, -4, 100, sq::C_GLD, 8}, {0, 8, -7, 100, 0, 0}, {0, 11, -5, 100, 0, 0}, {0, 14, -7, 90, sq::C_RTR, 2},
+        {1, 1, 0, 100, 0, 0}, {1, 2, 2, 90, 0, 0}, {1, 5, 4, 100, sq::C_ACC, 2}, {1, 7, 1, 100, 0, 0}, {1, 10, 7, 80, 0, 0}, {1, 13, 4, 100, 0, 0},
+        {2, 0, 0, 120, 0, 0}, {2, 4, 0, 120, 0, 0}, {2, 8, 0, 120, 0, 0}, {2, 12, 0, 120, 0, 0},
+        {3, 4, 0, 110, 0, 0}, {3, 7, 0, 60, sq::C_RUP, 4}, {3, 12, 0, 110, 0, 0},
+        {4, 0, 0, 60, 0, 0}, {4, 2, 0, 100, 0, 0}, {4, 4, 0, 60, 0, 0}, {4, 6, 0, 100, 0, 0}, {4, 8, 0, 60, 0, 0}, {4, 10, 0, 100, 0, 0}, {4, 14, 0, 100, 0, 0},
+        {5, 0, 127, 0, 0, 0}, {5, 4, 30, 127, sq::C_GLD, 64}, {5, 12, 64, 60, 0, 0},
+        {6, 0, 0, 90, 0, 0}, {6, 5, 3, 90, 0, 0}, {6, 8, 3, 90, 0, 0}, {7, 3, 4, 90, 0, 0}, {7, 6, 2, 90, sq::C_RTR, 3}, {7, 11, 7, 90, 0, 0}};
+    for (const auto& x : lines) {
+        sq::Line& l = q.track[x.t].pat[0].line[x.s];
+        l.note = types[x.t] == sq::TT_MOD ? (uint8_t)(sq::N_FIRST + x.note) : sq::noteOfDegree(x.note);
+        l.vel = x.vel;
+        l.cmd[0] = x.cmd;
+        l.val[0] = (uint8_t)(x.cmd ? x.val - sq::cmdDef(x.cmd).offset : 0);
+    }
+    demoPlay(m, 0.66f);
+    return m;
+}
+
 }  // namespace

@@ -1857,12 +1857,41 @@ const NVGcolor YELLOW = nvgRGB(0xff, 0xd2, 0x3a), SCREEN = nvgRGB(0x0b, 0x0c, 0x
 const tape8::Song& demoSong() {
 	static tape8::Song s;
 	if (s.empty()) {
-		const char* const names[] = {"KICK", "HATS", "BASS", "DRONE", "PAD", "LEAD", "FX", "TRACK 8"};
-		const int clips[][3] = {{0, 4, 8}, {0, 12, 8}, {0, 24, 8}, {1, 8, 8}, {1, 16, 4}, {2, 8, 12}, {2, 24, 4},
+		// two groups of eight tracks (in two rows), then stereo tracks
+		const char* const names[] = {"DRUMS x8", "SYNTHS x8", "BASS", "DRONE", "PAD", "LEAD", "FX", "TRACK 8"};
+		const int groups[][3] = {{0, 4, 4}, {0, 8, 8}, {0, 16, 5}, {0, 24, 8}, {1, 8, 8}, {1, 16, 8}, {1, 24, 8}};
+		const char* const beats[] = {"x...", "....x...", "..x.", "x.xx", "...x..x.", "......x.x.......", "x..x..x.", "............x.x.",
+		                             "x.......", "..x..x..", "x...............", "x.x...x.", "....x..x", "........x...", "x..x.x..", "......x........."};
+		const int clips[][3] = {{2, 8, 12}, {2, 24, 4},
 		                        {3, 0, 20}, {4, 4, 6}, {4, 12, 12}, {5, 16, 6}, {6, 2, 2}, {6, 19, 3}};
 		const int64_t bar = 96000;
 		for (int t = 0; t < tape8::ROWS; ++t)
 			s.tracks[t].name = names[t];
+		for (int r = 0; r < 2; ++r)
+			s.groupAt[r] = r;
+		for (const int* c : groups)
+			for (int i = 0; i < tape8::GROUP_TRACKS; ++i) {
+				tape8::Clip k;
+				k.take = std::make_shared<tape8::Take>();
+				k.start = c[1] * bar;
+				k.length = c[2] * bar;
+				const std::string beat = beats[c[0] * tape8::GROUP_TRACKS + i];
+				for (int64_t j = 0; j * tape8::PEAK_FRAMES < k.length; ++j) {
+					const double step = (double)(j * tape8::PEAK_FRAMES) / (double)bar * 16.0;
+					const int64_t n = (int64_t)step;
+					double since = 99.0;  // steps since the last hit
+					for (int64_t b = 0; b < (int64_t)beat.size() && b <= n; ++b)
+						if (beat[(size_t)((n - b) % (int64_t)beat.size())] == 'x') {
+							since = step - (double)(n - b);
+							break;
+						}
+					tape8::Peak p;
+					p.hi = (int16_t)(0.8 * std::exp(-since * (c[0] ? 0.35 : 1.1)) * 32767.0);
+					p.lo = (int16_t)-p.hi;
+					k.take->peaks.add(p);
+				}
+				s.place(tape8::firstOf(c[0]) + i, k);
+			}
 		for (const int* c : clips) {
 			tape8::Clip k;
 			k.take = std::make_shared<tape8::Take>();
@@ -1872,7 +1901,7 @@ const tape8::Song& demoSong() {
 			for (int64_t i = 0; i * tape8::PEAK_FRAMES < k.length; ++i) {
 				const float b = (float)(i * tape8::PEAK_FRAMES) / (float)bar;
 				const bool pad = c[0] == 3 || c[0] == 4 || c[0] == 6;
-				const float hit = c[0] == 0 ? 4.f : c[0] == 1 ? 8.f : 16.f;
+				const float hit = 16.f;
 				const float a = pad ? 0.35f + 0.18f * std::sin(b * 0.9f) + 0.08f * std::sin(b * 3.7f) : 0.55f * std::exp(-3.f * (b * hit - std::floor(b * hit)));
 				tape8::Peak p;
 				p.hi = (int16_t)(a * 32767.f);
@@ -1979,8 +2008,8 @@ struct Tape8Timeline : widget::OpaqueWidget {
 	double posOf(float x) const { return std::max(0.0, (firstBar() + (x - laneX) / pxPerBar()) * barLen()); }
 	// One track may fill the screen; the names stay where they are
 	int zoom() const { return module ? module->zoom : -1; }
-	int groupAt(int row) const { return module ? module->engine.groupA[row].load() : -1; }
-	int rowOfTrack(int t) const { return module ? module->rowOfTrack(t) : t; }
+	int groupAt(int row) const { return module ? module->engine.groupA[row].load() : demoSong().groupAt[row]; }
+	int rowOfTrack(int t) const { return module ? module->rowOfTrack(t) : demoSong().rowOf(t); }
 	// The eight lines show the rows, or the tracks of the open group
 	int open() const { return module && module->openGroup() >= 0 ? module->open.load() : -1; }
 	int trackAt(int line) const { return module ? module->trackAt(line) : line; }
