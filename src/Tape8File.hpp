@@ -134,6 +134,15 @@ inline bool convertWav(const std::string& path, FILE* to, uint32_t rate, int& ch
 	return out.close() && ok && !cancel.load() && frames > 0;
 }
 
+// 64-bit fseek from the start of the file (fseeko64 does not exist on macOS)
+inline bool seekTo(FILE* f, int64_t at) {
+#if defined(_WIN32)
+	return fseeko64(f, at, SEEK_SET) == 0;
+#else
+	return fseeko(f, (off_t)at, SEEK_SET) == 0;
+#endif
+}
+
 // Frames [from, to) of a WAV file, transposed, to `out` (opened, closed here)
 inline bool renderPitch(const std::string& path, int64_t from, int64_t to, float semitones, int mode, FILE* out, int& channels, int64_t& frames,
                         std::atomic<float>& progress, const std::atomic<bool>& cancel) {
@@ -151,7 +160,7 @@ inline bool renderPitch(const std::string& path, int64_t from, int64_t to, float
 	to = std::min(to, (int64_t)wi.frames);
 	Audio x;
 	x.resize((size_t)channels, to - from);
-	bool ok = to > from && fseeko64(f, (int64_t)wi.dataOffset + from * wi.blockAlign, SEEK_SET) == 0;
+	bool ok = to > from && seekTo(f, (int64_t)wi.dataOffset + from * wi.blockAlign);
 	std::vector<uint8_t> raw((size_t)wi.blockAlign * 8192);
 	for (int64_t i = 0; ok && i < to - from && !cancel.load();) {
 		const size_t n = (size_t)std::min<int64_t>(8192, to - from - i);
