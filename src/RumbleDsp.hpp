@@ -6,7 +6,7 @@
 #pragma once
 #include <vector>
 #include "RumbleEngine.hpp"
-#include "dsp/DelayLine.hpp"
+#include "dsp/AulaEngine.hpp"   // a compiler avec src/dsp/AulaEngine.cpp
 
 namespace rumble {
 
@@ -34,43 +34,39 @@ struct Biquad {
 	}
 };
 
-// Reverbe mono : 4 passe-tout + FDN de 4 lignes, memes reglages que le prototype
-// (brever::FdnReverb : SIZE 0.95, ABSORB 0.75), sans pre-delai, shimmer ni modulation.
-struct DarkReverb {
-	brever::Allpass ap[4];
-	brever::DelayLine line[4];
-	float len[4], lp[4], dcX[4], dcY[4], damp = .3f, dcR = .999f;
-
+// Reverbe mono : la Room d'AULA (qualite Eco, sans pre-delai), choisie a l'ecoute le 2027-01-01.
+// Rien n'est garde au-dessus de 300 Hz : elle est calculee vers 12 kHz, quatre fois moins souvent.
+struct RoomReverb {
 	void init(float sr) {
-		static const float MS[4] = {49.5f, 59.3f, 69.f, 78.8f};
-		static const float AP[4] = {149.f, 211.f, 283.f, 349.f};
-		for (int i = 0; i < 4; i++) {
-			len[i] = (float)brever::nextPrime((uint32_t)(MS[i] * .001f * sr));
-			line[i].init((uint32_t)len[i] + 8);
-			ap[i].init(brever::nextPrime((uint32_t)(AP[i] * sr / 48000.f + .5f)));
+		down = std::max(1, (int)std::lround(sr / 12000.f));
+		c = aula::Controls();
+		c.mode = aula::MODE_ROOM; c.quality = aula::QUALITY_ECO; c.mix = 1.f; c.predelayMs = 0.f; c.earlyLate = .8f;
+		c.diffusion = .85f; c.modDepth = .1f; c.modRate = .4f; c.lowCut = 20.f; c.highCut = 3500.f; c.highDamp = .85f;
+		engine.setControls(c);
+		engine.setSampleRate(sr / (float)down);
+		sum = y0 = y1 = 0.f; n = 0;
+	}
+	void set(float decay, float size) {
+		if (decay == c.decay && size == c.size) return;
+		c.decay = decay; c.size = size;
+		engine.setControls(c);
+	}
+	void clear() { engine.requestClear(); }     // reparti sur quelques blocs, pendant process()
+	float process(float x) {
+		sum += x;
+		if (++n >= down) {
+			float l, r;
+			x = sum / (float)down;
+			engine.process(x, x, l, r);
+			y0 = y1; y1 = .5f * (l + r); sum = 0.f; n = 0;
 		}
-		damp = 1.f - std::exp(-6.2831853f * 2660.f / sr);
-		dcR = 1.f - 6.2831853f * 5.f / sr;
-		clear();
+		return y0 + (y1 - y0) * (float)(n + 1) / (float)down;
 	}
-	void clear() {
-		for (int i = 0; i < 4; i++) { ap[i].clear(); line[i].clear(); lp[i] = dcX[i] = dcY[i] = 0.f; }
-	}
-	float process(float x, float decay) {
-		float a[4];
-		for (int i = 0; i < 4; i++) a[i] = x = ap[i].process(x, .75f);
-		for (int i = 0; i < 4; i++) lp[i] += damp * (line[i].read(len[i]) - lp[i]);
-		float s01 = lp[0] + lp[1], s23 = lp[2] + lp[3], t01 = lp[0] - lp[1], t23 = lp[2] - lp[3];
-		float in = .5f * (1.f - .6f * decay), g = .5f * decay;
-		float f[4] = {g * (s01 + s23) + in * a[0], g * (t01 + t23) + in * a[1], g * (s01 - s23) + in * a[2], g * (t01 - t23) + in * a[3]};
-		for (int i = 0; i < 4; i++) {
-			float y = f[i] - dcX[i] + dcR * dcY[i];
-			if (std::fabs(y) < 1e-20f) y = 0.f;
-			dcX[i] = f[i]; dcY[i] = y;
-			line[i].write(y);
-		}
-		return .5f * (s01 - s23);
-	}
+private:
+	aula::Engine engine;
+	aula::Controls c;
+	int down = 4, n = 0;
+	float sum = 0.f, y0 = 0.f, y1 = 0.f;
 };
 
 // Kick raccourci a une double croche, rejoue au debut des doubles croches suivantes.
@@ -97,7 +93,6 @@ struct KickRepeat {
 	void stop() { if (playPos >= 0) playLen = std::min(playLen, playPos + fade / 6); }
 	// Renvoie vrai quand une capture se termine : lastRms est alors a jour.
 	bool process(float in, float& out) {
-		bool done = false;
 		out = 0.f;
 		if (playPos >= 0) {
 			if (playPos < playLen) {
@@ -110,41 +105,43 @@ struct KickRepeat {
 			float w = std::min(1.f, (float)(recLen - recPos) / (float)fade), y = in * w;
 			buf[rec][recPos++] = y;
 			energy += y * y;
-			if (recPos >= recLen) done = finish();
+			if (recPos >= recLen) finish();
 		}
+		const bool done = finished;
+		finished = false;
 		return done;
 	}
 	float lastRms = 0.f;
 
 private:
-	bool finish() {
+	bool finished = false;
+	void finish() {
 		lastRms = (float)std::sqrt(energy / std::max(1, recPos));
 		// fondu de fin si la capture a ete ecourtee
 		int n = std::min(fade, recPos);
 		if (recPos < recLen) for (int i = 0; i < n; i++) buf[rec][recPos - 1 - i] *= (float)i / (float)n;
 		playLen = recPos;
 		recPos = -1;
-		return true;
+		finished = true;
 	}
 };
 
 struct Inputs {
 	float kick = 0.f;
-	bool trig = false;       // front du trigger (ignore si trigConnected est faux)
-	bool trigConnected = false;
 	bool clock = false, clockConnected = false, reset = false;
 };
-// CV : s'ajoutent au son, jamais aux potards (NEW et BACK ne les y inscrivent donc pas)
+// CV : s'ajoutent au son, jamais aux potards (KEEP ne les y inscrit donc pas)
 struct CvOffsets { float source = 0.f, cutoffOct = 0.f, tuneOct = 0.f; };
 struct Outputs { float rumble = 0.f, duck = 0.f; bool kickHit = false, stepStart = false; };
 
 class Rumble {
 public:
-	Variation var;
+	Patterns pat;
+	RoomReverb rev;
 	Clock clock;
 	Step cur;
 
-	explicit Rumble(uint32_t seed = 1u) : var(seed) {}
+	explicit Rumble(uint32_t seed = 1u) : pat(seed) {}
 
 	void init(float sampleRate) {
 		sr = sampleRate;
@@ -157,34 +154,41 @@ public:
 		reset();
 	}
 	void reset() {
-		rev.clear(); rep.clear(); clock.restart(); var.restart();
+		rep.clear(); clock.restart(); pat.restart(); revTail = 0;
 		pre1.clear(); pre2.clear(); dc.clear(); hp.clear(); lpA.clear(); lpB.clear();
-		kickRms = KICK_REF; revGain = REV_START; post = 1.f;
+		kickRms = kickLevel = KICK_REF; revGain = REV_START; post = level = 1.f;
 		eRev = ePost = 0.0; nBeat = 0; grv = 0.f; duckG = 1.f; synEnv = 0.f;
 		repLp1 = repLp2 = repWet = 0.f; repGain = 1.f; repeat = 0;
 		oc = 1.f; os = 0.f; detF = detS = 0.f; sinceHit = sinceStep = 1e9f; block = 0; cutLast = 0.f; first = true;
 	}
 
-	Outputs process(const Settings& knobs, const VarParams& v, const Inputs& in, const CvOffsets& cv = CvOffsets()) {
+	Outputs process(const PlayParams& v, const Inputs& in, const CvOffsets& cv = CvOffsets()) {
 		Outputs o;
 		sinceHit += 1.f; sinceStep += 1.f;
-		bool hit = in.trigConnected ? in.trig : detect(in.kick);
-		if (in.reset) var.restart(v.hold);
+		bool hit = detect(in.kick);
+		if (in.reset) pat.restart();
 		bool start = clock.process(hit, in.clockConnected, in.clock, in.reset);
 		o.kickHit = hit; o.stepStart = start;
-		if (hit) { sinceHit = 0.f; rep.stop(); rep.kick(clock.length()); repeat = 0; }
-		if (!start && sinceStep > 2.f * sr && var.pending()) {
-			var.applyRequests(knobs, v);      // horloge arretee
+		if (hit) { sinceHit = 0.f; rep.stop();
+			// Le kick est detecte environ 1 ms apres l'horloge : la capture s'arrete quand meme a la
+			// double croche suivante
+			const bool onBeat = (clock.step() & 3) == 0 && clock.phase() < .5f;
+			rep.kick(clock.length() * (onBeat ? 1.f - clock.phase() : 1.f));
+			repeat = 0;
+		}
+		if (!start && pat.pending()) {
+			if (pat.applyOrder(clock.step(), clock.step() >= 0 && sinceStep > 2.f * sr)) cur = pat.at(clock.step(), v);
+			if (sinceStep > 2.f * sr) pat.applyRequests(clock.step(), v);      // horloge arretee
 		}
 		if (start) {
 			sinceStep = 0.f;
 			tuneCv = std::pow(2.f, clampf(cv.tuneOct, -4.f, 4.f));   // lu a chaque double croche
-			cur = var.step(clock.step(), knobs, v);
+			cur = pat.step(clock.step(), v);
 			int q = (int)(clock.step() & 3);
 			if (q == 0) beat();
 			else if (!hit && sinceHit < 1.5f * sr) { rep.start(); setRepeat(std::min(repeat + 1, 3)); }
 		}
-		if (block == 0) control(knobs, cv);
+		if (block == 0) control(cv);
 		if (++block >= BLOCK) block = 0;
 
 		// --- Sources, ramenees au meme niveau
@@ -200,12 +204,16 @@ public:
 		float x = 0.f;
 		bool needRev = gRev > 1e-4f;
 		if (needRev) {
-			if (!revOn) { rev.clear(); revOn = true; }
-			float r = rev.process(in.kick, decay);
+			revOn = true;
+			float r = rev.process(in.kick);
 			eRev += r * r;
 			x += gRev * revGain * r;
 		}
-		else revOn = false;
+		else {
+			// SOURCE quitte la reverbe : elle se vide, pour repartir propre la fois suivante
+			if (revOn) { revOn = false; rev.clear(); revTail = (int)(.05f * sr); }
+			if (revTail > 0) { revTail--; rev.process(0.f); }
+		}
 		x += gDel * DEL_NORM / kickRms * d;
 
 		// Synthe : sinus par rotation, harmoniques 2 et 3 par identites
@@ -232,14 +240,22 @@ public:
 		// --- Groove, duck
 		float gt = running && t < gate ? cur.g * cur.comp * cur.boost : 0.f;
 		grv += (gt - grv) * cGroove;
-		float u = clampf((sinceHit / sr - DUCK_HOLD) * invRel, 0.f, 1.f);
+		float u = clampf((sinceHit / sr - DUCK_HOLD) * invRel, 0.f, 1.f);      // = duckCurve()
 		float dk = 1.f - duck * (1.f - u * u * (3.f - 2.f * u));
 		duckG += (dk - duckG) * (dk < duckG ? cDuckDown : cDuckUp);
 		o.duck = 1.f - duckG;
-		o.rumble = x * post * grv * duckG * (kickRms * (1.f / KICK_REF));
+		// Corrections de niveau decidees d'un coup, au debut d'un temps : lissees, sinon un clic
+		kickLevel += (kickRms - kickLevel) * cGroove;
+		level += (post - level) * (post < level ? cDuckDown : cGroove);
+		o.rumble = x * level * grv * duckG * (kickLevel * (1.f / KICK_REF));
 		return o;
 	}
 
+	// Volume laisse au rumble, `t` secondes apres le kick
+	static float duckCurve(float t, float amount, float release) {
+		const float u = clampf((t - DUCK_HOLD) / release, 0.f, 1.f);
+		return 1.f - amount * (1.f - u * u * (3.f - 2.f * u));
+	}
 	float sourceNow() const { return srcNow; }     // source entendue (potard, CV, derive, fill)
 
 private:
@@ -279,22 +295,8 @@ private:
 		eRev = ePost = 0.0; nBeat = 0;
 	}
 
-	// La derive et le fill sont calcules a chaque double croche ; les mouvements de potard
-	// faits depuis s'y ajoutent tout de suite.
-	Settings live(const Settings& k) const {
-		Settings s = cur.s;
-		const Settings& b = cur.base;
-		if (var.newReady()) return s;       // les potards vont prendre les valeurs tirees
-		if (cur.fill != FILL_DENSE) s.source += k.source - b.source;
-		s.cutoff *= k.cutoff / std::max(b.cutoff, 1.f);
-		s.drive += k.drive - b.drive;
-		s.gate += k.gate - b.gate;
-		s.repeats = k.repeats; s.decay = k.decay; s.color = k.color; s.duck = k.duck; s.release = k.release; s.tune = k.tune;
-		return s;
-	}
-
-	void control(const Settings& knobs, const CvOffsets& cv) {
-		Settings s = live(knobs);
+	void control(const CvOffsets& cv) {
+		Settings s = pat.heard(cur.fill, cur.u);
 		s.source += cv.source;
 		s.tune *= tuneCv;
 		if (cv.cutoffOct != 0.f) s.cutoff = clampf(s.cutoff * std::pow(2.f, cv.cutoffOct), 80.f, 300.f);
@@ -305,7 +307,7 @@ private:
 		f = (src - (float)a) * 1.5707963f;
 		float lo = std::cos(f), hi = f > 0.f ? std::sin(f) : 0.f;
 		go(gRev, a == 0 ? lo : 0.f); go(gDel, a == 0 ? hi : lo); go(gSyn, a == 0 ? 0.f : hi);
-		go(decay, clampf(s.decay, 0.f, .95f));
+		rev.set(clampf(s.decay, .1f, 6.f), clampf(s.size, 0.f, 1.f));
 		go(drive, clampf(s.drive, 0.f, 1.f));
 		go(harm, 1.f + 3.f * clampf(s.color, 0.f, 1.f));
 		go(cut, clampf(s.cutoff, 60.f, 400.f));
@@ -324,17 +326,16 @@ private:
 	}
 
 	float sr = 48000.f;
-	DarkReverb rev;
 	KickRepeat rep;
 	Biquad pre1, pre2, dc, hp, lpA, lpB;
 	float cGroove = 0.f, cDuckDown = 0.f, cDuckUp = 0.f, cEnv = 0.f, cGlide = 0.f, cParam = 0.f, cDetFast = 0.f, cDetSlow = 0.f;
-	float gRev = 0.f, gDel = 1.f, gSyn = 0.f, decay = .7f, drive = 0.f, harm = 2.f, cut = 130.f, cutLast = 0.f, duck = 1.f;
+	float gRev = 0.f, gDel = 1.f, gSyn = 0.f, drive = 0.f, harm = 2.f, cut = 130.f, cutLast = 0.f, duck = 1.f;
 	float gate = 2.f, invRel = 10.f, gain = 1.f, invGain = 1.f, bias = 0.f, biasOut = 0.f;
-	float kickRms = KICK_REF, revGain = REV_START, post = 1.f, grv = 0.f, duckG = 1.f, synEnv = 0.f, tuneCv = 1.f, srcNow = 1.f;
+	float kickRms = KICK_REF, kickLevel = KICK_REF, revGain = REV_START, post = 1.f, level = 1.f, grv = 0.f, duckG = 1.f, synEnv = 0.f, tuneCv = 1.f, srcNow = 1.f;
 	float oc = 1.f, os = 0.f, w = 0.f, wTarget = 0.f, detF = 0.f, detS = 0.f, sinceHit = 1e9f, sinceStep = 1e9f;
 	double eRev = 0.0, ePost = 0.0;
 	float repGain = 1.f, repWet = 0.f, repA = 1.f, repLp1 = 0.f, repLp2 = 0.f;
-	int nBeat = 0, block = 0, repeat = 0;
+	int nBeat = 0, block = 0, repeat = 0, revTail = 0;
 	bool revOn = false, gotKick = false, first = true;
 };
 

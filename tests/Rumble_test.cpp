@@ -1,6 +1,6 @@
 // Rumble - banc de test hors Rack.
-//   g++ -std=c++11 -O2 -I src tests/Rumble_test.cpp -o rumble_test && ./rumble_test [groupes]
-// Groupes (lancables en parallele) : rules hold time duck level draws1 draws2 robust cpu   (defaut : tous)
+//   g++ -std=c++11 -O2 -I src tests/Rumble_test.cpp src/dsp/AulaEngine.cpp -o rumble_test && ./rumble_test [groupes]
+// Groupes (lancables en parallele) : rules patterns time duck level draws1 draws2 robust cpu   (defaut : tous)
 //   ./rumble_test render <dossier> [numero...]   WAV d'ecoute, numeros 19 a 22
 #include <chrono>
 #include <cstdio>
@@ -19,15 +19,16 @@ static float dB(double x) { return 20.f * (float)std::log10(x + 1e-9); }
 // Banc : kick du module Kick 4 a la noire, horloge en doubles croches
 struct Rig {
 	float sr, bpm, level = 1.f;
-	bool useClock = true, useTrig = true, audio = true, kicks = true;
+	bool useClock = true, kicks = true;
 	kick::KickProcessor k;
 	Rumble r;
-	Settings s;
-	VarParams v;
+	Settings& s;          // reglages entendus (pattern neutre, sans fill)
+	PlayParams v;
 	double pos = 0; int64_t n = -1;
 	float lastKick = 0.f;
 	Outputs o;
-	explicit Rig(float sr_ = 48000.f, float bpm_ = 132.f, uint32_t seed = 1) : sr(sr_), bpm(bpm_), r(seed) {
+	explicit Rig(float sr_ = 48000.f, float bpm_ = 132.f, uint32_t seed = 1) : sr(sr_), bpm(bpm_), r(seed), s(r.pat.live.s) {
+		r.pat.live = Pattern();
 		kick::KickParams p; p.freq = 49.f; p.length = .32f; p.sustain = .45f; p.attack = .45f; p.tone = .25f; p.model = 2;
 		k.setSampleRate(sr); k.setParams(p, .25f, .72f);
 		r.init(sr);
@@ -43,10 +44,9 @@ struct Rig {
 		float rr; k.process(lastKick, rr);
 		lastKick *= level;
 		Inputs in;
-		in.kick = audio ? lastKick : 0.f; in.trigConnected = useTrig; in.trig = kk;
+		in.kick = lastKick;
 		in.clockConnected = useClock; in.clock = ck; in.reset = reset;
-		o = r.process(s, v, in);
-		Settings d; if (r.var.takeNew(d)) s = d;
+		o = r.process(v, in);
 		return o.rumble;
 	}
 	int bar() const { return (int)(sr * 240.0 / bpm); }
@@ -90,102 +90,94 @@ static void rules() {
 	CHECK(!z, "2000 tirages NEW dans les regles (%d hors regles, %d au synthe)", z, syn);
 
 	{
-		Variation w(1); Settings q; VarParams u; int silent = 0; q.source = 2.f;
+		Patterns w(1); PlayParams u; int silent = 0; w.live = Pattern(); w.live.s.source = 2.f;
 		for (int i = 0; i < 300; i++) {
-			w.line.draw(r, i % 3, .5f); q.groove = (float)(i % NUM_SHAPES); float e = 0.f;
-			for (int s = 0; s < 64; s++) { Step t = w.step(s, q, u); e += t.g * t.vel; if ((s & 3) == 3) { if (e < .3f) silent++; e = 0.f; } }
+			w.live.line.draw(r, i % 3, .5f); w.live.s.groove = (float)(i % NUM_SHAPES); float e = 0.f;
+			for (int s = 0; s < 64; s++) { Step t = w.step(s, u); e += t.g * t.vel; if ((s & 3) == 3) { if (e < .3f) silent++; e = 0.f; } }
 		}
 		CHECK(!silent, "300 lignes sur les 6 grooves : aucun temps muet (%d)", silent);
 	}
-	Settings k; VarParams v; Variation a(3); bool same = true;
-	float g[4]; grooveLevels(k.groove, g);
-	for (int i = 0; i < 16 * 64; i++) { Step s = a.step(i, k, v); same = same && !std::memcmp(&s.s, &k, sizeof k) && s.g == g[i & 3]; }
-	CHECK(same, "MUTATE a 0 : exactement les potards");
-	const int EV[] = {1, 2, 4, 8, 16, 32};
-	for (int ev : EV) {
-		Variation b(9); v = VarParams(); v.mutate = 1.f; v.every = ev; int wrong = 0, changes = 0; Step prev;
-		for (int i = 0; i < 16 * ev * 12; i++) {
-			Step s = b.step(i, k, v);
-			bool ch = i && (s.s.cutoff != prev.s.cutoff || s.s.source != prev.s.source);
-			if (ch) { changes++; if (i % (16 * ev)) wrong++; }
-			prev = s;
-		}
-		CHECK(!wrong && changes >= 7, "EVERY %2d : changements seulement en debut de cycle (%d sur 11)", ev, changes);
-	}
-	int enter = 0;
-	for (float src : {.6f, 1.f, 1.2f, 1.75f, 2.f}) {
-		Variation b(4); v = VarParams(); v.mutate = 1.f; v.every = 1; k.source = src;
-		for (int i = 0; i < 16 * 300; i++) { float x = b.step(i, k, v).s.source; if (x > 1.25f && x < 1.7f) enter++; }
-	}
-	CHECK(!enter, "la derive n'entre pas dans la zone des fills (%d)", enter);
-	k = Settings();
+	PlayParams v; Settings k = Pattern().s;
 	for (int len : {8, 16, 32}) {
-		Variation b(4); v = VarParams(); v.every = 4; v.fillType = FILL_ALTERNATE; v.fillSteps = len; int wrong = 0, types = 0;
+		Patterns b(4); b.live = Pattern(); b.live.every = 4; b.live.fillType = FILL_ALTERNATE; b.live.fillSteps = len; int wrong = 0, types = 0;
 		for (int i = 0; i < 16 * 4 * 6; i++) {
-			Step s = b.step(i, k, v); bool in = i % 64 >= 64 - len;
-			if ((s.fill != FILL_OFF) != in) wrong++;
+			Step s = b.step(i, v); bool in = i % 64 >= 64 - len;
+			if (s.fill != (in ? ((i / 64) & 1 ? FILL_RISE : FILL_DENSE) : FILL_OFF)) wrong++;
 			types |= s.fill;
 			if (!in && std::memcmp(&s.s, &k, sizeof k)) wrong++;
 		}
 		CHECK(!wrong && types == 3, "fill de %2d pas : en fin de cycle seulement, FILL et RISE alternes, retour exact", len);
 	}
-	Variation h(4); v = VarParams(); bool ok = true;
-	for (int i = 0; i < 64; i++) { v.fillHeld = i >= 20 && i < 30; ok = ok && (h.step(i, k, v).fill == FILL_DENSE) == v.fillHeld; }
-	CHECK(ok, "bouton FILL : le temps de l'appui");
+	Patterns h(4); h.live = Pattern(); bool ok = true;
+	for (int i = 0; i < 64; i++) { v.fillHeld = i >= 20 && i < 30; ok = ok && (h.step(i, v).fill == FILL_DENSE) == v.fillHeld; }
+	CHECK(ok, "bouton FILL : le temps de l'appui, meme avec AUTO sur OFF");
 }
 
 static bool same(const Settings& a, const Settings& b) { return !std::memcmp(&a, &b, sizeof a); }
-static bool sameLine(const Line& a, const Line& b) { return !std::memcmp(a.semi, b.semi, sizeof a.semi) && !std::memcmp(a.vel, b.vel, sizeof a.vel); }
-static bool sameStep(const Step& a, const Step& b) { return a.s.source == b.s.source && std::fabs(a.s.cutoff - b.s.cutoff) < .01f && std::fabs(a.s.drive - b.s.drive) < 1e-5f && std::fabs(a.g - b.g) < 1e-5f && a.semi == b.semi && a.fill == b.fill; }
+static bool same(const Line& a, const Line& b) { return !std::memcmp(a.semi, b.semi, sizeof a.semi) && !std::memcmp(a.vel, b.vel, sizeof a.vel); }
+static bool same(const FillSound& a, const FillSound& b) { return same(a.line, b.line) && a.source == b.source && a.drive == b.drive && a.cutoff == b.cutoff && !std::memcmp(a.g, b.g, sizeof a.g); }
+static bool same(const Pattern& a, const Pattern& b) { return same(a.s, b.s) && same(a.line, b.line) && same(a.fill, b.fill) && a.fillType == b.fillType && a.every == b.every && a.fillSteps == b.fillSteps; }
 
-static void hold() {
-	std::printf("[hold] HOLD, FILL MUTATE, memoires, BACK\n");
-	Settings k; k.source = 2.f; VarParams v; v.mutate = 1.f; v.every = 1; v.fillType = FILL_DENSE; v.fillSteps = 8;
-	Variation a(7); int i = 0;
-	for (; i < 16 * 6; i++) a.step(i, k, v);
-	std::vector<Step> ref; for (; i < 16 * 7; i++) ref.push_back(a.step(i, k, v));
-	v.hold = true; v.mutate = 0.f; int diff = 0;
-	for (; i < 16 * 40; i++) if (!sameStep(a.step(i, k, v), ref[i & 15])) diff++;
-	a.restart(true); for (; i < 16 * 50; i++) if (!sameStep(a.step(i, k, v), ref[i & 15])) diff++;
-	CHECK(!diff, "HOLD : 43 mesures identiques, meme en tournant MUTATE ou apres RESET (%d ecarts)", diff);
-	v.hold = false; v.mutate = 1.f; for (; i < 16 * 60; i++) if (!sameStep(a.step(i, k, v), ref[i & 15])) diff++;
-	CHECK(diff > 0, "HOLD relache : la derive reprend");
-	for (float fm : {0.f, .3f, 1.f}) {
-		Variation b(3); VarParams w; w.every = 1; w.fillType = FILL_DENSE; w.fillSteps = 16; w.fillMutate = fm;
-		int changed = 0, bad = 0, h = 0; Line prev = b.fillNow.line; w.holdFill = false;
-		for (int n = 0; n < 200; n++) {
-			b.restart(); b.step(0, k, w);
-			if (!sameLine(prev, b.fillNow.line)) changed++;
-			prev = b.fillNow.line; int last = 0;
-			for (int s = 0; s < 16; s++) if (prev.vel[s] > 0.f) { if (std::abs(prev.semi[s] - last) > 5) bad++; last = prev.semi[s]; }
-		}
-		w.holdFill = true; prev = b.fillNow.line; for (int n = 0; n < 50; n++) { b.restart(); b.step(0, k, w); if (!sameLine(prev, b.fillNow.line)) h++; }
-		CHECK((fm == 0.f ? changed == 0 : changed > (fm == 1.f ? 190 : 60)) && !bad && !h, "FILL MUTATE %.0f %% : %d fills sur 200 different du precedent ; HOLD FILL : %d", fm * 100, changed, h);
+static void patterns() {
+	std::printf("[patterns] rappel, NEW / KEEP, entree PAT\n");
+	PlayParams v;
+	{
+		int bad = 0, equal = 0; Patterns a(1);
+		for (int i = 0; i < 8; i++) { for (int j = 0; j < i; j++) equal += same(a.kept[i], a.kept[j]); for (int k = 0; k < 16; k += 4) bad += a.kept[i].line.vel[k] != 0.f || a.kept[i].fill.line.vel[k] != 0.f; }
+		CHECK(!bad && !equal && same(a.live, a.kept[0]), "8 sons de depart, tous differents, rien sur le kick");
 	}
-	{	// ce qu'on entend est ce qui est enregistre
-		int wrong = 0;
-		for (uint32_t seed = 1; seed <= 60; seed++) {
-			Variation b(seed); Rng r(seed * 31); Settings q = drawSettings(Settings(), r); VarParams w; w.mutate = 1.f; w.every = 1; int n = 0;
-			b.line.draw(r, MINOR, .8f);
-			for (; n < 16 * 5; n++) b.step(n, q, w);
-			std::vector<Step> x; for (; n < 16 * 6; n++) x.push_back(b.step(n, q, w));
-			b.store(2, q); FillSound f0 = b.fillNow; w.mutate = 0.f;
-			b.requestNew(); b.requestLine(); b.requestFill();
-			for (; n < 16 * 8; n++) { b.step(n, q, w); b.takeNew(q); }
-			Settings before = q; q.tune = 60.f; before.tune = 60.f; Line lb = b.line; b.requestRecall(2);
-			for (; n < 16 * 9; n++) { if (!sameStep(b.step(n, q, w), x[n & 15])) wrong++; b.takeNew(q); }
-			if (q.tune != 60.f || !sameLine(f0.line, b.fillBase.line)) wrong++;
-			bool full = false; if (!b.back(q, &full) || !full || !same(q, before) || !sameLine(lb, b.line)) wrong++;
-		}
-		CHECK(!wrong, "memoire : rappel identique a ce qu'on entendait, TUNE garde, BACK exact (%d ecarts sur 60)", wrong);
-		Variation b(1); b.requestRecall(3); CHECK(!b.pending(), "memoire vide : aucun rappel");
+	int wrong = 0;
+	for (uint32_t seed = 1; seed <= 50; seed++) {
+		Patterns a(seed); const Pattern p0 = a.kept[0]; int i = 0;
+		auto run = [&](int n) { for (; n > 0; n--) a.step(i++, v); };
+		run(5); a.requestNew(); run(11); if (!same(a.live, p0)) wrong++;              // pas avant la mesure
+		run(1); if (!a.tryRumble || same(a.live.s, p0.s) || !same(a.kept[0], p0) || !a.takeMoved()) wrong++;
+		Settings t = a.live.s; t.drive = .123f; a.knobs(t, FILL_RISE, 4, 8);           // potard pendant l'essai
+		if (a.kept[0].s.drive != p0.s.drive || a.kept[0].every != 4) wrong++;
+		if (a.press(0) != Patterns::REVERTED || !same(a.live.s, p0.s) || a.trying()) wrong++;
+		a.requestNew(); a.requestLine(); a.requestFill(); run(16);
+		if (!a.keepRumble() || a.tryRumble || !a.tryFill || !same(a.kept[0].s, a.live.s) || !same(a.kept[0].line, a.live.line) || same(a.kept[0].fill, a.live.fill)) wrong++;
+		if (!a.keepFill() || !same(a.kept[0], a.live) || a.keepFill() || a.keepRumble()) wrong++;
+		const Pattern kept = a.kept[0]; a.requestNew(); run(16); a.copyTo(5);          // appui long : l'essai va en P6
+		if (!a.tryRumble || !same(a.kept[5], a.live) || !same(a.kept[0], kept)) wrong++;
+		if (a.press(3) != Patterns::QUEUED || a.queued() != 3) wrong++;
+		const Pattern p3 = a.kept[3]; const int from = i; while (a.cur == 0 && i < from + 20) run(1);
+		if (((i - 1) & 15) || !same(a.live, p3) || a.trying()) wrong++;                // a la mesure, essai abandonne
+		a.press(0); run(16); if (!same(a.live, kept)) wrong++;
+		if (a.press(2) != Patterns::QUEUED || a.press(2) != Patterns::CANCELLED) wrong++;
+		t = a.live.s; t.drive = .77f; a.knobs(t, 0, 2, 32); a.press(1); run(16); a.press(0); run(16);
+		if (a.live.s.drive != .77f || a.live.every != 2 || a.live.fillSteps != 32) wrong++;      // potard garde sans KEEP
+		a.copy(0, 7); if (!same(a.kept[7], a.kept[0])) wrong++;
+	}
+	CHECK(!wrong, "NEW, KEEP, retour, rappel a la mesure, copie, potards gardes (%d ecarts sur 50)", wrong);
+	wrong = 0;
+	for (int at = 0; at < 40; at++) {          // PAT a n'importe quel moment : cycle au debut, toujours cale sur le kick
+		Patterns a(1); a.kept[1].every = 1; a.kept[1].fillType = FILL_DENSE; a.kept[1].fillSteps = 8; int i = 0;
+		for (; i <= at; i++) a.step(i, v);
+		a.order(1); const bool now = a.applyOrder(at, false); if (now != ((at & 3) != 3)) wrong++;
+		if (!now) a.step(i, v), i++;
+		const int start = now ? at - (at & 3) : at + 1;
+		if (a.cur != 1) wrong++;
+		for (; i < start + 48; i++) if ((a.step(i, v).fill != FILL_OFF) != (((i - start) & 15) >= 8)) wrong++;
+	}
+	CHECK(!wrong, "PAT : tout de suite, mesure et cycle de fill au debut, cale sur le temps (%d ecarts)", wrong);
+	{
+		Patterns a(1); a.step(0, v); a.requestNew(); a.step(16, v); a.order(0); a.applyOrder(17, false);
+		CHECK(!a.trying() && same(a.live.s, a.kept[0].s), "PAT vers le pattern en cours : version gardee");
+		a.live.s.tune = 60.f; a.press(4); a.step(32, v); CHECK(a.live.s.tune == 60.f && a.cur == 4, "TUNE ne change pas avec le pattern");
+		a.order(2); a.restart(); CHECK(a.cur == 2 && a.position(5) == 5, "PAT puis RESET ensemble");
+	}
+	{	// dans le moteur : l'entree PAT au moment exact du CLOCK
+		Rig g; g.run(2.37); while (g.n % 16 || g.pos > 1.5) g.step(); while (g.n % 16 != 15) g.step(); while (g.pos + 1 < g.sr * 15.0 / g.bpm - 1) g.step();
+		g.r.pat.order(6); g.step(); g.step(); g.step();
+		CHECK(g.r.pat.cur == 6 && g.r.pat.position(g.r.clock.step()) == 0, "PAT juste avant le CLOCK : 1re double croche du nouveau pattern");
 	}
 }
 
 static void timing() {
 	std::printf("[time] horloge, detection, RESET\n");
-	for (float bpm : {60.f, 90.f, 132.f, 175.f}) for (int mode = 0; mode < 3; mode++) {
-		Rig g(48000.f, bpm); g.useClock = mode == 0; g.useTrig = mode != 2;
+	for (float bpm : {60.f, 90.f, 132.f, 175.f}) for (int mode = 0; mode < 2; mode++) {
+		Rig g(48000.f, bpm); g.useClock = mode == 0;
 		g.run(2); int64_t i0 = g.r.clock.step(); int hits = 0, late = 0, wrong = 0;
 		int64_t n0 = g.n;
 		for (int i = 0; i < 8 * g.bar(); i++) {
@@ -195,7 +187,7 @@ static void timing() {
 		}
 		int adv = (int)(g.r.clock.step() - i0), exp = (int)(g.n - n0);
 		CHECK(std::abs(hits - 32) <= 1 && std::abs(adv - exp) <= 1 && !wrong && late < 480, "%3.0f BPM, %-28s : %d kicks, %d pas sur %d, retard max %.1f ms", bpm,
-			mode == 0 ? "CLOCK + TRIG" : mode == 1 ? "TRIG seul" : "audio du kick seul", hits, adv, exp, late / 48.f);
+			mode == 0 ? "CLOCK" : "kick seul", hits, adv, exp, late / 48.f);
 	}
 	for (int mode = 0; mode < ClockScaler::NUM_MODES; mode++) {
 		ClockScaler c; c.mode = mode; const int per[4] = {6000, 12000, 24000, 1000}; int wrong = 0, ticks = 0, last = 0;
@@ -209,12 +201,11 @@ static void timing() {
 		CHECK(std::fabs(ticks - exp) <= 4, "division d'horloge %d, tempo accelere : %d pas pour %.0f attendus", mode, ticks, exp);
 	}
 	{
-		Rig n; n.r.var.requestNew(); Settings before = n.s, d; Inputs none; bool got = false;
+		Rig n; n.r.pat.requestNew(); const float c1 = n.s.cutoff; Inputs none; bool got = false;
 		n.r.init(48000.f);
-		for (int i = 0; i < 100 && !got; i++) { n.r.process(n.s, n.v, none); got = n.r.var.takeNew(d); }
-		bool changed = d.cutoff != before.cutoff, b = n.r.var.back(d);
-		CHECK(got && changed && b && !std::memcmp(&d, &before, sizeof d) && !n.r.var.canGoBack(), "NEW sans horloge : immediat ; BACK : retour exact");
-		Rig m; m.run(2.5); m.r.var.requestNew(); int64_t at = -1; float c0 = m.s.cutoff;
+		for (int i = 0; i < 100 && !got; i++) { n.r.process(n.v, none); got = n.r.pat.takeMoved() && n.r.pat.tryRumble; }
+		CHECK(got && n.s.cutoff != c1, "NEW sans horloge : immediat");
+		Rig m; m.run(2.5); m.r.pat.requestNew(); int64_t at = -1; float c0 = m.s.cutoff;
 		for (int i = 0; i < m.bar() && at < 0; i++) { m.step(); if (m.s.cutoff != c0) at = m.r.clock.step(); }
 		CHECK(at > 0 && at % 16 == 0, "NEW en marche : au debut d'une mesure (pas %d)", (int)at);
 	}
@@ -223,20 +214,20 @@ static void timing() {
 	Rig q; while (q.n < 5) q.step(); q.step(true);
 	CHECK(q.r.clock.step() == 0, "RESET juste apres CLOCK : meme double croche");
 	Rig t; t.useClock = false; t.run(2); t.bpm = 100.f; t.run(2);
-	CHECK(std::fabs(t.r.clock.length() / (48000.f * .15f) - 1.f) < .01f, "TRIG seul : le tempo suit un changement 132 -> 100");
+	CHECK(std::fabs(t.r.clock.length() / (48000.f * .15f) - 1.f) < .01f, "kick seul : le tempo suit un changement 132 -> 100");
 }
 
 static void duckTest() {
 	std::printf("[duck]\n");
 	for (float src : {0.f, .5f, 1.f, 1.5f, 2.f}) for (int det = 0; det < 2; det++) {
-		Rig g; g.s.source = src; g.s.groove = 0.f; g.useTrig = !det; g.useClock = !det; g.run(3);
+		Rig g; g.s.source = src; g.s.groove = 0.f; g.useClock = !det; g.run(3);
 		double e = 0, all = 0; int n = 0, m = 0;
 		for (int i = 0; i < 4 * g.bar(); i++) {
 			float y = g.step(); double t = ((g.n & 3) * g.sr * 15.0 / g.bpm + g.pos) / g.sr;
 			if (t > .010 && t < .040) { e += y * y; n++; } all += y * y; m++;
 		}
 		float d = dB(std::sqrt(e / n)) , a = dB(std::sqrt(all / m));
-		CHECK(d < -55.f, "source %.1f, %-13s : %6.1f dB sous le kick (rumble %5.1f dB)", src, det ? "kick detecte" : "CLOCK + TRIG", d, a);
+		CHECK(d < -55.f, "source %.1f, %-13s : %6.1f dB sous le kick (rumble %5.1f dB)", src, det ? "kick seul" : "CLOCK", d, a);
 	}
 }
 
@@ -289,7 +280,7 @@ static void draws(int part) {
 	std::printf("[draws%d] 100 tirages NEW, 4 mesures mesurees chacun\n", part);
 	Rng r(100 + part); float worstA = 99, lo = 99, hi = -99, pk = 0; Settings wa;
 	for (int i = 0; i < 100; i++) {
-		Rig g(48000.f, 132.f, i + 1); g.s = drawSettings(Settings(), r); g.r.var.line.draw(r, i % 3, .5f);
+		Rig g(48000.f, 132.f, i + 1); g.s = drawSettings(Settings(), r); g.r.pat.live.line.draw(r, i % 3, .5f);
 		g.run(3); std::vector<float> x = g.run(4);
 		float a = dB(rms(x)), h = dB(above80(x, 48000.f) / rms(x)) - 15.4f;
 		if (h < worstA) { worstA = h; wa = g.s; }
@@ -302,35 +293,43 @@ static void draws(int part) {
 static void robust() {
 	std::printf("[robust]\n");
 	Rng r(77); bool nan = false; float pk = 0, jump = 0, prev = 0;
-	Rig g; g.v.mutate = 1.f; g.v.every = 1; g.v.fillType = FILL_ALTERNATE; g.v.fillSteps = 8;
+	Rig g; auto& L = g.r.pat; L.live.every = 1; L.live.fillType = FILL_ALTERNATE; L.live.fillSteps = 8;
 	for (int i = 0; i < 40 * g.bar(); i++) {
-		if (i % 30011 == 0) { g.r.var.requestNew(); g.r.var.requestLine(); }
+		if (i % 30011 == 0) { L.requestNew(); L.requestLine(); }
+		if (i % 90001 == 50) L.press(r.below(8));
+		if (i % 130003 == 70) L.order(r.below(8));
 		if (i % 170003 == 0) g.bpm = r.range(70.f, 190.f);
 		float y = g.step(i % 250007 == 0);
 		if (!(std::fabs(y) < 100.f)) nan = true;
 		pk = std::max(pk, std::fabs(y)); jump = std::max(jump, std::fabs(y - prev)); prev = y;
 	}
-	CHECK(!nan && pk < 2.f, "NEW, NEW LINE, RESET et tempo changes sans arret : crete %.2f", pk);
+	CHECK(!nan && pk < 2.f, "NEW, NEW LINE, patterns, PAT, RESET et tempo changes sans arret : crete %.2f", pk);
 	CHECK(jump < .06f, "pas de clic : plus grand ecart entre echantillons %.4f", jump);
-	Rumble q; q.init(48000.f); Settings s; VarParams v; nan = false; pk = 0;
+	jump = 0;
+	for (int p = 0; p < 8; p++) { Rig w; w.r.pat.load(p); prev = 0; for (int i = 0; i < 18 * w.bar(); i++) { float y = w.step(); jump = std::max(jump, std::fabs(y - prev)); prev = y; } }
+	CHECK(jump < .035f, "les 8 sons de depart, du premier kick au fill : plus grand ecart %.4f", jump);
+	Rumble q; q.init(48000.f); Settings& s = q.pat.live.s; PlayParams v; nan = false; pk = 0;
 	for (int i = 0; i < 48000 * 20; i++) {
-		s.source = r.range(-1, 3); s.cutoff = r.range(0, 1000); s.decay = r.range(-1, 2); s.drive = r.range(-1, 2); s.release = r.range(-1, 1); s.tune = r.range(0, 2000); s.gate = r.range(0, 2); s.groove = r.range(-2, 9);
-		Inputs in; in.kick = r.range(-3, 3); in.trigConnected = i & 1; in.trig = r.u() < .001f; in.clockConnected = (i / 5000) & 1; in.clock = r.u() < .001f; in.reset = r.u() < .0001f;
-		float y = q.process(s, v, in).rumble; if (!(std::fabs(y) < 100.f)) nan = true; pk = std::max(pk, std::fabs(y));
+		s.source = r.range(-1, 3); s.cutoff = r.range(0, 1000); s.decay = r.range(-1, 9); s.size = r.range(-1, 2); s.drive = r.range(-1, 2); s.release = r.range(-1, 1); s.tune = r.range(0, 2000); s.gate = r.range(0, 2); s.groove = r.range(-2, 9);
+		Inputs in; in.kick = r.range(-3, 3); in.clockConnected = (i / 5000) & 1; in.clock = r.u() < .001f; in.reset = r.u() < .0001f;
+		float y = q.process(v, in).rumble; if (!(std::fabs(y) < 100.f)) nan = true; pk = std::max(pk, std::fabs(y));
 	}
 	CHECK(!nan, "entrees et reglages extremes : pas de valeur invalide (crete %.1f)", pk);
 	Rig z; for (float src : {0.f, 2.f}) { z.s.source = src; z.kicks = true; z.run(2); z.kicks = false; z.run(4); float a = dB(rms(z.run(1))); CHECK(a < -80.f, "source %.0f, kick arrete : silence (%.0f dB)", src, a); }
-	Rig t; t.audio = false; t.s.source = 2.f; t.run(2); float a = dB(rms(t.run(2)));
-	CHECK(a > -22.f, "TRIG sans audio : le synthe joue (%.1f dB)", a);
+	{	// la reverbe se vide quand SOURCE la quitte
+		Rig e; e.s.source = 0.f; e.s.decay = 3.f; float in = dB(rms(e.run(3))); e.s.source = 1.f; e.run(1); RoomReverb& w = e.r.rev; double x = 0;
+		for (int i = 0; i < 24000; i++) { float y = w.process(0.f); x += y * y; }
+		x = dB(std::sqrt(x / 24000.)) - in; CHECK(x < -35.f, "SOURCE quitte la reverbe : elle se vide (%.0f dB)", x);
+	}
 }
 
 static void cpu() {
 	std::printf("[cpu]\n");
 	for (float src : {0.f, .5f, 1.f, 1.5f, 2.f}) {
-		Rumble q; q.init(48000.f); Settings s; s.source = src; VarParams v; Inputs in; in.clockConnected = in.trigConnected = true;
+		Rumble q; q.init(48000.f); q.pat.live = Pattern(); q.pat.live.s.source = src; PlayParams v; Inputs in; in.clockConnected = true;
 		double sum = 0; const int N = 48000 * 30;
 		auto t0 = std::chrono::steady_clock::now();
-		for (int i = 0; i < N; i++) { in.clock = i % 5454 == 0; in.trig = i % 21816 == 0; in.kick = (float)((i % 1000) * 7919 % 1000) * .001f - .5f; sum += q.process(s, v, in).rumble; }
+		for (int i = 0; i < N; i++) { in.clock = i % 5454 == 0; in.kick = i % 21816 < 9000 ? (float)((i % 1000) * 7919 % 1000) * .001f - .5f : 0.f; sum += q.process(v, in).rumble; }
 		double t = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 		CHECK(t / 30 < .02 && sum == sum, "source %.1f : %.2f %% d'un coeur", src, t / 30 * 100);
 	}
@@ -349,10 +348,11 @@ static void render(const std::string& dir, int num) {
 	Rig g(48000.f, 132.f, 11); std::vector<float> out; const char* name = "";
 	auto play = [&](int bars) { for (int i = 0; i < bars * g.bar(); i++) { float y = g.step(); out.push_back(.75f * (g.lastKick + y)); } };
 	Rng r(4242);
-	if (num == 19) { name = "19_moteur_FILL"; g.v.every = 8; g.v.fillType = FILL_DENSE; g.s.cutoff = 120; play(24); }
-	else if (num == 20) { name = "20_moteur_RISE"; g.v.every = 8; g.v.fillType = FILL_RISE; g.v.fillSteps = 32; g.s.groove = 2.f; play(24); }
-	else if (num == 21) { name = "21_moteur_ligne_derive_fills"; g.s.source = 2.f; g.s.cutoff = 170; g.s.drive = .45f; g.v.mutate = .6f; g.v.every = 8; g.v.fillType = FILL_ALTERNATE; g.r.var.line.draw(r, MINOR, .5f); play(40); }
-	else if (num == 22) { name = "22_moteur_rond_a_riche"; g.s.source = 2.f; g.s.cutoff = 170; g.s.groove = 0.f; g.r.var.line.draw(r, PHRYGIAN, .5f); for (float c : {0.f, .5f, 1.f}) { g.s.color = c; play(4); } }
+	Pattern& p = g.r.pat.live;
+	if (num == 19) { name = "19_moteur_FILL"; p.fillType = FILL_DENSE; g.s.cutoff = 120; play(24); }
+	else if (num == 20) { name = "20_moteur_RISE"; p.fillType = FILL_RISE; p.fillSteps = 32; g.s.groove = 2.f; play(24); }
+	else if (num == 21) { name = "21_huit_patterns"; g.r.pat.load(0); for (int i = 0; i < 8; i++) { if (i) g.r.pat.press(i); play(i ? 8 : 7); } }
+	else if (num == 22) { name = "22_moteur_rond_a_riche"; g.s.source = 2.f; g.s.cutoff = 170; g.s.groove = 0.f; p.line.draw(r, PHRYGIAN, .5f); for (float c : {0.f, .5f, 1.f}) { g.s.color = c; play(4); } }
 	else return;
 	float pk = 0; for (float y : out) pk = std::max(pk, std::fabs(y));
 	for (size_t i = 0; i < 960 && i < out.size(); i++) out[out.size() - 1 - i] *= i / 960.f;
@@ -368,7 +368,7 @@ int main(int argc, char** argv) {
 	int ran = 0;
 	auto want = [&](const char* n) { bool y = argc < 2; for (int i = 1; i < argc; i++) y = y || !std::strcmp(argv[i], n); ran += y; return y; };
 	if (want("rules")) rules();
-	if (want("hold")) hold();
+	if (want("patterns")) patterns();
 	if (want("time")) timing();
 	if (want("duck")) duckTest();
 	if (want("level")) level();

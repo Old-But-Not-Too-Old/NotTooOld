@@ -191,12 +191,12 @@
              "en": "Eight hold-to-play stereo effects (roll, tape, gate, drive, crush, filter, ping-pong delay, EQ), with freeze and slow fades for drones"}},
 
     {"slug": "Rumble", "status": "dev", "name": "Rumble",
-     "description": "Techno rumble for any kick: reverb, delay or synth low end with groove, ducking, random bass lines, slow drift and fills",
+     "description": "Techno rumble for any kick: reverb, delay or synth low end with groove, ducking, bass lines and fills, over eight patterns",
      "tags": ["Effect", "Drum", "Dynamics", "Random"],
-     "sources": ["src/Rumble.cpp"],
-     "doc": {"category": "drums", "hp": 28, "guide": false,
-             "fr": "Rumble techno pour n'importe quel kick : réverbe, delay ou synthé, groove, ducking, lignes de basse au hasard, dérive et fills",
-             "en": "Techno rumble for any kick: reverb, delay or synth, groove, ducking, random bass lines, drift and fills"}},
+     "sources": ["src/Rumble.cpp", "src/dsp/AulaEngine.cpp"],
+     "doc": {"category": "drums", "hp": 28, "guide": true,
+             "fr": "Rumble techno pour n'importe quel kick : réverbe, delay ou synthé, groove, ducking, lignes de basse et fills, sur huit patterns",
+             "en": "Techno rumble for any kick: reverb, delay or synth, groove, ducking, bass lines and fills, over eight patterns"}},
 
     {"slug": "BassLines", "status": "dev", "name": "BassLines",
      "description": "Bass line sequencer: 81 acid, house and techno lines to pick from, vary and edit over eight patterns; drives any voice",
