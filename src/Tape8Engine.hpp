@@ -228,6 +228,7 @@ public:
 
 	// ================================================================ automation
 	AutoPlayer autos;
+	double beatNow() const { return (double)pos / grid.beat; }  // audio thread
 	bool automated(int t, int p) const { return !autoSet->c[t][p].empty(); }  // audio thread
 	// Audio thread, once per control step of `frames` samples: what each knob is worth now
 	void runAutos(const AutoInput in[][AUTOS], float out[][AUTOS], bool write, int frames, int tracks = TRACKS) {

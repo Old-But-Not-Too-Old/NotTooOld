@@ -58,6 +58,7 @@ NTO_RES_EXCLUDE := \
 	res/Seq185.svg \
 	res/SequencerLab.png \
 	res/SequencerLab.svg \
+	res/Tape8CV.svg \
 	res/TwinEcho.png \
 	res/TwinEcho.svg \
 	res/ZoneVCO.png \

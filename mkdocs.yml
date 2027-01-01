@@ -78,6 +78,15 @@ draft_docs: |
   img/BassLines_edit.png
   img/BassLines_mm_play.png
   img/BassLines_panel.png
+  Tape8CV.md
+  Tape8CV.en.md
+  img/Tape8CV_menu.png
+  img/Tape8CV_panel.png
+  img/Tape8CV_patch.png
+  img/Tape8CV_record.png
+  img/Tape8CV_zone.png
+  img/Tape8CV_zones.png
+  img/Tape8CV_zoom.png
   FMLab.md
   FMLab.en.md
   img/FMLab_algos.png

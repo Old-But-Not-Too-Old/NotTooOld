@@ -197,10 +197,10 @@ inline Curve thin(const Curve& c, float tol) {
 }
 
 // A gesture recorded over [a, b]: the old curve resumes if it had something left to say
-inline Curve write(const Curve& c, const Curve& gesture, float manual) {
+inline Curve write(const Curve& c, const Curve& gesture, float manual, float tol = 0.005f) {
 	const double a = gesture.front().t, b = gesture.back().t;
 	const bool more = !c.empty() && c.back().t > b + 1e-9;
-	return replace(c, a, b, thin(gesture, 0.005f), false, manual, more);
+	return replace(c, a, b, tol > 0.f ? thin(gesture, tol) : gesture, false, manual, more);
 }
 // Mute or not from t to the next change
 inline Curve writeMute(const Curve& c, double t, float v, float manual) {
@@ -248,7 +248,7 @@ struct AutoSet {
 };
 
 struct AutoEvent {
-	enum Kind { BEGIN, POINT, END, MUTE } kind;
+	enum Kind { BEGIN, POINT, END, MUTE, TAKE } kind;  // TAKE: begins like BEGIN, its points are already thinned
 	uint8_t track, param;
 	double t;
 	float v, old;  // old: value before the gesture, for a curve that does not exist yet
@@ -289,6 +289,8 @@ struct AutoInput {
 	bool quiet = false;   // the GUI is putting it somewhere: not a gesture
 	uint32_t moves = 0;   // number of times it did
 	uint32_t presses = 0; // mute only: clicks on the button of an automated track
+	bool taking = false;  // Tape 8 CV: `take` is written instead of the knob
+	float take = 0.f;
 };
 
 // Chooses between knob and curve, and turns what the user does into events. The knobs themselves are
@@ -330,6 +332,8 @@ public:
 		lastBeat = k.beat;
 	}
 	bool writing(int t, int p) const { return lane[t][p].writing; }
+	bool taking(int t, int p) const { return lane[t][p].taking; }
+	bool touched(int t, int p) const { return lane[t][p].touch; }  // the hand is heard, not the curve
 	// Moves `v` as the knob goes from m to p: no jump, and both reach the end together
 	static float follow(float v, float m, float p) {
 		const float d = p - m;
@@ -349,6 +353,8 @@ private:
 		float pressValue = 0.f, base = 0.f;
 		double sentT = 0.0, seenT = 0.0;    // last point sent, last step
 		float sentV = 0.f;
+		bool taking = false;                // sent: the anchor; lo, hi: slopes from it that pass near all that followed
+		float lo = 0.f, hi = 0.f;
 	};
 	Lane lane[AUTO_TRACKS][AUTOS];
 	bool rolled = false;
@@ -399,7 +405,64 @@ private:
 		send(AutoEvent::END, t, p, std::max(beat, l.sentT), l.v);
 	}
 
+	// A voltage written as it comes, for as long as `write`, `roll` and `taking` last. A point is sent only when
+	// a straight line from the one before would be wrong by more than TAKE_TOL: a slow LFO costs little.
+	static constexpr float TAKE_TOL = 0.0045f;
+	void takeFrom(Lane& l, double beat, float v) {
+		l.sentT = l.seenT = beat;
+		l.sentV = l.v = v;
+		l.lo = -INFINITY;
+		l.hi = INFINITY;
+	}
+	void takeBegin(Lane& l, int t, int p, double beat, float v) {
+		l.writing = true;
+		takeFrom(l, beat, v);
+		send(AutoEvent::TAKE, t, p, beat, v, l.out);
+	}
+	void takeEnd(Lane& l, int t, int p, double beat) {
+		if (l.seenT > l.sentT)
+			send(AutoEvent::POINT, t, p, l.seenT, l.v);
+		end(l, t, p, std::max(beat, l.seenT));
+	}
+	float take(Lane& l, int t, int p, const Clock& k, const AutoInput& in, bool jump) {
+		const bool want = in.taking && k.roll && k.write;
+		if (!l.taking) {
+			if (l.writing)  // the knob was being written
+				end(l, t, p, k.beat);
+			l.touch = l.moved = false;
+			l.idle = 0.0;
+			l.taking = true;
+			// from where the head was when PLAY was pressed
+			const bool start = !rolled && k.beat >= lastBeat && k.beat - lastBeat < 3.0 * k.step;
+			takeBegin(l, t, p, start ? onBeat(lastBeat, k.step) : k.beat, in.take);
+		} else if (!want) {
+			takeEnd(l, t, p, k.roll && !jump ? k.beat : lastBeat);
+			l.taking = false;
+		} else if (jump) {
+			takeEnd(l, t, p, onBeat(lastBeat + k.step, k.step));
+			takeBegin(l, t, p, onBeat(k.beat, k.step), in.take);
+		} else if (k.beat > l.seenT) {
+			for (int again = 0; again < 2; ++again) {
+				const float d = (float)(k.beat - l.sentT), slope = (in.take - l.sentV) / d;
+				l.lo = std::max(l.lo, (in.take - TAKE_TOL - l.sentV) / d);
+				l.hi = std::min(l.hi, (in.take + TAKE_TOL - l.sentV) / d);
+				if ((slope >= l.lo && slope <= l.hi) || l.seenT <= l.sentT)
+					break;
+				send(AutoEvent::POINT, t, p, l.seenT, l.v);
+				takeFrom(l, l.seenT, l.v);
+			}
+			l.seenT = k.beat;
+			l.v = in.take;
+		}
+		l.m = in.param;  // the knob is not a gesture meanwhile
+		l.moves = in.moves;
+		l.held = in.held;
+		return l.v;
+	}
+
 	float knob(Lane& l, int t, int p, const Curve& c, const Clock& k, const AutoInput& in, bool jump) {
+		if (l.taking || (in.taking && k.roll && k.write))
+			return take(l, t, p, k, in, jump);
 		const bool special = !c.empty() || (k.write && k.roll) || l.wait || l.touch;
 		const bool quiet = in.quiet || in.moves != l.moves;
 		l.moves = in.moves;

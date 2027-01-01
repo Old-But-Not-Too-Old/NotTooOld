@@ -59,6 +59,7 @@ set(NTO_RES_EXCLUDE
     res/SequencerLab.png
     res/SequencerLab.svg
     res/Tape8.svg
+    res/Tape8CV.svg
     res/Tape8_jack.svg
     res/Tape8_knob_aux1.svg
     res/Tape8_knob_aux2.svg
