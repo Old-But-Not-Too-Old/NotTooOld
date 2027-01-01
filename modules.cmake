@@ -66,6 +66,8 @@ set(NTO_RES_EXCLUDE
     res/Tape8_knob_pan.svg
     res/Tape8_knob_tempo.svg
     res/Tape8_knob_vol.svg
+    res/TwinEcho.png
+    res/TwinEcho.svg
     res/ZoneVCO.png
     res/ZoneVCO.svg
     res/components/ScopeJack.svg
