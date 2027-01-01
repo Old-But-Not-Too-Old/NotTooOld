@@ -191,12 +191,12 @@
              "en": "Eight hold-to-play stereo effects (roll, tape, gate, drive, crush, filter, ping-pong delay, EQ), with freeze and slow fades for drones"}},
 
     {"slug": "TwinEcho", "status": "dev", "name": "Twin Echo",
-     "description": "Stereo tape echo for rhythmic parts: two linked or free delay times, three heads, ping-pong cross, drive and filters in the loop, echo display",
+     "description": "Stereo tape echo for rhythmic parts: two linked or free delay times, three heads, ping-pong cross, drive and filters in the loop, echo display, eight scenes",
      "tags": ["Effect", "Delay", "Distortion"],
      "sources": ["src/TwinEcho.cpp"],
-     "doc": {"category": "effects", "hp": 20, "guide": true,
-             "fr": "Écho à bande stéréo pour séquences rythmiques : deux temps liés ou libres, trois têtes, ping-pong, drive et filtres dans la boucle, échos à l'écran",
-             "en": "Stereo tape echo for rhythmic parts: two linked or free times, three heads, ping-pong, drive and filters in the loop, echo display"}},
+     "doc": {"category": "effects", "hp": 22, "guide": true,
+             "fr": "Écho à bande stéréo pour séquences rythmiques : deux temps liés ou libres, trois têtes, ping-pong, drive et filtres dans la boucle, échos à l'écran, huit scènes",
+             "en": "Stereo tape echo for rhythmic parts: two linked or free times, three heads, ping-pong, drive and filters in the loop, echo display, eight scenes"}},
 
     {"slug": "Rumble", "status": "dev", "name": "Rumble",
      "description": "Techno rumble for any kick: reverb, delay or synth low end with groove, ducking, bass lines and fills, over eight patterns",

@@ -1,13 +1,13 @@
 # TWIN ECHO — User Guide
 
-**Module: Twin Echo** · 20 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · stereo tape echo for rhythmic parts
+**Module: Twin Echo** · 22 HP · VCV Rack 2 · also available for the 4ms MetaModule ([appendix](#appendix-4ms-metamodule)) · stereo tape echo for rhythmic parts
 
-<p align="center"><img src="img/TwinEcho_panel.png" alt="Twin Echo panel in VCV Rack" width="360"></p>
+<p align="center"><img src="img/TwinEcho_panel.png" alt="Twin Echo panel in VCV Rack" width="396"></p>
 
 Twin Echo is a stereo echo with **two lines**, one left and one right, each with its own time. It is all about how they
 relate: linked by a rhythmic ratio, free, separate, or bounced from one to the other as a ping-pong. **Three playback
 heads** multiply the echoes, a **drive** and two **filters** change them at each repeat, and the screen shows where they
-fall.
+fall. **8 scenes** each keep their own settings, to recall by hand or from Tape 8.
 
 It is inspired by the three-head tape echoes of the 1970s, such as the Roland RE-201 Space Echo, and by their stereo
 software versions, such as Arturia's Delay Tape-201; the echo display owes a lot to Native Instruments' Replika XT. It is
@@ -21,11 +21,12 @@ an independent design, neither affiliated with nor endorsed by these brands.
 4. [The heads](#the-heads)
 5. [Stereo: CROSS, WIDTH and OFFSET](#stereo-cross-width-and-offset)
 6. [The loop: FEEDBACK, DRIVE and filters](#the-loop-feedback-drive-and-filters)
-7. [Recipes](#recipes)
-8. [Inputs and outputs](#inputs-and-outputs)
-9. [Menu and presets](#menu-and-presets)
-10. [Troubleshooting](#troubleshooting)
-11. [Appendix: 4ms MetaModule](#appendix-4ms-metamodule)
+7. [The 8 scenes](#the-8-scenes)
+8. [Recipes](#recipes)
+9. [Inputs and outputs](#inputs-and-outputs)
+10. [Menu and presets](#menu-and-presets)
+11. [Troubleshooting](#troubleshooting)
+12. [Appendix: 4ms MetaModule](#appendix-4ms-metamodule)
 
 ## First steps
 
@@ -35,6 +36,7 @@ an independent design, neither affiliated with nor endorsed by these brands.
 3. Turn **CROSS** all the way up: the echoes alternate between left and right.
 4. Turn **RATIO**: the right line changes its time relative to the left one, and the ping-pong starts to limp.
 5. Switch on head **2**, then head **3**.
+6. Press buttons **1 to 8**, under the screen: each one recalls another scene.
 
 ## Reading the screen
 
@@ -44,10 +46,14 @@ an independent design, neither affiliated with nor endorsed by these brands.
 | **Light bar on the left** | The original sound |
 | **Above the axis** | The left echoes |
 | **Below** | The right echoes |
-| **Bottom** | FEEDBACK (red from 100%), CROSS or `PING-PONG`, heads in use. While you turn a knob: its name and value |
+| **Bottom** | FEEDBACK (red from 100%), CROSS or `PING-PONG`, heads in use. While you turn a knob: its name and value. When you recall a scene: its number |
 
-The **position** of a bar is the time of the echo, its **height** the level. It **gets darker** when HIGH CUT removes highs
-at each pass. Bars **light up** when an attack of the input sound reaches that echo; a held sound barely lights them.
+The **position** of a bar is the time of the echo, its **height** the level. The filters show on it, a little more at each
+repeat: **HIGH CUT darkens** the whole bar, **LOW CUT empties its foot**, along the axis. Bars **light up** when an attack of the input sound reaches that echo; a held sound barely lights them.
+
+<p align="center"><img src="img/TwinEcho_separate.png" alt="Screen: two independent echoes, 1/8D on the left and 1/8 on the right" width="480"></p>
+
+*Two independent lines: dotted eighth on the left, eighth on the right, CROSS at 0%.*
 
 With a clock, the vertical lines mark the beats, and the screen covers 1, 2 or 4 bars depending on the length of the echoes.
 
@@ -100,6 +106,10 @@ switched off.
 | **1 + 3** | On the sixteenth and the dotted eighth: more syncopated |
 | **1 + 2 + 3** | A dense weave. Lower FEEDBACK if it gets blurred |
 
+<p align="center"><img src="img/TwinEcho_heads.png" alt="Screen: three heads, 1/16D on the left and 1/16 on the right" width="480"></p>
+
+*All three heads, LINK off, 1/16D on the left and 1/16 on the right, CROSS at 50%: two simple times make a dense rhythm.*
+
 All the heads in use feed the loop. The level is compensated: adding one neither raises the volume nor makes the loop run
 away sooner.
 
@@ -115,6 +125,10 @@ away sooner.
 
 With LINK at 1:1, the ping-pong is perfectly even. With two different times, it limps: first echo on the left after TIME L,
 second on the right after TIME L + TIME R, and so on.
+
+<p align="center"><img src="img/TwinEcho_pingpong.png" alt="Screen: even ping-pong" width="48%"> <img src="img/TwinEcho_limping.png" alt="Screen: limping ping-pong, 3:4 ratio" width="48%"></p>
+
+*CROSS at 100%. Left, LINK 1:1: an even ping-pong. Right, LINK 3:4: it limps.*
 
 **WIDTH** sets the width of the echoes: 0% is mono, 100% normal, 200% wider. If both lines play exactly the same thing
 (mono source, same times, CROSS and OFFSET at 0), there is nothing to widen and WIDTH changes nothing.
@@ -132,7 +146,11 @@ The sound goes through these controls again at each repeat: their effect builds 
 | **DRIVE** | Tape saturation. The volume is compensated: you set the colour, not the level |
 | **LOW CUT** | Removes lows, from 20 Hz to 1 kHz. Around 200 Hz, the echoes leave room for the kick and the bass |
 | **HIGH CUT** | Removes highs, from 500 Hz to 18 kHz. Fully right (`open`), the filter is out of the circuit |
-| **FLUTTER** | Unsteadiness of the tape: the pitch wavers slightly |
+| **FLUTTER** | Unsteadiness of the tape: the pitch of the echoes wavers. Subtle at the start of the travel, really worn at full (a little over a quarter tone). Mostly heard on held sounds |
+
+<p align="center"><img src="img/TwinEcho_highcut.png" alt="Screen: low HIGH CUT, the bars get darker" width="48%"> <img src="img/TwinEcho_lowcut.png" alt="Screen: high LOW CUT, the foot of the bars empties" width="48%"></p>
+
+*The same ping-pong, filtered. Left, HIGH CUT at 1.2 kHz: each echo is darker than the one before. Right, LOW CUT at 500 Hz: each echo is thinner.*
 
 **MIX** balances the direct sound and the echoes. At 100%, only the echoes are left: this is the setting for a mixer send.
 
@@ -141,6 +159,29 @@ FEEDBACK, or use *Clear the tape* in the menu.
 
 **A clean echo**: DRIVE and FLUTTER at 0, LOW CUT at its minimum, HIGH CUT fully right. Each repeat is then a faithful copy
 of the original sound, only quieter.
+
+## The 8 scenes
+
+A scene holds every setting of the sound: times, LINK, RATIO, heads, stereo and loop. **MIX is common to all eight**, so that
+changing scenes does not upset your mix.
+
+| Gesture | Effect |
+|---|---|
+| **Short press** on 1 to 8 | Recalls the scene, when the button is released |
+| **Long press** | Copies the current settings into that scene, without leaving the one playing |
+
+The green button is the scene playing. **Turning a knob is saved at once** in that scene, and the knobs move by themselves
+when you change scenes. To keep a version before changing it, copy it to another scene first.
+
+When the scene changes, **the current echoes carry on** with the new settings. If the times are different, they glide or
+switch cleanly, depending on [the menu](#changing-the-time-while-playing).
+
+### From Tape 8 or a voltage
+
+**SCENE** input: **1 V = scene 1 … 8 V = scene 8**. Patch the **PATTERN** output of **Tape 8** into it, and its markers change
+the echo too.
+
+A new value acts at once. Between two changes, you can choose another scene by hand.
 
 ## Recipes
 
@@ -164,10 +205,11 @@ two separate echoes to the ping-pong; an envelope into **HIGH CUT**.
 |---|---|
 | **IN L**, **IN R** | Audio. Without IN R, the left input feeds both sides |
 | **CLOCK** | Clock. If it stops, the last tempo is kept |
+| **SCENE** | 1 V = scene 1 … 8 V = scene 8. Acts when the value changes |
 | **TIME** | Moves both times, by divisions with a clock |
 | **FDBK**, **CROSS**, **HI CUT**, **MIX** | Added to the knob |
 
-For every CV, −5 to +5 V covers the whole travel of a knob, and 1 V is a tenth of it.
+For TIME, FDBK, CROSS, HI CUT and MIX, −5 to +5 V covers the whole travel of a knob, and 1 V is a tenth of it.
 
 | Outputs | |
 |---|---|
@@ -180,8 +222,10 @@ When bypassed, the inputs go straight to the outputs.
 - *CLOCK input: one pulse is*: sixteenth note (default), eighth note, quarter note, 24 PPQN.
 - *When a time changes*: Tape or Clean.
 - *Clear the tape*: erases all the current echoes.
-- **Factory presets**: 14, made to play with a clock. They change neither MIX nor the menu: you can try them as an insert or
+- **Factory presets**: 14, made to play with a clock. A preset is loaded into the **scene playing**, and leaves the
+  other seven alone. They change neither MIX nor the menu: you can try them as an insert or
   on a send. *Edge of Feedback* sustains itself: lower FEEDBACK to stop it.
+- **Initialize** brings back the 8 original scenes.
 
 ## Troubleshooting
 
@@ -194,6 +238,7 @@ When bypassed, the inputs go straight to the outputs.
 | The pitch glides when the time changes | This is the Tape mode: choose Clean in the menu |
 | The echoes never stop | FEEDBACK is at 100% or more, CV included |
 | A stereo input becomes mono on the left | CROSS is all the way up: that is how the ping-pong works |
+| A setting has changed in a scene | Turning a knob is saved there at once: copy the scene elsewhere before experimenting |
 | The direct sound is heard twice | Twin Echo is on a mixer send: set MIX to 100% |
 
 ## Appendix: 4ms MetaModule
@@ -207,5 +252,7 @@ Capture from the MetaModule simulator. To show the screen alone, enlarged: in th
 
 - **Suggested knobs**: the module has 12 knobs, as many as the MetaModule; everything fits in one knobset. To map only a
   few: TIME L, RATIO, CROSS, FEEDBACK, HIGH CUT and MIX.
-- **Suggested buttons** (MIDI controller or mapped buttons): LINK and the three heads.
+- **Suggested buttons** (MIDI controller or mapped buttons): the 8 scenes, LINK and the three heads.
+- Changing scenes moves the knobs **of the module**. A MetaModule knob mapped to one of them stays physically where it was:
+  it takes over at its first move.
 - **Memory**: the two tapes take about 4.6 MB at 48 kHz, and twice that at 96 kHz.

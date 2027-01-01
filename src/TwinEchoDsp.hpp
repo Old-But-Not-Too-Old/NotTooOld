@@ -213,7 +213,7 @@ private:
 		float x = 0.f;
 		for (int h = 0; h < 3; h++)
 			if (hg[h] > 1e-4f)
-				x += hg[h] * tape[c].read(d * (float) (h + 1) + mod[c]);
+				x += hg[h] * tape[c].read(std::max(2.f, d * (float) (h + 1) + mod[c]));
 		return x;
 	}
 	inline float limit(float x) const { // linear up to 7.5 V, never above 12.5 V
@@ -295,18 +295,20 @@ private:
 		if (p.mix >= 1.f)
 			dryT = 0.f;
 
-		// Wow (0.7 Hz) and flutter (6.3 Hz): constant pitch deviation, 0.6 % and 0.25 % at most
+		// Wow (0.7 Hz) and flutter (6.3 Hz): constant pitch deviation, 2.4 % and 1 % at most
+		// (41 and 17 cents). Curve of power 1.5: fine settings at the start of the knob
 		flut += k * (p.flutter - flut);
 		if (flut < 1e-4f)
 			flut = 0.f;
+		const float depth = flut * std::sqrt(flut);
 		ph[0] += 0.7f * CTL / fs;
 		ph[1] += 6.3f * CTL / fs;
 		for (int i = 0; i < 2; i++)
 			ph[i] -= std::floor(ph[i]);
 		for (int c = 0; c < 2; c++) {
 			float a = 2.f * PI;
-			float m = flut * fs / a
-			          * (0.006f / 0.7f * std::sin(a * ph[0] + 0.6f * c) + 0.0025f / 6.3f * std::sin(a * ph[1] + 1.1f * c));
+			float m = depth * fs / a
+			          * (0.024f / 0.7f * std::sin(a * ph[0] + 0.6f * c) + 0.01f / 6.3f * std::sin(a * ph[1] + 1.1f * c));
 			if (flut == 0.f)
 				mod[c] = modStep[c] = 0.f;
 			else

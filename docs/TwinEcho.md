@@ -1,13 +1,13 @@
 # TWIN ECHO — Guide utilisateur
 
-**Module : Twin Echo** · 20 HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · écho à bande stéréo pour séquences rythmiques
+**Module : Twin Echo** · 22 HP · VCV Rack 2 · existe aussi pour le 4ms MetaModule ([annexe](#annexe--4ms-metamodule)) · écho à bande stéréo pour séquences rythmiques
 
-<p align="center"><img src="img/TwinEcho_panel.png" alt="Façade de Twin Echo dans VCV Rack" width="360"></p>
+<p align="center"><img src="img/TwinEcho_panel.png" alt="Façade de Twin Echo dans VCV Rack" width="396"></p>
 
 Twin Echo est un écho stéréo à **deux lignes**, une à gauche et une à droite, chacune avec son temps. Tout se joue dans
 leur relation : liées par un rapport rythmique, libres, séparées ou renvoyées de l'une à l'autre en ping-pong. **Trois
 têtes de lecture** multiplient les échos, un **drive** et deux **filtres** les transforment à chaque répétition, et
-l'écran montre où ils tombent.
+l'écran montre où ils tombent. **8 scènes** gardent chacune leurs réglages, à rappeler à la main ou depuis Tape 8.
 
 Il s'inspire des échos à bande à trois têtes des années 1970, comme le Space Echo RE-201 de Roland, et de leurs versions
 logicielles stéréo, comme le Delay Tape-201 d'Arturia ; l'affichage des échos doit beaucoup au Replika XT de Native
@@ -21,11 +21,12 @@ Instruments. C'est une réalisation indépendante, ni affiliée à ces marques n
 4. [Les têtes](#les-têtes)
 5. [La stéréo : CROSS, WIDTH et OFFSET](#la-stéréo--cross-width-et-offset)
 6. [La boucle : FEEDBACK, DRIVE et filtres](#la-boucle--feedback-drive-et-filtres)
-7. [Recettes](#recettes)
-8. [Entrées et sorties](#entrées-et-sorties)
-9. [Menu et presets](#menu-et-presets)
-10. [En cas de problème](#en-cas-de-problème)
-11. [Annexe : 4ms MetaModule](#annexe--4ms-metamodule)
+7. [Les 8 scènes](#les-8-scènes)
+8. [Recettes](#recettes)
+9. [Entrées et sorties](#entrées-et-sorties)
+10. [Menu et presets](#menu-et-presets)
+11. [En cas de problème](#en-cas-de-problème)
+12. [Annexe : 4ms MetaModule](#annexe--4ms-metamodule)
 
 ## Premiers pas
 
@@ -35,6 +36,7 @@ Instruments. C'est une réalisation indépendante, ni affiliée à ces marques n
 3. Monter **CROSS** à fond : les échos alternent entre la gauche et la droite.
 4. Tourner **RATIO** : la ligne de droite change de temps par rapport à la gauche, et le ping-pong se met à boiter.
 5. Allumer la tête **2**, puis la **3**.
+6. Appuyer sur les boutons **1 à 8**, sous l'écran : chacun rappelle une autre scène.
 
 ## Lire l'écran
 
@@ -44,11 +46,15 @@ Instruments. C'est une réalisation indépendante, ni affiliée à ces marques n
 | **Barre claire à gauche** | Le son d'origine |
 | **Au-dessus de l'axe** | Les échos de gauche |
 | **En dessous** | Les échos de droite |
-| **En bas** | FEEDBACK (en rouge à partir de 100 %), CROSS ou `PING-PONG`, têtes allumées. Quand on tourne un potard : son nom et sa valeur |
+| **En bas** | FEEDBACK (en rouge à partir de 100 %), CROSS ou `PING-PONG`, têtes allumées. Quand on tourne un potard : son nom et sa valeur. Quand on rappelle une scène : son numéro |
 
-La **position** d'une barre est l'instant de l'écho, sa **hauteur** son niveau. Elle **s'assombrit** quand HIGH CUT retire
-des aigus à chaque passage. Les barres **s'allument** quand une attaque du son d'entrée arrive à cet écho ; un son tenu les
+La **position** d'une barre est l'instant de l'écho, sa **hauteur** son niveau. Les filtres s'y voient, un peu plus à chaque
+répétition : **HIGH CUT assombrit** la barre entière, **LOW CUT la vide par le pied**, le long de l'axe. Les barres **s'allument** quand une attaque du son d'entrée arrive à cet écho ; un son tenu les
 éclaire très peu.
+
+<p align="center"><img src="img/TwinEcho_separate.png" alt="Écran : deux échos indépendants, 1/8D à gauche et 1/8 à droite" width="480"></p>
+
+*Deux lignes indépendantes : croche pointée à gauche, croche à droite, CROSS à 0 %.*
 
 Avec une horloge, les lignes verticales marquent les temps, et l'écran couvre 1, 2 ou 4 mesures selon la longueur des
 échos.
@@ -101,6 +107,10 @@ allumée ne peut pas s'éteindre.
 | **1 + 3** | À la double croche et à la croche pointée : plus syncopé |
 | **1 + 2 + 3** | Un tissu serré. Baisser FEEDBACK si tout se brouille |
 
+<p align="center"><img src="img/TwinEcho_heads.png" alt="Écran : trois têtes, 1/16D à gauche et 1/16 à droite" width="480"></p>
+
+*Les trois têtes, LINK éteint, 1/16D à gauche et 1/16 à droite, CROSS à 50 % : deux temps simples donnent un rythme serré.*
+
 Les têtes allumées repassent toutes dans la boucle. Le niveau est compensé : en ajouter une ne fait ni monter le volume, ni
 partir la boucle plus tôt.
 
@@ -116,6 +126,10 @@ partir la boucle plus tôt.
 
 Avec LINK à 1:1, le ping-pong est parfaitement régulier. Avec deux temps différents, il boite : premier écho à gauche après
 TIME L, deuxième à droite après TIME L + TIME R, et ainsi de suite.
+
+<p align="center"><img src="img/TwinEcho_pingpong.png" alt="Écran : ping-pong régulier" width="48%"> <img src="img/TwinEcho_limping.png" alt="Écran : ping-pong boiteux, rapport 3:4" width="48%"></p>
+
+*CROSS à 100 %. À gauche, LINK 1:1 : ping-pong régulier. À droite, LINK 3:4 : il boite.*
 
 **WIDTH** règle la largeur des échos : 0 % en mono, 100 % normale, 200 % élargie. Si les deux lignes jouent exactement la
 même chose (source mono, mêmes temps, CROSS et OFFSET à 0), il n'y a rien à élargir et WIDTH ne change rien.
@@ -133,7 +147,11 @@ Le son repasse par ces réglages à chaque répétition : leur effet s'accumule.
 | **DRIVE** | Saturation de bande. Le volume est compensé : on règle la couleur, pas le niveau |
 | **LOW CUT** | Retire les graves, de 20 Hz à 1 kHz. Vers 200 Hz, les échos laissent la place au kick et à la basse |
 | **HIGH CUT** | Retire les aigus, de 500 Hz à 18 kHz. À fond à droite (`open`), le filtre est hors circuit |
-| **FLUTTER** | Instabilité de la bande : la hauteur ondule légèrement |
+| **FLUTTER** | Instabilité de la bande : la hauteur des échos ondule. Discret au début de la course, franchement usé à fond (un peu plus d'un quart de ton). S'entend surtout sur des sons tenus |
+
+<p align="center"><img src="img/TwinEcho_highcut.png" alt="Écran : HIGH CUT bas, les barres s'assombrissent" width="48%"> <img src="img/TwinEcho_lowcut.png" alt="Écran : LOW CUT haut, les barres se vident par le pied" width="48%"></p>
+
+*Le même ping-pong, filtré. À gauche, HIGH CUT à 1,2 kHz : chaque écho est plus sombre que le précédent. À droite, LOW CUT à 500 Hz : chaque écho est plus mince.*
 
 **MIX** dose le son direct et les échos. À 100 %, il ne reste que les échos : c'est le réglage pour un départ d'effet
 (*send*) d'une table de mixage.
@@ -143,6 +161,30 @@ baisser FEEDBACK, ou *Clear the tape* au menu.
 
 **Un écho propre** : DRIVE et FLUTTER à 0, LOW CUT au minimum, HIGH CUT à fond à droite. Chaque répétition est alors une
 copie fidèle du son d'origine, seulement moins forte.
+
+## Les 8 scènes
+
+Une scène contient tous les réglages du son : temps, LINK, RATIO, têtes, stéréo et boucle. **MIX est commun aux huit**, pour
+qu'un changement de scène ne dérègle pas le mixage.
+
+| Geste | Effet |
+|---|---|
+| **Appui court** sur 1 à 8 | Rappelle la scène, au relâchement du bouton |
+| **Appui long** | Copie les réglages actuels dans cette scène, sans quitter celle qui joue |
+
+Le bouton vert est celui de la scène jouée. **Un potard tourné est enregistré tout de suite** dans cette scène, et les
+potards se placent d'eux-mêmes quand on en change. Pour garder une version avant de la modifier, la copier d'abord dans une
+autre scène.
+
+Au changement, **les échos en cours continuent** avec les nouveaux réglages. Si les temps sont différents, ils glissent ou
+passent net, selon [le menu](#changer-de-temps-en-jouant).
+
+### Depuis Tape 8 ou une tension
+
+Entrée **SCENE** : **1 V = scène 1 … 8 V = scène 8**. Relier la sortie **PATTERN** de **Tape 8** suffit pour que ses
+marqueurs changent aussi l'écho.
+
+Une nouvelle valeur agit tout de suite. Entre deux changements, on peut choisir une autre scène à la main.
 
 ## Recettes
 
@@ -166,10 +208,11 @@ passer de deux échos séparés au ping-pong ; une enveloppe sur **HIGH CUT**.
 |---|---|
 | **IN L**, **IN R** | Audio. Sans IN R, la gauche sert des deux côtés |
 | **CLOCK** | Horloge. Si elle s'arrête, le dernier tempo est gardé |
+| **SCENE** | 1 V = scène 1 … 8 V = scène 8. Agit quand la valeur change |
 | **TIME** | Déplace les deux temps, par divisions avec une horloge |
 | **FDBK**, **CROSS**, **HI CUT**, **MIX** | S'ajoutent au potard |
 
-Pour tous les CV, −5 à +5 V couvrent la course entière d'un potard, et 1 V en vaut un dixième.
+Pour TIME, FDBK, CROSS, HI CUT et MIX, −5 à +5 V couvrent la course entière d'un potard, et 1 V en vaut un dixième.
 
 | Sorties | |
 |---|---|
@@ -182,8 +225,10 @@ En bypass, les entrées passent directement vers les sorties.
 - *CLOCK input: one pulse is* : double croche (défaut), croche, noire, 24 PPQN.
 - *When a time changes* : Tape ou Clean.
 - *Clear the tape* : efface tous les échos en cours.
-- **Presets d'usine** : 14, prévus pour jouer avec une horloge. Ils ne changent ni MIX ni le menu : on peut les essayer en
+- **Presets d'usine** : 14, prévus pour jouer avec une horloge. Un preset se charge dans la **scène jouée**, sans
+  toucher aux sept autres. Ils ne changent ni MIX ni le menu : on peut les essayer en
   insert comme en départ d'effet. *Edge of Feedback* s'entretient tout seul : baisser FEEDBACK pour l'arrêter.
+- **Initialize** remet les 8 scènes de départ.
 
 ## En cas de problème
 
@@ -196,6 +241,7 @@ En bypass, les entrées passent directement vers les sorties.
 | La hauteur glisse quand on change de temps | C'est le mode Tape : choisir Clean au menu |
 | Les échos ne s'arrêtent plus | FEEDBACK est à 100 % ou plus, CV compris |
 | Une entrée stéréo devient mono à gauche | CROSS est à fond : c'est le principe du ping-pong |
+| Un réglage a changé dans une scène | Un potard tourné y est enregistré aussitôt : copier la scène ailleurs avant d'essayer |
 | Le son direct est entendu deux fois | Twin Echo est sur un départ d'effet : mettre MIX à 100 % |
 
 ## Annexe : 4ms MetaModule
@@ -209,5 +255,7 @@ Capture du simulateur du MetaModule. Pour afficher l'écran seul, en grand : dan
 
 - **Potards conseillés** : le module a 12 potards, autant que le MetaModule ; tout tient dans un knobset. Pour n'en prendre
   que quelques-uns : TIME L, RATIO, CROSS, FEEDBACK, HIGH CUT et MIX.
-- **Boutons conseillés** (contrôleur MIDI ou boutons associés) : LINK et les trois têtes.
+- **Boutons conseillés** (contrôleur MIDI ou boutons associés) : les 8 scènes, LINK et les trois têtes.
+- Un changement de scène déplace les potards **du module**. Un potard du MetaModule associé à l'un d'eux reste physiquement
+  où il était : au premier mouvement, il reprend la main.
 - **Mémoire** : les deux bandes occupent environ 4,6 Mo à 48 kHz, et le double à 96 kHz.

@@ -1,4 +1,4 @@
-# Twin Echo — Spécifications (v0.2, module codé)
+# Twin Echo — Spécifications (v1.1 : 8 scènes, 22 HP)
 
 > Écrites le 2027-01-01. Les valeurs marquées (écoute) sont des points de départ, à régler sur le prototype WAV.
 
@@ -26,7 +26,7 @@ IN ─► répartition ─► (+) ─► DRIVE ─► bande L / bande R ─► t
 
 # 3. Réglages
 
-12 potards et 4 boutons.
+12 potards, 4 boutons et 8 boutons de scène.
 
 | Réglage | Plage | Défaut | Rôle |
 |---|---|---|---|
@@ -77,6 +77,17 @@ Rapports utiles sur une division droite : 3:2 donne la pointée, 2:3 le triolet,
 Sur les échos seulement : `M = (L + R)/2`, `S = (L − R)/2 × WIDTH`. Le mono (M) n'est jamais modifié.
 Si les deux lignes sont identiques (entrée mono, mêmes temps, CROSS et OFFSET à 0), il n'y a pas de côté à élargir : WIDTH est sans effet. Le guide le précisera.
 
+## SCENES (v1.1)
+
+Huit mémoires nommées SCENE, et non PRESET, pour ne pas les confondre avec le menu Preset de Rack.
+
+- **Contenu** : tous les réglages sauf MIX, commun aux huit. Les potards sont la scène jouée : tout mouvement y est enregistré aussitôt, et ils se replacent au rappel.
+- **Boutons** : appui court = rappel immédiat (au relâchement) ; appui long (0,6 s) = copie des réglages actuels, sans changer de scène.
+- **Entrée SCENE** : 1 V = scène 1 … 8 V = scène 8 (`seqclock::patternOf`), compatible avec la sortie PATTERN de Tape 8. Une nouvelle valeur agit tout de suite ; entre deux, les scènes sont libres.
+- Les échos en cours continuent ; les temps changent selon Tape / Clean.
+- **Départ** : 8 des presets d'usine, `src/TwinEchoFactory.hpp` généré par `tools/TwinEcho/make_presets.py`. Un preset d'usine se charge dans la scène jouée.
+- **Patch v1.0** : son réglage devient la scène 1, FLUTTER converti.
+
 # 4. Temps et synchronisation
 
 **CLOCK branchée** : TIME L et TIME R choisissent une division, rangées par durée sur un seul potard à crans.
@@ -101,7 +112,7 @@ Ordre : 1/32 · 1/16T · 1/16 · 1/8T · 1/16D · 1/8 · 1/4T · 1/8D · 1/4 · 
 
 - **DRIVE** : saturation douce, dissymétrie légère, gain compensé hors de la boucle pour que le niveau ne monte pas avec le potard. Pente jamais supérieure à 1 : sous 100 % de FEEDBACK, les échos s'éteignent toujours. Comme elle est dans la boucle, chaque répétition est plus marquée. À 0, elle reste transparente au niveau nominal (5 V) et ne fait que borner la boucle.
 - **LOW CUT, HIGH CUT** : 12 dB/octave, sans résonance (écoute : 6 ou 12 dB).
-- **FLUTTER** : pleurage lent et scintillement rapide, communs aux deux lignes avec une petite différence entre elles ; profondeur constante en variation de hauteur, quel que soit TIME.
+- **FLUTTER** : pleurage lent et scintillement rapide, communs aux deux lignes avec une petite différence entre elles ; profondeur constante en variation de hauteur, quel que soit TIME. À 100 % : 2,4 % et 1 %, soit un peu plus d'un quart de ton (quatre fois plus que la v1.0, à peine audible) ; loi en puissance 1,5.
 - Bloqueur de tension continue dans la boucle.
 - Lecture interpolée (Hermite) ; retards lissés par échantillon.
 
@@ -109,7 +120,7 @@ Ordre : 1/32 · 1/16T · 1/16 · 1/8T · 1/16D · 1/8 · 1/4T · 1/8D · 1/4 · 
 
 # 6. Écran
 
-Toile de 240 px de large, règles d'écran de `CLAUDE.md` (`SeqSamplerDisplay`).
+Toile de 240 × 104, règles d'écran de `CLAUDE.md` (`SeqSamplerDisplay`).
 
 ```
  L 1/8D            LINK 3:4           R 1/8      120 BPM
@@ -121,7 +132,7 @@ Toile de 240 px de large, règles d'écran de `CLAUDE.md` (`SeqSamplerDisplay`).
  FDBK 40%      CROSS 0%      80Hz - 6.0kHz
 ```
 
-- L en haut, R en bas, deux couleurs. Position = instant de l'écho, hauteur = niveau, teinte plus sombre à mesure que HIGH CUT agit.
+- L en haut, R en bas, deux couleurs. Position = instant de l'écho, hauteur = niveau, teinte plus sombre à mesure que HIGH CUT agit ; LOW CUT vide la barre par le pied, le long de l'axe. Les deux s'accumulent à chaque passage, comme dans le son.
 - Les barres viennent d'un calcul de la vraie structure (têtes, FEEDBACK, CROSS, temps) pour une impulsion : ce qu'on voit est ce qu'on entend. Calcul refait seulement quand un réglage change, hors du fil audio, échos sous −40 dB ignorés.
 - Une barre s'allume quand une attaque reçue à l'entrée arrive à cet écho ; un son tenu ne l'éclaire que très peu.
 - Grille en temps avec CLOCK, en millisecondes sans. Fenêtre de 1, 2 ou 4 mesures selon le temps le plus long ; elle ne défile pas.
@@ -133,6 +144,7 @@ Toile de 240 px de large, règles d'écran de `CLAUDE.md` (`SeqSamplerDisplay`).
 |---|---|
 | IN L, IN R | audio |
 | CLOCK | § 4 |
+| SCENE | § 3, SCENES |
 | TIME CV | ±5 V, agit sur les deux lignes : par divisions avec CLOCK, en continu sans |
 | FEEDBACK CV, CROSS CV, HIGH CUT CV, MIX CV | ±5 V = toute la plage, ajoutés au potard |
 
@@ -142,7 +154,7 @@ Sorties droites jusqu'à 10 V, puis arrondies vers 12 V. Bypass : entrée vers s
 
 # 8. Façade
 
-Environ 20 HP. Écran en haut, puis les réglages par groupes : **TIME** (L, LINK, RATIO, R), **HEADS**, **STEREO** (OFFSET, CROSS, WIDTH), **LOOP** (FEEDBACK, DRIVE, LOW CUT, HIGH CUT), **OUT** (FLUTTER, MIX) ; prises en bas. Générée par `tools/TwinEcho/make_panel.py` avec `src/TwinEchoLayout.hpp`. Boutons lumineux RVB (le MetaModule affiche mal ceux à deux couleurs).
+22 HP (20 en v1.0). Écran en haut, boutons des scènes dessous, puis les réglages par groupes : **TIME** (L, LINK, RATIO, R), **HEADS**, **STEREO** (OFFSET, CROSS, WIDTH), **LOOP** (FEEDBACK, DRIVE, LOW CUT, HIGH CUT), **OUT** (FLUTTER, MIX) ; prises en bas. Générée par `tools/TwinEcho/make_panel.py` avec `src/TwinEchoLayout.hpp`. Boutons lumineux RVB (le MetaModule affiche mal ceux à deux couleurs).
 
 # 9. Contraintes
 
@@ -159,12 +171,13 @@ Environ 20 HP. Écran en haut, puis les réglages par groupes : **TIME** (L, LIN
 - WIDTH à 0 = mono, à 100 % = signal inchangé ; OFFSET sans effet sur le rythme de la boucle ;
 - pas de clic en changeant de temps (Tape et Clean), de tête ou de LINK ;
 - horloge avec gigue, arrêtée, puis repartie à un autre tempo ;
-- mode `render` pour l'écoute, et `cpu` seul.
+- mode `render` pour l'écoute, et `cpu` seul ;
+- le module lui-même, sans ouvrir Rack (`tests/TwinEchoModule_test.cpp`, lié à libRack) : scènes, entrée SCENE, patch v1.0 et v1.1, horloge.
 
 # 10. Étapes
 
 1. Prototype d'écoute (fait et validé à l'écoute le 2027-01-01 : DRIVE gardé jusqu'à 100 %, aucun son rejeté ; WAV dans `tools/TwinEcho/wav/`, hors Git) : moteur et WAV sur des séquences (basse, accords courts, percussions). On y règle DRIVE, les filtres, CROSS, FLUTTER et le glissement.
 2. Maquette de la façade et de l'écran : validée le 2027-01-01 (`tools/TwinEcho/maquette.html`, hors Git).
-3. Module et tests : codés le 2027-01-01, vus en marche dans le simulateur MetaModule ; essai dans Rack validé le même jour.
+3. Module et tests : codés le 2027-01-01, vus en marche dans le simulateur MetaModule ; essai dans Rack validé le même jour. v1.1 (scènes, 22 HP) codée et validée dans Rack le 2027-01-01.
 4. MetaModule : CPU et écran.
 5. Presets d'usine (14, `tools/TwinEcho/make_presets.py`, hors Git) et guides FR et EN : faits le 2027-01-01.

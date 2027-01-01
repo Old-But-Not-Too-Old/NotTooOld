@@ -1,7 +1,7 @@
 // Twin Echo - tests and listening renders.
 //   g++ -std=c++11 -O2 -I src tests/TwinEcho_test.cpp -o twinecho_test && ./twinecho_test [group...]
 //   sound <folder> <name> <bass|chord|perc> [tl= tr= heads=12 cross= ... mix=]: one WAV, seconds and real units
-//   groups: time cross clean loop stereo change clock screen ; cpu alone ; render <folder>
+//   groups: time cross clean loop stereo change clock screen flutter ; cpu alone ; render <folder>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -392,6 +392,34 @@ static void tScreen() {
 	}
 	check(pk == 0.f, "cleared tape is silent");
 }
+// FLUTTER: pitch of the echo of a 1 kHz sine, from the time between zero crossings
+static void tFlutter() {
+	static const float knob[3] = {0.f, 0.1f, 1.f}, low[3] = {0.f, 0.0003f, 0.025f}, high[3] = {0.00002f, 0.002f, 0.036f};
+	for (int k = 0; k < 3; k++) {
+		Engine e;
+		e.p = pure();
+		e.p.feedback = 0.f;
+		e.p.timeL = e.p.timeR = 0.02f; // shortest time: the tape must not catch up with the head
+		e.p.flutter = knob[k];
+		e.setSampleRate(FS);
+		float prev = 0, l, r;
+		double last = 0, dev = 0;
+		int n = 0;
+		for (int i = 0; i < 5 * FS; i++) {
+			float x = 0.5f * (float) sin(2 * PI_D * 1000 * i / FS);
+			e.process(x, x, l, r);
+			if (i > FS / 2 && prev < 0 && l >= 0 && ++n % 10 == 0) { // ten periods: 10 ms
+				double at = i - l / (l - prev);
+				if (last > 0)
+					dev = std::max(dev, std::fabs(480.0 / (at - last) - 1));
+				last = at;
+			}
+			prev = l;
+		}
+		printf("  flutter %3.0f %%: pitch within %.2f %% (%.1f cents)\n", knob[k] * 100, dev * 100, 1731 * dev);
+		check(dev >= low[k] && dev <= high[k], "flutter depth");
+	}
+}
 static void tCpu() {
 	for (int k = 0; k < 2; k++) {
 		Engine e;
@@ -578,7 +606,7 @@ int main(int c, char** v) {
 		return fails != 0;
 	}
 	struct { const char* n; void (*f)(); } g[] = {{"time", tTime}, {"cross", tCross}, {"clean", tClean}, {"loop", tLoop},
-	                                              {"stereo", tStereo}, {"change", tChange}, {"clock", tClock}, {"screen", tScreen}, {"cpu", tCpu}};
+	                                              {"stereo", tStereo}, {"change", tChange}, {"clock", tClock}, {"flutter", tFlutter}, {"screen", tScreen}, {"cpu", tCpu}};
 	for (auto& t : g) {
 		bool run = c < 2 && strcmp(t.n, "cpu");
 		for (int i = 1; i < c; i++)

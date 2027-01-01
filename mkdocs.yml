@@ -61,8 +61,14 @@ draft_docs: |
   img/HoldFX_panel.png
   TwinEcho.md
   TwinEcho.en.md
+  img/TwinEcho_heads.png
+  img/TwinEcho_highcut.png
+  img/TwinEcho_limping.png
+  img/TwinEcho_lowcut.png
   img/TwinEcho_mm_play.png
   img/TwinEcho_panel.png
+  img/TwinEcho_pingpong.png
+  img/TwinEcho_separate.png
   Rumble.md
   Rumble.en.md
   img/Rumble_mm_play.png

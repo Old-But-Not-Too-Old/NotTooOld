@@ -24,13 +24,17 @@ START = dict(TIME_L=7 / 13, TIME_R=7 / 13, RATIO=.5, OFFSET=.5, CROSS=0, WIDTH=.
 SCREENS = [("pingpong", True, dict(TIME_L=5 / 13, CROSS=1, FEEDBACK=.6)),
            ("limping", True, dict(TIME_L=8 / 13, RATIO=2 / 6, CROSS=1, FEEDBACK=.65)),
            ("heads", True, dict(TIME_L=4 / 13, TIME_R=3 / 13, LINK=0, CROSS=.5, FEEDBACK=.5, HEAD2=1, HEAD3=1)),
-           ("free", False, dict(TIME_L=.55, TIME_R=.45, LINK=0, FEEDBACK=.6))]
+           ("free", False, dict(TIME_L=.55, TIME_R=.45, LINK=0, FEEDBACK=.6)),
+           ("scenes", None, dict())]  # the LFO (a saw) calls the scenes
 
 
 def patch(name, clock, settings):
     k = dict(START, **settings)
     knobs = "".join("    - module_id: 1\n      param_id: %d\n      value: %g\n" % (i, k[n]) for i, n in enumerate(NAMES))
     jacks = "".join("        - module_id: 1\n          jack_id: %d\n" % j for j in ([0, 2] if clock else [0]))
+    out = 1
+    if clock is None:
+        out, jacks = 2, "        - module_id: 1\n          jack_id: 8\n"
     return f"""PatchData:
   patch_name: TwinEcho {name}
   description: ''
@@ -41,7 +45,7 @@ def patch(name, clock, settings):
   int_cables:
     - out:
         module_id: 2
-        jack_id: 1
+        jack_id: {out}
       ins:
 {jacks}      color: 61865
   mapped_ins: []
@@ -85,7 +89,7 @@ def main():
         if "--shots" in sys.argv:
             jobs.append(subprocess.Popen([PY, os.path.join(ROOT, "scripts", "mm_screenshot.py"), "--patch-dir", out, "--patch", name + ".yml",
                                           "--out", os.path.join(out, name + ".png"), "--display", "--keys", PLAY,
-                                          "--frames", "300", "--crop", "0,33,320,174", "--scale", "2"]))
+                                          "--frames", "300", "--crop", "0,50,320,140", "--scale", "2"]))
     sys.exit(max([j.wait() for j in jobs] or [0]))
 
 

@@ -4,7 +4,7 @@
 
 Same visual style as Rumble / HiHat (dark background, orange title, grey rings). Text is written
 as <text> then converted to outlines by Inkscape (MetaModule and Rack's nanosvg do not render
-<text>). DISPLAY_SIZE keeps the 240 x 130 ratio of the canvas of src/TwinEcho.cpp.
+<text>). DISPLAY_SIZE keeps the 240 x 104 ratio of the canvas of src/TwinEcho.cpp.
 
 Requirements: Python 3 (standard library only) + Inkscape 1.x
 (env INKSCAPE to override the path, default "C:/Program Files/Inkscape/bin/inkscape.exe"
@@ -25,8 +25,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 INKSCAPE = os.environ.get("INKSCAPE") or (
     "C:/Program Files/Inkscape/bin/inkscape.exe" if os.name == "nt" else "inkscape")
 
-HP = 20
-W = round(HP * 5.08, 2)  # 101.6 mm
+HP = 22
+W = round(HP * 5.08, 2)  # 111.76 mm
 H = 128.5
 PNG_HEIGHT = 240         # MetaModule panel images are 240 px high
 
@@ -37,8 +37,8 @@ FONT = "Segoe UI"
 # ------------------------------------------------------------------ layout (mm)
 LEFT = 2.4                            # left edge of the zones
 GAP = 0.6                             # between zones
-DISP_W = 94.4
-DISP_H = DISP_W * 130 / 240           # 240 x 130 canvas units, see src/TwinEcho.cpp
+DISP_W = 104.56
+DISP_H = DISP_W * 104 / 240           # 240 x 104 canvas units, see src/TwinEcho.cpp
 DISP_X, DISP_Y = 3.6, 10.2
 
 # ------------------------------------------------------------------ helpers
@@ -110,34 +110,40 @@ rect(DISP_X - 1.2, DISP_Y - 1.2, DISP_W + 2.4, DISP_H + 2.4, OUTBOX, rx=1.0, str
 pos["DISPLAY"] = (DISP_X, DISP_Y)
 pos["DISPLAY_SIZE"] = (DISP_W, DISP_H)
 
+# ---- the eight scenes, each number on the left of its button
+arrays["SCENE"] = [(DISP_X + DISP_W / 8 * (i + 0.5) + 1.4, 61.7) for i in range(8)]
+for i, (x, y) in enumerate(arrays["SCENE"]):
+    text(str(i + 1), x - 5.4, y + 0.85, size=2.4, color=WHITE, weight="bold", spacing=0)
+    ov.append(("button", x, y, 3.7))
+
 # ---- three rows of controls, grouped by what they act on
-RH = 14.7
+RH = 14.2
 
 
 def zone(title, x, w, top, items):
     rect(x, top, w, RH, ZONE)
-    text(title, x + w / 2, top + 2.3, size=1.6, color=GREY, weight="bold")
+    text(title, x + w / 2, top + 2.2, size=1.6, color=GREY, weight="bold")
     cell = w / len(items)
     for i, (ident, name) in enumerate(items):
         b = ident == "LINK" or ident.startswith("HEAD")
-        (button if b else knob)(ident, name, x + cell * (i + 0.5), top + 8.0, dy=5.7)
+        (button if b else knob)(ident, name, x + cell * (i + 0.5), top + 7.7, dy=5.6)
 
 
-A, B = 72.4, W - 2 * LEFT - GAP - 72.4
-zone("TIME", LEFT, 55.4, 65.2, [("TIME_L", "TIME L"), ("LINK", "LINK"), ("RATIO", "RATIO"), ("TIME_R", "TIME R")])
-zone("HEADS", LEFT + 56.0, W - 2 * LEFT - 56.0, 65.2, [("HEAD1", "1"), ("HEAD2", "2"), ("HEAD3", "3")])
-zone("LOOP", LEFT, A, 80.5, [("FEEDBACK", "FEEDBACK"), ("DRIVE", "DRIVE"), ("LOW_CUT", "LOW CUT"), ("HIGH_CUT", "HIGH CUT")])
-zone("TAPE", LEFT + A + GAP, B, 80.5, [("FLUTTER", "FLUTTER")])
-zone("STEREO", LEFT, A, 95.8, [("OFFSET", "OFFSET"), ("CROSS", "CROSS"), ("WIDTH", "WIDTH")])
-zone("OUT", LEFT + A + GAP, B, 95.8, [("MIX", "MIX")])
+A, B, C = 61.0, 80.0, W - 2 * LEFT - GAP
+zone("TIME", LEFT, A, 66.6, [("TIME_L", "TIME L"), ("LINK", "LINK"), ("RATIO", "RATIO"), ("TIME_R", "TIME R")])
+zone("HEADS", LEFT + A + GAP, C - A, 66.6, [("HEAD1", "1"), ("HEAD2", "2"), ("HEAD3", "3")])
+zone("LOOP", LEFT, B, 81.4, [("FEEDBACK", "FEEDBACK"), ("DRIVE", "DRIVE"), ("LOW_CUT", "LOW CUT"), ("HIGH_CUT", "HIGH CUT")])
+zone("TAPE", LEFT + B + GAP, C - B, 81.4, [("FLUTTER", "FLUTTER")])
+zone("STEREO", LEFT, B, 96.2, [("OFFSET", "OFFSET"), ("CROSS", "CROSS"), ("WIDTH", "WIDTH")])
+zone("OUT", LEFT + B + GAP, C - B, 96.2, [("MIX", "MIX")])
 
 # ---- one row of jacks
-JT, JH = 111.1, 14.8
+JT, JH = 111.0, 14.8
 GROUPS = [(("L_IN", "IN L"), ("R_IN", "IN R")),
-          (("CLOCK_IN", "CLOCK"), ("TIME_IN", "TIME"), ("FEEDBACK_IN", "FDBK"), ("CROSS_IN", "CROSS"),
+          (("CLOCK_IN", "CLOCK"), ("SCENE_IN", "SCENE"), ("TIME_IN", "TIME"), ("FEEDBACK_IN", "FDBK"), ("CROSS_IN", "CROSS"),
            ("HIGH_CUT_IN", "HI CUT"), ("MIX_IN", "MIX")),
           (("L_OUT", "OUT L"), ("R_OUT", "OUT R"))]
-cell = (W - 2 * LEFT - 2 * GAP) / 10
+cell = (W - 2 * LEFT - 2 * GAP) / 11
 x = LEFT
 for gi, group in enumerate(GROUPS):
     out = gi == 2
