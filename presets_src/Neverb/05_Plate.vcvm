@@ -1,0 +1,51 @@
+{
+ "plugin": "NotTooOld",
+ "model": "Neverb",
+ "version": "",
+ "params": [
+  {
+   "id": 0,
+   "value": 0.477121
+  },
+  {
+   "id": 1,
+   "value": 1.0
+  },
+  {
+   "id": 2,
+   "value": 0.0
+  },
+  {
+   "id": 3,
+   "value": 0.35
+  },
+  {
+   "id": 4,
+   "value": 0.520696
+  },
+  {
+   "id": 5,
+   "value": 1.0
+  },
+  {
+   "id": 6,
+   "value": 0.15
+  },
+  {
+   "id": 7,
+   "value": 0.339036
+  },
+  {
+   "id": 8,
+   "value": 0.25
+  },
+  {
+   "id": 9,
+   "value": 0.95
+  },
+  {
+   "id": 10,
+   "value": 1.0
+  }
+ ]
+}

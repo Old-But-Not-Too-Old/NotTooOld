@@ -69,6 +69,16 @@ draft_docs: |
   img/TwinEcho_panel.png
   img/TwinEcho_pingpong.png
   img/TwinEcho_separate.png
+  Neverb.md
+  Neverb.en.md
+  img/Neverb_clock.png
+  img/Neverb_damp.png
+  img/Neverb_diffusion.png
+  img/Neverb_freeze.png
+  img/Neverb_highcut.png
+  img/Neverb_lowcut.png
+  img/Neverb_mm_play.png
+  img/Neverb_panel.png
   Rumble.md
   Rumble.en.md
   img/Rumble_mm_play.png

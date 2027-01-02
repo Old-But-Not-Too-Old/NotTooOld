@@ -198,6 +198,14 @@
              "fr": "Écho à bande stéréo pour séquences rythmiques : deux temps liés ou libres, trois têtes, ping-pong, drive et filtres dans la boucle, échos à l'écran, huit scènes",
              "en": "Stereo tape echo for rhythmic parts: two linked or free times, three heads, ping-pong, drive and filters in the loop, echo display, eight scenes"}},
 
+    {"slug": "Neverb", "status": "dev", "name": "Neverb",
+     "description": "Classic stereo reverb, from small rooms to endless halls: input filters, freeze, synced pre-delay, reverb display, eight scenes",
+     "tags": ["Effect", "Reverb"],
+     "sources": ["src/Neverb.cpp"],
+     "doc": {"category": "effects", "hp": 22, "guide": true,
+             "fr": "Réverbe stéréo classique, de la petite pièce au hall sans fin : filtre d'entrée, freeze, pre-delay calé sur l'horloge, réverbe à l'écran, huit scènes",
+             "en": "Classic stereo reverb, from small rooms to endless halls: input filters, freeze, synced pre-delay, reverb display, eight scenes"}},
+
     {"slug": "Rumble", "status": "dev", "name": "Rumble",
      "description": "Techno rumble for any kick: reverb, delay or synth low end with groove, ducking, bass lines and fills, over eight patterns",
      "tags": ["Effect", "Drum", "Dynamics", "Random"],
